@@ -22,6 +22,9 @@ for those.
   repo and add a Vercel `buildCommand` so the in-browser compiler can be
   installed; remove the non-standard `easymath.whl`.
 
+### Changed
+- Bump actions/setup-python from v5 to v7 in the Pages workflow (#54)
+
 ## [8.0.1] - 2026-11-27
 
 ### Fixed
