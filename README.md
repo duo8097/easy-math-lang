@@ -221,14 +221,29 @@ All notable changes to easy-math-lang are documented in
 [CHANGELOG.md](CHANGELOG.md) (Keep a Changelog format,
 [Semantic Versioning](https://semver.org/)). The latest release:
 
-### [8.0.1] - 2026-11-27
+### [8.0.2] - 2026-12-05
+
+#### Added
+- Levelled up the website (`site/`): in-browser playground (Pyodide),
+  smart download button, examples gallery, rendered docs, OG/favicon assets,
+  changelog page, and an "ezmath vs LaTeX" comparison page.
 
 #### Fixed
-- Fenced code blocks now escape all Typst special characters (including
-  those inside `$...$`-looking spans) instead of leaving inner content
-  unescaped.
-- `escape_number_commas` no longer escapes commas that separate
-  single-digit function arguments (e.g. `frac(2,3)`).
+- GitHub Pages build: generate the OG/favicon images with the
+  matplotlib-bundled DejaVu font and refresh their manifest hashes, so
+  `scripts/check_site.py` no longer fails on CI when a system font is
+  installed.
+- Nested math commands with multi-digit arguments (for example
+  `*frac(*frac(12,34); 2)`) no longer escape the inner argument separator,
+  which previously produced invalid Typst and aborted the PDF build.
+  Already-escaped thousands commas are also left alone instead of being
+  escaped twice.
+- Playground on Vercel: ship a validly-named wheel plus `wheel.json` in the
+  repo and add a Vercel `buildCommand` so the in-browser compiler can be
+  installed; remove the non-standard `easymath.whl`.
+
+#### Changed
+- Bump actions/setup-python from v5 to v7 in the Pages workflow (#54)
 
 Earlier releases are listed in
 [CHANGELOG.md](CHANGELOG.md) and on the
@@ -245,4 +260,4 @@ UI icons are from [Lucide](https://github.com/lucide-icons/lucide)
 files and full license text live in `src/editor/assets/icons/`
 (see `src/editor/assets/icons/LICENSE` for attribution).
 
-[8.0.1]: https://github.com/duo8097/easy-math-lang/compare/v8.0.0...v8.0.1
+[8.0.2]: https://github.com/duo8097/easy-math-lang/compare/v8.0.1...v8.0.2
