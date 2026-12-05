@@ -12,15 +12,29 @@ for those.
 
 ## [Unreleased]
 
+## [8.0.2] - 2026-12-05
+
 ### Added
 - Levelled up the website (`site/`): in-browser playground (Pyodide),
   smart download button, examples gallery, rendered docs, OG/favicon assets,
   changelog page, and an "ezmath vs LaTeX" comparison page.
 
 ### Fixed
+- GitHub Pages build: generate the OG/favicon images with the
+  matplotlib-bundled DejaVu font and refresh their manifest hashes, so
+  `scripts/check_site.py` no longer fails on CI when a system font is
+  installed.
+- Nested math commands with multi-digit arguments (for example
+  `*frac(*frac(12,34); 2)`) no longer escape the inner argument separator,
+  which previously produced invalid Typst and aborted the PDF build.
+  Already-escaped thousands commas are also left alone instead of being
+  escaped twice.
 - Playground on Vercel: ship a validly-named wheel plus `wheel.json` in the
   repo and add a Vercel `buildCommand` so the in-browser compiler can be
   installed; remove the non-standard `easymath.whl`.
+
+### Changed
+- Bump actions/setup-python from v5 to v7 in the Pages workflow (#54)
 
 ## [8.0.1] - 2026-11-27
 
@@ -324,7 +338,8 @@ for those.
   editor export asset handling, `//` comment stripping, plot/variable
   edge cases (PR #1).
 
-[Unreleased]: https://github.com/duo8097/easy-math-lang/compare/v8.0.1...HEAD
+[Unreleased]: https://github.com/duo8097/easy-math-lang/compare/v8.0.2...HEAD
+[8.0.2]: https://github.com/duo8097/easy-math-lang/compare/v8.0.1...v8.0.2
 [8.0.1]: https://github.com/duo8097/easy-math-lang/compare/v8.0.0...v8.0.1
 [8.0.0]: https://github.com/duo8097/easy-math-lang/compare/v8.0.0-rc.1...v8.0.0
 [8.0.0-rc.1]: https://github.com/duo8097/easy-math-lang/compare/v7.1.1...v8.0.0-rc.1
