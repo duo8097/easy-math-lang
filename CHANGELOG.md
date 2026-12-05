@@ -18,6 +18,11 @@ for those.
   changelog page, and an "ezmath vs LaTeX" comparison page.
 
 ### Fixed
+- Nested math commands with multi-digit arguments (for example
+  `*frac(*frac(12,34); 2)`) no longer escape the inner argument separator,
+  which previously produced invalid Typst and aborted the PDF build.
+  Already-escaped thousands commas are also left alone instead of being
+  escaped twice.
 - Playground on Vercel: ship a validly-named wheel plus `wheel.json` in the
   repo and add a Vercel `buildCommand` so the in-browser compiler can be
   installed; remove the non-standard `easymath.whl`.

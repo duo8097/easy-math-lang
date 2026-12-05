@@ -185,25 +185,69 @@ def escape_number_commas(s):
     left intact because the formatters always emit them with a trailing
     space.
 
-    Quoted spans are opaque text, not math: their content is left
-    byte-for-byte alone (a quoted ``100,000`` must stay as typed).
+    Commas emitted by the formatters as argument separators are always
+    followed by a space (``frac(12, 34)``). Inside brackets those are
+    left alone, otherwise nesting ``*frac(*frac(12,34); 2)`` would
+    escape the inner separator and Typst would see one argument. A
+    literal thousands comma has no space after the comma, so it is
+    escaped at any depth.
+
+    Already escaped commas (``\\,``) and quoted spans are opaque and
+    left byte-for-byte alone, so repeated cleaning never doubles a
+    backslash (a quoted ``100,000`` must stay as typed).
     """
     parts = re.split(r'("[^"]*")', s)
     for i in range(0, len(parts), 2):
-        # Only escape commas with 2+ digits on at least one side;
-        # single-digit separators like frac(2,3) are function args
-        # and survive because formatters add trailing spaces.
-        def _escape_comma(m):
-            before = m.group(1)
-            after = m.group(2)
-            digits_before = len(re.findall(r'\d', before))
-            digits_after = len(re.findall(r'\d', after))
-            if digits_before >= 2 or digits_after >= 2:
-                return m.group(0).replace(',', r'\,')
-            return m.group(0)
-
-        parts[i] = re.sub(r'(\d*),(\d*)', _escape_comma, parts[i])
+        parts[i] = _escape_math_number_commas(parts[i])
     return ''.join(parts)
+
+
+def _escape_math_number_commas(s):
+    """Escape number commas in one non-quoted math fragment."""
+    out = []
+    depth = 0
+    i = 0
+    n = len(s)
+    while i < n:
+        ch = s[i]
+        if ch == '\\':
+            # Copy an escape sequence verbatim so ``\,`` is never
+            # escaped twice and ``\\(`` does not change the depth.
+            out.append(ch)
+            if i + 1 < n:
+                out.append(s[i + 1])
+                i += 2
+            else:
+                i += 1
+            continue
+        if ch in '([{':
+            depth += 1
+        elif ch in ')]}':
+            if depth > 0:
+                depth -= 1
+        elif ch == ',':
+            # Formatter separators always have a trailing space and sit
+            # inside brackets. A thousands comma such as ``100,000``
+            # has no trailing space and is escaped even when nested.
+            followed_by_space = i + 1 < n and s[i + 1].isspace()
+            if depth == 0 or not followed_by_space:
+                j = i - 1
+                digits_before = 0
+                while j >= 0 and s[j].isdigit():
+                    digits_before += 1
+                    j -= 1
+                k = i + 1
+                digits_after = 0
+                while k < n and s[k].isdigit():
+                    digits_after += 1
+                    k += 1
+                if digits_before >= 2 or digits_after >= 2:
+                    out.append('\\,')
+                    i += 1
+                    continue
+        out.append(ch)
+        i += 1
+    return ''.join(out)
 
 
 # Typst math identifiers that must survive space_out_bare_identifiers().

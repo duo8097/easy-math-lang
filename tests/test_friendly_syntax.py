@@ -172,6 +172,34 @@ def test_nested_thousands_comma_compiles_to_pdf(tmp_path):
     )
 
 
+def test_nested_multi_digit_separator_not_escaped(
+    tmp_path, monkeypatch, capsys
+):
+    # The inner comma separates arguments, not thousands digits: it
+    # must stay a Typst separator, or the inner frac loses its denom.
+    typ, _ = compile_text(
+        tmp_path, monkeypatch, capsys, "*frac(*frac(12,34); 2)\n"
+    )
+    assert "$frac(frac(12, 34), 2)$" in typ
+    assert r"12\," not in typ
+
+
+def test_nested_multi_digit_separator_compiles_to_pdf(tmp_path):
+    compile_real_pdf(
+        tmp_path, "*frac(*frac(12,34); 2)\n", "frac-nested-multi.pdf"
+    )
+
+
+def test_nested_thousands_comma_not_double_escaped(
+    tmp_path, monkeypatch, capsys
+):
+    typ, _ = compile_text(
+        tmp_path, monkeypatch, capsys, "*frac(*frac(100,000; 2); 3)\n"
+    )
+    assert r"100\,000" in typ
+    assert r"100\\,000" not in typ
+
+
 def test_lsp_does_not_flag_thousands_comma():
     from lsp import analysis
 
