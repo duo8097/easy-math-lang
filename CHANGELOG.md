@@ -18,6 +18,10 @@ for those.
   changelog page, and an "ezmath vs LaTeX" comparison page.
 
 ### Fixed
+- GitHub Pages build: generate the OG/favicon images with the
+  matplotlib-bundled DejaVu font and refresh their manifest hashes, so
+  `scripts/check_site.py` no longer fails on CI when a system font is
+  installed.
 - Nested math commands with multi-digit arguments (for example
   `*frac(*frac(12,34); 2)`) no longer escape the inner argument separator,
   which previously produced invalid Typst and aborted the PDF build.
