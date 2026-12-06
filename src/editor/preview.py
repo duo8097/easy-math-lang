@@ -9,7 +9,7 @@ import io
 import os
 import threading
 
-PREVIEW_DEBOUNCE_MS = 800
+PREVIEW_DEBOUNCE_MS = 250
 
 # Serializes concurrent compile_source_to_format calls (live preview
 # thread + export) so process-global redirect_stdout/stderr captures
