@@ -43,5 +43,5 @@ unless a script says otherwise.
 ## Development and measurement
 
 - `bench.py` — repeatable compiler, render, and editor measurements.
-- `fuzz_audit.py` — seeded manual fuzz audit for the parser and compiler.
+- `dev/fuzz_audit.py` — seeded manual fuzz audit for the parser and compiler.
   It is not wired into CI.

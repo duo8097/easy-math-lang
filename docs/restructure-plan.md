@@ -623,7 +623,7 @@ Implication: `installer/`, `icons/`, `vendor/`, `README.md`, and
 | `scripts/gen_golden_typst.py` | `examples/`, `tests/data/`, `tests/data/golden_typst` | docs |
 | `scripts/audit_i18n.py` | `src/editor/`, `scripts/audit_i18n_allowlist.json` | `tests/test_i18n.py`, docs |
 | `scripts/bench.py` | `src/`, `examples/`, benchmark fixtures | docs |
-| `scripts/fuzz_audit.py` | `src/` | none |
+| `scripts/dev/fuzz_audit.py` | `src/` | none |
 
 ### 3.6 Vercel, Lighthouse, and site
 
@@ -1007,7 +1007,7 @@ restructure.
    Splitting modules does not remove them; a dependency-inversion pass would.
 4. `editor/draw_catalog.py` and `editor/symbol_registry.py` import
    `lsp.builtins`; editor depends on the language server for docs tables.
-5. `scripts/fuzz_audit.py` is unreferenced by CI/docs; it is a manual tool, not
+5. `scripts/dev/fuzz_audit.py` is unreferenced by CI/docs; it is a manual tool, not
    dead code.
 6. `site/assets/playground/easy_math_lang-8.0.1-py3-none-any.whl` is stale
    relative to `pyproject.toml` `8.0.2`; it is regenerated during Pages builds.
