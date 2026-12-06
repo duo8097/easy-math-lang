@@ -28,7 +28,8 @@ compiler modules, so there is exactly one parser.
 |------|--------------|
 | `server.py` | `create_server()` builds the pygls `LanguageServer`; wires `did_open`/`did_change`/`did_close`, `completion`, `hover`, `document_symbol`. Main entry: `main()` runs stdio JSON-RPC. |
 | `document.py` | `DocumentStore` — holds open documents in memory, maps between editor positions and source offsets. |
-| `analysis.py` | `Analysis` — compiles a document via `compiler.pipeline.compile_ezmath` and turns diagnostics into LSP diagnostics; computes completions, hovers, and symbols. |
+| `analysis.py` | Stable public entry point for analysis: `Analysis` — compiles a document via `compiler.pipeline.compile_ezmath` and turns diagnostics into LSP diagnostics; computes completions, hovers, and symbols. |
+| `analysis_parts/` | The analysis implementation split into masking, diagnostics, the line loop and request features; `analysis.py` re-exports them. |
 | `builtins.py` | `KNOWN_GEOMETRY_COMMANDS` and built-in command tables used for completion suggestions. |
 
 ## Data flow
@@ -60,7 +61,7 @@ LSP responses                   diagnostics → Problems panel,
 
 | Change | File |
 |--------|------|
-| Add a new completion suggestion | `src/lsp/analysis.py` + `src/lsp/builtins.py` |
+| Add a new completion suggestion | `src/lsp/analysis_parts/features.py` + `src/lsp/builtins.py` |
 | Change diagnostic format | `src/compiler/diagnostics.py` (shared with compiler) |
 | Add a new LSP capability | `src/lsp/server.py` |
 | Change how documents are stored | `src/lsp/document.py` |

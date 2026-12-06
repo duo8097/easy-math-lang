@@ -16,7 +16,7 @@ your way around before touching code. End users should start with the
 - [Tests (`tests/`)](#tests-tests)
 - [CI and releases (`.github/workflows/`)](#ci-and-releases-githubworkflows)
 - [Where to change what](#where-to-change-what)
-  - [The five packages in plain words](#the-five-packages-in-plain-words)
+  - [The six packages in plain words](#the-six-packages-in-plain-words)
 - [See also](#see-also)
 <!-- /toc -->
 
@@ -49,8 +49,9 @@ One `.ezmath` text file in, one PDF (or image/HTML/Typst file) out:
                      doc.pdf / .png / .svg / .html / .typ
 ```
 
-Five packages under `src/` — all plain Python packages, imported as
-`compiler.*`, `geometry.*`, `lsp.*`, `editor.*`, `typst_bundle.*`:
+Six packages under `src/` — all plain Python packages, imported as
+`compiler.*`, `common.*`, `geometry.*`, `lsp.*`, `editor.*`,
+`typst_bundle.*`:
 
 | Package | What it does | Entry point |
 |---|---|---|
@@ -58,6 +59,7 @@ Five packages under `src/` — all plain Python packages, imported as
 | `src/geometry/` | `*draw` blocks: parse rules → solve positions → draw (CeTZ) | called by the compiler |
 | `src/lsp/` | Language server: errors, completion, hover, outline | `easy-math-lsp` → `lsp.server:main` |
 | `src/editor/` | Desktop editor (PySide6) | `easy-math-editor` → `editor.app:main` |
+| `src/common/` | Qt-free helpers shared by the compiler, LSP and editor | imported as a library |
 | `src/typst_bundle/` | Vendored Typst packages: pinned versions + `#import` line + bundle resolution | stdlib-only leaf; used by `geometry` and `compiler` |
 
 The single most important rule: **there is exactly one parser.** The
@@ -110,14 +112,16 @@ modules — never fork the syntax into a second implementation.
 
 | Module | Responsibility |
 |---|---|
-| `pipeline.py` | Everything above: line loop, per-line phases, Typst output, CLI |
+| `pipeline.py` | The compile loop, per-line orchestration, Typst output, export and CLI. `compile_ezmath()` is the public entry point. |
+| `pipeline_parts/text.py` | The pure per-line text phases (raw segments, tables, plots, doc controls, `*draw` expansion) split out of `pipeline.py`. Typst export and the CLI stay in `pipeline.py`. |
 | `state.py` | `CompileContext` — per-run state (variables, defines, doc title/font, plot counters, original source lines for diagnostics) |
 | `comments.py` | `//` stripping |
 | `statements.py` | `*define(...)`, `<x> = ...`, `let x = 5` normalization |
 | `variables.py` | `<name>` substitution + `undefined variable` errors |
 | `calc.py` | Safe `calc(...)` evaluation (AST whitelist, no `eval`) |
 | `safemath.py` | The shared function whitelist for `calc`/`*plot` |
-| `math_commands.py` | `*frac`, `*pow`, `*sum`, `*int`, `*diff`, `*cases`, `*set`, `*align`, `*det`, … + argument splitting |
+| `math_commands.py` | Stable facade for `*frac`, `*pow`, `*sum`, `*int`, `*diff`, `*cases`, `*set`, `*align`, `*det`, … + argument splitting |
+| `math/` | Math command families (`powers`, `calculus`, `structures`) plus shared rendering and orchestration helpers; `math_commands.py` re-exports them. |
 | `inline_math.py` | `\ … \` math mode → Typst `$…$` |
 | `symbols.py` | ASCII → Unicode tables (`->` → →, `*alpha` → α) |
 | `tables.py` | `*table` / `*matrix` parsing and emission |
@@ -128,8 +132,10 @@ modules — never fork the syntax into a second implementation.
 | `source_map.py`, `source_links.py` | `.smap.json` sidecar + `eml-src://` PDF click-back links |
 | `update.py` | `--check-update` GitHub release lookup |
 
-`math_commands.py` and `pipeline.py` are the two biggest files — both
-carry a table-of-contents docstring at the top.
+`math_commands.py` and `pipeline.py` stay the public entry points and
+re-export their implementations, so the two biggest modules no longer
+hold all the code: `math/` groups command families and `pipeline_parts/`
+holds the pure per-line phases.
 
 ---
 
@@ -161,11 +167,13 @@ fails the build before Typst runs.
 
 - `server.py` — pygls wiring over stdio (JSON-RPC on stdin/stdout;
   **logs must go to stderr** or editors disconnect).
-- `analysis.py` — the brain: `analyze_text()` walks the document
-  mirroring the compiler's line classification and **reuses**
+- `analysis.py` — the stable public entry point: `analyze_text()` walks
+  the document mirroring the compiler's line classification and **reuses**
   compiler modules (`comments`, `statements`, `variables`, `calc`,
   `diagnostics`, `tables`, `geometry.parsing`) instead of parsing a
-  second time. Also `complete()`, `hover()`, `document_symbols()`.
+  second time. Also `complete()`, `hover()`, `document_symbols()`. The
+  implementation is split into `analysis_parts/` (masking, diagnostics,
+  the line loop and the request features) and re-exported here.
 - `builtins.py` — completion/hover microcopy; its `_CROSS_CHECK`
   asserts the LSP's command tables stay in sync with the compiler's
   (`diagnostics.KNOWN_COMMANDS`, geometry's command list) and logs a
@@ -199,13 +207,17 @@ Supporting modules worth knowing:
 | `preview.py` | Qt-free in-process compile for preview/export (serializes with a lock) |
 | `preview_panel.py` | PDF viewer dock, zoom, Ctrl+Click source links |
 | `lsp_client.py` | Async LSP client over `QProcess` (state machine + watchdogs) |
-| `symbol_registry.py` | The symbol palette catalogue (with a `_cross_check` against compiler specs); the `draw-gallery` symbol opens the geometry gallery |
+| `symbol_registry.py` | Stable facade for the symbol palette catalogue (with a `_cross_check` against compiler specs); the implementation lives in `symbols/`. The `draw-gallery` symbol opens the geometry gallery |
 | `draw_catalog.py` | Qt-free gallery data: one entry per geometry command (group, title, syntax from `GEOMETRY_DOCS`, example), enclosing `*draw` block detection, insertion math, and the template palette helpers (`commands_in`, `symbol_for_command`) |
 | `draw_gallery.py` | The non-modal `*draw` gallery dialog: cards, search + group filter, thumbnails rendered from `assets/draw_previews/<id>.svg` (`QSvgRenderer`, placeholder when missing). **Lazily imported** on first click — keep it out of editor startup |
 | `draw_template.py` | The non-modal template window a gallery card's `Insert example…` opens: static SVG preview over the editable bare code to insert, plus a fuzzy palette of all geometry commands (in-code ones pinned bold first; parameter-dialog picks land in the code area). **Lazily imported** with the gallery |
 | `theme.py`, `editor_widget.py`, `syntax_highlighter.py` | Colors, text area, highlighting |
 | `problems_panel.py`, `outline_panel.py`, `command_palette.py`, `find_bar.py` | The panels and pickers |
-| `positions.py`, `protocol.py`, `pdf_links.py` | Qt-free helpers: UTF-16 ↔ code-point, LSP framing, PDF link parsing — all unit-testable without a GUI |
+| `protocol.py`, `pdf_links.py` | Qt-free helpers: LSP framing, PDF link parsing — all unit-testable without a GUI |
+| `symbols/` | Symbol data, grid helpers, source generation and validation split out of `symbol_registry.py` |
+
+Position conversion (UTF-16 ↔ code points) lives in `common/positions.py`;
+`editor/positions.py` is a compatibility re-export.
 
 ---
 
@@ -248,23 +260,24 @@ Run everything with `uv run pytest tests/ -v`.
 
 ## Where to change what
 
-The code splits into five packages under `src/`. Each one has its own
-`README.md` with a file-by-file map and a plain-language data-flow
+The code splits into six packages under `src/`. Each main package has its
+own `README.md` with a file-by-file map and a plain-language data-flow
 diagram. Start here:
 
 | I want to… | Start here |
 |---|---|
-| Add/change a math command (`*foo`) | `compiler/math_commands.py` (add a spec to `math_call_specs` or a dedicated `replace_*_calls`), register the name in `diagnostics.KNOWN_COMMANDS`, then add tests + docs (`rule.txt`, `docs/algebra.md`, `lsp/builtins.py`) |
+| Add/change a math command (`*foo`) | `compiler/math/` (add a spec in `math/orchestrate.py::math_call_specs` or a dedicated `replace_*_calls` in the matching family), register the name in `diagnostics.KNOWN_COMMANDS`, then add tests + docs (`rule.txt`, `docs/algebra.md`, `lsp/builtins.py`) |
 | Add a symbol (`*foo` → glyph, or `->` → →) | `compiler/symbols.py` (`SYMBOL_REPLACEMENTS` / `WORD_REPLACEMENTS`) — completion picks it up from `symbol_registry.py` / `lsp/builtins.py` |
-| Change how lines are processed | `compiler/pipeline.py` (`_render_text_line` phases — keep the order, it is documented in the docstring) |
+| Change how lines are processed | `compiler/pipeline_parts/text.py` (`_render_text_line` phases — keep the order, it is documented in the docstring) |
 | Add a geometry command | `geometry/commands.py` (+ `KNOWN_GEOMETRY_COMMANDS`), codegen in `geometry/codegen.py` |
 | Add/change a `*draw` gallery card (example, group, wording) | `editor/draw_catalog.py` (`_EXAMPLES` + specs) and `lsp/builtins.py` (`GEOMETRY_DOCS`), then re-render the thumbnails: `uv run python scripts/build_draw_previews.py` — the manifest hash mismatch fails `tests/test_draw_catalog.py` until you do |
 | Fix an error message / add a hint | `compiler/diagnostics.py` (and the matching row in `docs/troubleshooting.md`) |
-| Improve completion/hover | `lsp/builtins.py` text; behavior in `lsp/analysis.py` |
+| Improve completion/hover | `lsp/builtins.py` text; behavior in `lsp/analysis_parts/features.py` |
 | Add an editor feature | `editor/main_window.py` (wire it in `_create_menus`), keep new logic in its own Qt-light module |
+| Change position conversion | `common/positions.py` (`editor/positions.py` re-exports it) |
 | Change the language itself | The human-readable spec is `rule.txt` (also consumed by `lsp/builtins.py` for its help text) |
 
-### The five packages in plain words
+### The six packages in plain words
 
 | Package | What it does |
 |---------|--------------|
@@ -272,6 +285,7 @@ diagram. Start here:
 | `geometry/` | Solves `*draw(...)` constraints (points, distances, angles) and emits Typst/CeTZ drawing code. |
 | `lsp/` | Language server: gives any editor error checking, autocompletion, hover, and outline for `.ezmath` files. Reuses the compiler. |
 | `editor/` | Desktop app (PySide6): text editor, build button, live preview, Export As…, settings. |
+| `common/` | Small Qt-free helpers shared by the other packages, such as UTF-16 ↔ code-point position conversion. |
 | `typst_bundle/` | Vendored Typst packages (CeTZ) so `*draw` works offline with no download. |
 
 ---

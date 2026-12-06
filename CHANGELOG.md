@@ -32,6 +32,15 @@ for those.
   document version, so a typing burst costs one analysis instead of one
   per keystroke.
 
+### Changed (internal)
+- Split the largest modules into focused packages behind unchanged public
+  import paths: `compiler/math/` (math commands),
+  `compiler/pipeline_parts/` (pure per-line phases), `lsp/analysis_parts/`
+  (analysis) and `editor/symbols/` (symbol registry).
+- Moved the Qt-free position helpers to the new `common` package; the old
+  `editor.positions` path remains as a re-export shim. Generated Typst and
+  the CLI, LSP and editor behavior are unchanged.
+
 ## [8.0.2] - 2026-12-05
 
 ### Added
