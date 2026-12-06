@@ -432,9 +432,28 @@ def create_server():
     return server
 
 
+def _preload_windows_numpy():
+    """Load NumPy on the startup thread before stdio is read.
+
+    NumPy's first import initializes OpenBLAS from inside ``DllMain``.
+    On Windows, doing that while another thread is blocked reading
+    piped stdio can deadlock on the loader lock (numpy/numpy#24290),
+    and a stdio language server always reads stdin on a worker thread.
+    Loading NumPy here — before ``start_io()`` spawns that thread —
+    keeps the later ``*draw`` analysis import a cache hit.
+    """
+    if sys.platform != 'win32':
+        return
+    try:
+        import numpy  # noqa: F401
+    except Exception:  # pragma: no cover - frozen builds include NumPy
+        logger.exception('NumPy preload failed')
+
+
 def main():
     """Run the language server over stdio (LSP process entry point)."""
     logging.basicConfig(stream=sys.stderr, level=logging.WARNING)
+    _preload_windows_numpy()
     if _TRACE:
         # A frozen server that stops answering should say where it is
         # stuck instead of leaving the smoke test with an empty stderr.

@@ -305,3 +305,24 @@ def test_shutdown_and_exit(client):
     assert 'error' not in resp
     client.notify('exit', None)
     assert client.proc.wait(timeout=20) == 0
+
+
+def test_main_preloads_numpy_before_stdio(monkeypatch):
+    """The Windows OpenBLAS workaround must run before the stdin reader.
+
+    NumPy's first import can deadlock on Windows while pygls reads
+    piped stdin on a worker thread, so ``main`` preloads it first.
+    """
+    from lsp import server
+
+    events = []
+    monkeypatch.setattr(server, '_preload_windows_numpy',
+                        lambda: events.append('preload'))
+
+    class _FakeServer:
+        def start_io(self):
+            events.append('start_io')
+
+    monkeypatch.setattr(server, 'create_server', lambda: _FakeServer())
+    server.main()
+    assert events == ['preload', 'start_io']
