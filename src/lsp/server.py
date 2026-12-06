@@ -13,6 +13,17 @@ from compiler.update import get_current_version
 
 logger = logging.getLogger('easy-math-lsp')
 
+#: Opt-in diagnostics for the frozen-server smoke test (and bug reports).
+#: Off by default: stdout is the JSON-RPC channel, so traces go to stderr.
+_TRACE = os.environ.get('EASYMATH_LSP_TRACE') == '1'
+
+
+def _trace(message, *args):
+    """Write one opt-in trace line to stderr (never stdout)."""
+    if _TRACE:
+        print('[lsp-trace] ' + (message % args if args else message),
+              file=sys.stderr, flush=True)
+
 SERVER_NAME = 'easy-math-lsp'
 # Installed version; the single source of truth is pyproject.toml
 # (compiler.update.get_current_version() reads it; frozen builds fall
@@ -192,6 +203,8 @@ def analyze_and_publish(ls, store, uri, cache=None):
             params = lsp.PublishDiagnosticsParams(
                 uri=uri, diagnostics=diags, version=ver
             )
+        _trace('publishing %d diagnostic(s) for %s version %s',
+               len(diags), uri, ver)
         ls.text_document_publish_diagnostics(params)
     except Exception:
         logger.exception('publish diagnostics failed for %s', uri)
@@ -224,16 +237,19 @@ def create_server():
             import asyncio
             loop = asyncio.get_running_loop()
         except RuntimeError:
+            _trace('no running loop; analyzing %s immediately', uri)
             analyze_and_publish(ls, store, uri, _diag_cache)
             return
 
         def _fire():
             _debounce.pop(uri, None)
+            _trace('debounce fired for %s', uri)
             try:
                 analyze_and_publish(ls, store, uri, _diag_cache)
             except Exception:  # pragma: no cover - never kill the server
                 logger.exception('debounced analysis failed for %s', uri)
 
+        _trace('debounce scheduled for %s', uri)
         _debounce[uri] = loop.call_later(_DIAG_DEBOUNCE_S, _fire)
 
     def _cached_supported(uri):

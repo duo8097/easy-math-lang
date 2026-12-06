@@ -15,6 +15,7 @@ Without the env var (or without ``dist/``) every test skips, so the normal
 suite stays fast.
 """
 
+import collections
 import csv
 import json
 import os
@@ -193,12 +194,28 @@ def test_frozen_editor_starts(tmp_path):
 
 class _FrozenClient:
     def __init__(self, argv):
+        env = dict(os.environ)
+        # The server only emits these when asked; they make a frozen
+        # failure explain itself instead of showing a bare queue.Empty.
+        env['EASYMATH_LSP_TRACE'] = '1'
         self.proc = subprocess.Popen(
             argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE, cwd=REPO_ROOT)
+            stderr=subprocess.PIPE, cwd=REPO_ROOT, env=env)
         self._incoming = queue.Queue()
+        self._stderr = collections.deque(maxlen=200)
         self._next_id = 0
         threading.Thread(target=self._read_loop, daemon=True).start()
+        threading.Thread(target=self._read_stderr, daemon=True).start()
+
+    def _read_stderr(self):
+        try:
+            for raw in iter(self.proc.stderr.readline, b''):
+                self._stderr.append(raw.decode('utf-8', 'replace').rstrip())
+        except Exception:
+            return
+
+    def _stderr_tail(self):
+        return '\n'.join(self._stderr) or '(server wrote nothing to stderr)'
 
     def _read_loop(self):
         try:
@@ -242,8 +259,15 @@ class _FrozenClient:
             while True:
                 remaining = deadline - time.time()
                 if remaining <= 0:
-                    raise TimeoutError(f'timed out waiting for {what}')
-                msg = self._incoming.get(timeout=remaining)
+                    raise TimeoutError(
+                        f'timed out waiting for {what}\n'
+                        f'server stderr:\n{self._stderr_tail()}')
+                try:
+                    msg = self._incoming.get(timeout=remaining)
+                except queue.Empty:
+                    raise TimeoutError(
+                        f'timed out waiting for {what}\n'
+                        f'server stderr:\n{self._stderr_tail()}') from None
                 if predicate(msg):
                     return msg
                 stash.append(msg)
