@@ -485,10 +485,17 @@ def math_call_specs(ctx):
     dedicated ``replace_*_calls`` functions (det, set, align, vec,
     int, diff, cases, matrix, table).
     """
-    specs = []
     reg = getattr(ctx, 'registry', None)
     if reg is None:
         reg = DEFAULT_REGISTRY
+    # The spec table is derived from the (immutable) registry and this
+    # context, and every text line asks for it. Build it once per
+    # (context, registry) pair; a user mod creates a new registry, which
+    # invalidates the cache naturally.
+    cached = getattr(ctx, '_math_call_specs_cache', None)
+    if cached is not None and cached[0] is reg:
+        return cached[1]
+    specs = []
     for cmd_spec in reg.template_specs():
         spec = cmd_spec
 
@@ -498,6 +505,8 @@ def math_call_specs(ctx):
         specs.append((spec.name, spec.args, formatter))
     # pow keeps its Python formatting helper.
     specs.append(('pow', 2, lambda args: _format_pow(ctx, args)))
+    if ctx is not None:
+        ctx._math_call_specs_cache = (reg, specs)
     return specs
 
 
