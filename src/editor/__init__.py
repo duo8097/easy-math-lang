@@ -1,9 +1,11 @@
 """Easy-Math-Lang desktop editor (PySide6 LSP client for easy-math-lsp).
 
-Qt-free submodules (positions, protocol, paths, symbol_registry) stay
-importable without PySide6 so compiler/geometry/LSP tests run on
-machines without Qt. Qt-dependent names (MainWindow, EditorWidget,
-LspClient, main, ...) are resolved lazily via module __getattr__.
+Qt-free submodules (protocol, paths, symbol_registry) stay importable
+without PySide6 so compiler/geometry/LSP tests run on machines without
+Qt. The position helpers live in :mod:`common.positions`; ``editor.positions``
+remains as a compatibility re-export. Qt-dependent names (MainWindow,
+EditorWidget, LspClient, main, ...) are resolved lazily via module
+__getattr__.
 """
 
 from . import positions, protocol

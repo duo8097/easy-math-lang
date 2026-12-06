@@ -6,10 +6,10 @@ Conventions (same as LSP/editor internals):
 - ``SourcePosition.column`` is 0-based in Unicode code points
   (``len(str)`` units, as used by ``lsp.analysis`` ``Diag``/``Definition``).
 - The LSP wire protocol and Qt ``QTextCursor`` use UTF-16 code units;
-  convert at the boundary with :mod:`editor.positions`
+  convert at the boundary with :mod:`common.positions`
   (``to_lsp_offset`` / ``to_code_point_offset``) or the helpers here.
 - Display to users as 1-based (``line+1``, ``col+1``), as in
-  ``positions.format_diagnostic`` and the editor status bar.
+  ``common.positions.format_diagnostic`` and the editor status bar.
 
 The compiler never calls Qt. It only produces :class:`TypstSourceMap`
 (sidecar JSON); the preview/editor layers resolve through it.
@@ -36,10 +36,10 @@ class SourcePosition:
     def to_lsp_column(self, line_text: str) -> int:
         """Code-point column -> LSP/UTF-16 column for *line_text*."""
         try:
-            from editor.positions import to_lsp_offset
+            from common.positions import to_lsp_offset
         except Exception:
             try:
-                from ..editor.positions import to_lsp_offset  # type: ignore
+                from ..common.positions import to_lsp_offset  # type: ignore
             except Exception:
                 # Fallback without Qt/LSP deps: BMP-only fast path.
                 s = line_text or ''
@@ -51,10 +51,10 @@ class SourcePosition:
     def from_lsp(line: int, utf16_col: int, line_text: str = '') -> 'SourcePosition':
         """Build from LSP/UTF-16 coordinates (Qt-native)."""
         try:
-            from editor.positions import to_code_point_offset
+            from common.positions import to_code_point_offset
         except Exception:
             try:
-                from ..editor.positions import to_code_point_offset  # type: ignore
+                from ..common.positions import to_code_point_offset  # type: ignore
             except Exception:
                 # Fallback: walk surrogate pairs.
                 target = max(0, int(utf16_col))
