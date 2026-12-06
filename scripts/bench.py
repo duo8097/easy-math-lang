@@ -320,12 +320,12 @@ def measure_editor_latency(runs):
     window = MainWindow(start_lsp=False, no_save_prompt=True)
     window.show()
     window._preview_dock.show()
+    app.processEvents()
     samples = []
     try:
         for index in range(runs):
             source = f'{MEDIUM}// preview {index}\n'
             loop = QtCore.QEventLoop()
-            started = time.perf_counter()
             state = {'done': False}
 
             def finished(version, result):
@@ -334,8 +334,11 @@ def measure_editor_latency(runs):
                     loop.quit()
 
             window._preview_worker.finished.connect(finished)
+            # A real edit: textChanged -> _schedule_preview() starts the
+            # debounce timer; the measurement ends when that version's
+            # render finishes (no forced refresh).
+            started = time.perf_counter()
             window.editor.setPlainText(source)
-            window._refresh_preview_now(force=True)
             timer = QtCore.QTimer()
             timer.setSingleShot(True)
             timer.timeout.connect(loop.quit)
