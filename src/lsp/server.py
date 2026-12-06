@@ -35,6 +35,13 @@ _SYMBOL_KINDS = {
     'draw': lsp.SymbolKind.Function,
 }
 
+#: Recent published diagnostics, keyed by (uri, version, text).
+_DIAG_CACHE_LIMIT = 8
+#: Wait for a typing pause before analyzing (typing 10 chars should not
+#: queue 10 full-document analyses). Must stay well below the editor's
+#: 250 ms preview debounce so squiggles still feel immediate.
+_DIAG_DEBOUNCE_S = 0.15
+
 
 def is_supported(uri, language_id=None):
     """True when *uri* (or *language_id*) may be a supported .ezmath file."""
@@ -122,37 +129,53 @@ def to_lsp_diagnostic(diag, lines):
     )
 
 
-def analyze_and_publish(ls, store, uri):
-    """Analyze the stored document for *uri* and publish diagnostics."""
+def _diagnostics_for(text, uri):
+    """Wire diagnostics for *text* (may log and degrade on failure)."""
+    lines = text.replace('\r\n', '\n').replace('\r', '\n').split('\n')
+    try:
+        _base = analysis._uri_to_path(uri)
+        _base_dir = os.path.dirname(_base) if _base else None
+        return [
+            to_lsp_diagnostic(d, lines)
+            for d in analysis.analyze_text(text, base_dir=_base_dir).diagnostics
+        ]
+    except Exception:
+        logger.exception('analyze_text failed for %s', uri)
+        return [
+            to_lsp_diagnostic(
+                analysis.Diag(0, 0, len(lines[0]) if lines else 0,
+                              'error',
+                              'Analysis failed (see server log)'),
+                lines,
+            )
+        ] if lines is not None else []
+
+
+def analyze_and_publish(ls, store, uri, cache=None):
+    """Analyze the stored document for *uri* and publish diagnostics.
+
+    *cache* (an optional dict) memoizes the diagnostics for an exact
+    ``(uri, version, text)`` triple. A duplicate notification — e.g. an
+    out-of-order change the store rejected — then avoids re-running the
+    whole analysis while still republishing the same result.
+    """
     try:
         text, ver = store.snapshot(uri)
         if text is None:
             diags = []
             ver = None
+        elif not isinstance(text, str):
+            diags = []
         else:
-            if not isinstance(text, str):
-                diags = []
+            key = (uri, ver, text) if cache is not None else None
+            if key is not None:
+                diags = cache.get(key)
+                if diags is None:
+                    diags = cache[key] = _diagnostics_for(text, uri)
+                    while len(cache) > _DIAG_CACHE_LIMIT:
+                        cache.pop(next(iter(cache)))
             else:
-                lines = text.replace('\r\n', '\n').replace('\r', '\n').split('\n')
-                try:
-                    _base = analysis._uri_to_path(uri)
-                    _base_dir = os.path.dirname(_base) if _base else None
-                    diags = [
-                        to_lsp_diagnostic(d, lines)
-                        for d in analysis.analyze_text(text, base_dir=_base_dir).diagnostics
-                    ]
-                except Exception:
-                    logger.exception('analyze_text failed for %s', uri)
-                    lines = (text.replace('\r\n', '\n').replace('\r', '\n').split('\n')
-                             if isinstance(text, str) else [])
-                    diags = [
-                        to_lsp_diagnostic(
-                            analysis.Diag(0, 0, len(lines[0]) if lines else 0,
-                                          'error',
-                                          'Analysis failed (see server log)'),
-                            lines,
-                        )
-                    ] if lines is not None else []
+                diags = _diagnostics_for(text, uri)
     except Exception:
         logger.exception('analyze_and_publish failed for %s', uri)
         try:
@@ -183,6 +206,35 @@ def create_server():
     )
     store = DocumentStore()
     _support_cache = {}
+    _diag_cache = {}
+    _debounce = {}
+
+    def _cancel_debounce(uri):
+        handle = _debounce.pop(uri, None)
+        if handle is not None:
+            try:
+                handle.cancel()
+            except Exception:  # pragma: no cover - defensive
+                pass
+
+    def _schedule_analyze(ls, uri):
+        """Analyze *uri* after a short pause (coalesces rapid edits)."""
+        _cancel_debounce(uri)
+        try:
+            import asyncio
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            analyze_and_publish(ls, store, uri, _diag_cache)
+            return
+
+        def _fire():
+            _debounce.pop(uri, None)
+            try:
+                analyze_and_publish(ls, store, uri, _diag_cache)
+            except Exception:  # pragma: no cover - never kill the server
+                logger.exception('debounced analysis failed for %s', uri)
+
+        _debounce[uri] = loop.call_later(_DIAG_DEBOUNCE_S, _fire)
 
     def _cached_supported(uri):
         if uri in _support_cache:
@@ -201,8 +253,9 @@ def create_server():
         store.open(doc.uri, doc.text, doc.version)
         supported = is_supported(doc.uri, getattr(doc, 'language_id', None))
         _support_cache[doc.uri] = supported
+        _cancel_debounce(doc.uri)
         if supported:
-            analyze_and_publish(ls, store, doc.uri)
+            analyze_and_publish(ls, store, doc.uri, _diag_cache)
         else:
             try:
                 ls.text_document_publish_diagnostics(
@@ -237,7 +290,7 @@ def create_server():
                 supported = _support_cache.get(uri, is_supported(uri))
                 _support_cache[uri] = supported
                 if supported:
-                    analyze_and_publish(ls, store, uri)
+                    _schedule_analyze(ls, uri)
                 return
             new_text = last.text
             if isinstance(new_text, str):
@@ -246,7 +299,7 @@ def create_server():
         supported = _support_cache.get(uri, is_supported(uri))
         _support_cache[uri] = supported
         if supported:
-            analyze_and_publish(ls, store, uri)
+            _schedule_analyze(ls, uri)
 
     @server.feature(lsp.TEXT_DOCUMENT_DID_CLOSE)
     def did_close(ls, params: lsp.DidCloseTextDocumentParams):
@@ -254,6 +307,9 @@ def create_server():
         uri = params.text_document.uri
         store.close(uri)
         _support_cache.pop(uri, None)
+        _cancel_debounce(uri)
+        for key in [k for k in _diag_cache if k[0] == uri]:
+            _diag_cache.pop(key, None)
         try:
             ls.text_document_publish_diagnostics(
                 lsp.PublishDiagnosticsParams(uri=uri, diagnostics=[])
