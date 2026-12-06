@@ -14,7 +14,7 @@ The script prints a table with **median**, **minimum** and **maximum**
 wall time for each metric and can save the full results:
 
 ```sh
-uv run python scripts/bench.py --runs 9 --json /tmp/perf.json
+uv run python scripts/bench.py --runs 9 --json perf.json
 ```
 
 `--profile` also runs `cProfile` on the large translation and prints the
@@ -32,11 +32,13 @@ uv run python scripts/bench.py --runs 9 --json /tmp/perf.json
 | Startup | `import_cli`, `import_lsp`, `import_editor` | Fresh `python -c "import …"` subprocesses |
 | Startup | `editor_construct` | Offscreen `QApplication` + `MainWindow` construction |
 | Editor | `editor_preview` | Offscreen keystroke → live-preview render finished, including the debounce |
-| Memory | `peak_rss_large_mb` | Peak RSS of a fresh process translating the large document |
+| Memory | `peak_rss_large_mb` | Peak RSS (Linux/macOS) or peak working set (Windows) of a fresh process translating the large document |
 
 Peak RSS is sampled before the in-process measurements start: on Linux a
 forked child inherits the parent's `ru_maxrss` high-water mark, so loading
 Typst or Qt first would attribute that memory to the translation process.
+The child normalizes each platform's unit itself: KiB on Linux, bytes on
+macOS, and `GetProcessMemoryInfo`'s byte count on Windows.
 
 Cold-import offenders are also collected with `python -X importtime` and
 saved under the `importtime` key in the JSON output.

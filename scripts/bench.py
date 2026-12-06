@@ -7,12 +7,12 @@ Use it before and after a performance change; see ``docs/performance.md``.
 Examples::
 
     uv run python scripts/bench.py
-    uv run python scripts/bench.py --runs 9 --json /tmp/perf.json
+    uv run python scripts/bench.py --runs 9 --json perf.json
     uv run python scripts/bench.py --profile
 
 The ``--profile`` flag also writes ``cProfile`` statistics for the
-translation step to ``/tmp/ezmath-bench.prof`` and prints the top
-functions.
+translation step to ``tempfile.gettempdir()/ezmath-bench.prof`` (printed
+when profiling) and prints the top functions.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = REPO_ROOT / 'src'
 DRAW_EXAMPLE = REPO_ROOT / 'examples' / 'draw_test.ezmath'
-PROFILE_PATH = Path('/tmp/ezmath-bench.prof')
+PROFILE_PATH = Path(tempfile.gettempdir()) / 'ezmath-bench.prof'
 IMPORT_TARGETS = {
     'cli': 'import compiler.pipeline',
     'lsp': 'import lsp.server',
@@ -169,6 +169,7 @@ def measure_translation(paths, runs, profile=False):
             cProfile.runctx('run()', globals(), locals(), str(PROFILE_PATH))
             stats = pstats.Stats(str(PROFILE_PATH)).strip_dirs()
             stats.sort_stats('tottime').print_stats(25)
+            print(f'profile written to {PROFILE_PATH}')
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
     return results
@@ -360,7 +361,49 @@ def measure_editor_latency(runs):
 def measure_peak_memory(runs):
     """Peak RSS of a fresh process translating the large document."""
     script = '''
-import contextlib, io, json, resource, sys, tempfile
+import contextlib, ctypes, io, json, os, sys, tempfile
+
+def peak_mb():
+    """Peak resident/working-set memory in megabytes."""
+    if sys.platform == 'win32':
+        # The resource module is Unix-only; GetProcessMemoryInfo gives
+        # the same peak working-set figure without a third-party package.
+        from ctypes import wintypes
+
+        class ProcessMemoryCounters(ctypes.Structure):
+            _fields_ = [
+                ('cb', wintypes.DWORD),
+                ('PageFaultCount', wintypes.DWORD),
+                ('PeakWorkingSetSize', ctypes.c_size_t),
+                ('WorkingSetSize', ctypes.c_size_t),
+                ('QuotaPeakPagedPoolUsage', ctypes.c_size_t),
+                ('QuotaPagedPoolUsage', ctypes.c_size_t),
+                ('QuotaPeakNonPagedPoolUsage', ctypes.c_size_t),
+                ('QuotaNonPagedPoolUsage', ctypes.c_size_t),
+                ('PagefileUsage', ctypes.c_size_t),
+                ('PeakPagefileUsage', ctypes.c_size_t),
+            ]
+
+        counters = ProcessMemoryCounters()
+        counters.cb = ctypes.sizeof(counters)
+        kernel32 = ctypes.WinDLL('kernel32')
+        psapi = ctypes.WinDLL('psapi')
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        psapi.GetProcessMemoryInfo.argtypes = [
+            wintypes.HANDLE, ctypes.POINTER(ProcessMemoryCounters),
+            wintypes.DWORD,
+        ]
+        psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
+        if not psapi.GetProcessMemoryInfo(
+                kernel32.GetCurrentProcess(), ctypes.byref(counters),
+                counters.cb):
+            raise OSError('GetProcessMemoryInfo failed')
+        return counters.PeakWorkingSetSize / (1024.0 * 1024.0)
+    import resource
+    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    # ru_maxrss is KiB on Linux and bytes on macOS.
+    return rss / (1024.0 * 1024.0) if sys.platform == 'darwin' else rss / 1024.0
+
 sys.path.insert(0, %r)
 from compiler import pipeline
 from compiler.pipeline import compile_ezmath
@@ -368,16 +411,11 @@ stub = type('S', (), {'compile': staticmethod(lambda *a, **k: None)})()
 pipeline.typst = stub
 source = %r
 with tempfile.TemporaryDirectory() as d:
-    import os
     path = os.path.join(d, 'large.ezmath')
     open(path, 'w', encoding='utf-8').write(source)
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
         compile_ezmath(path, os.path.join(d, 'out.pdf'))
-# ru_maxrss is KiB on Linux and bytes on macOS; normalize here so the
-# reported metric is megabytes on every platform the harness supports.
-rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-mb = rss / (1024.0 * 1024.0) if sys.platform == 'darwin' else rss / 1024.0
-print(json.dumps({'maxrss_mb': mb}))
+print(json.dumps({'maxrss_mb': peak_mb()}))
 ''' % (str(SRC_DIR), LARGE)
     samples = []
     for _ in range(max(1, runs)):
