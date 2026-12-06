@@ -373,7 +373,11 @@ with tempfile.TemporaryDirectory() as d:
     open(path, 'w', encoding='utf-8').write(source)
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
         compile_ezmath(path, os.path.join(d, 'out.pdf'))
-print(json.dumps({'maxrss_kb': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}))
+# ru_maxrss is KiB on Linux and bytes on macOS; normalize here so the
+# reported metric is megabytes on every platform the harness supports.
+rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+mb = rss / (1024.0 * 1024.0) if sys.platform == 'darwin' else rss / 1024.0
+print(json.dumps({'maxrss_mb': mb}))
 ''' % (str(SRC_DIR), LARGE)
     samples = []
     for _ in range(max(1, runs)):
@@ -384,7 +388,7 @@ print(json.dumps({'maxrss_kb': resource.getrusage(resource.RUSAGE_SELF).ru_maxrs
         if proc.returncode != 0:
             return {'peak_rss_large': {
                 'error': proc.stderr.decode('utf-8', 'replace')[-2000:]}}
-        samples.append(json.loads(proc.stdout)['maxrss_kb'] / 1024.0)
+        samples.append(json.loads(proc.stdout)['maxrss_mb'])
     return {'peak_rss_large_mb': {
         'median': round(statistics.median(samples), 1),
         'min': round(min(samples), 1),
