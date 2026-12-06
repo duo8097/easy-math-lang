@@ -1,7 +1,22 @@
 """Vector and bounding-box helpers for the geometry solver."""
 
+import math
+
 
 def _norm(v):
+    # Geometry works with 2D/3D point arrays, where NumPy's dispatcher,
+    # complex-dtype check and ravel dominate the actual arithmetic (it is
+    # called tens of thousands of times per solve). Use a scalar fast path
+    # and keep NumPy for anything unusual.
+    try:
+        n = len(v)
+    except TypeError:
+        n = -1
+    if n == 2:
+        return math.hypot(float(v[0]), float(v[1]))
+    if n == 3:
+        x, y, z = float(v[0]), float(v[1]), float(v[2])
+        return math.sqrt(x * x + y * y + z * z)
     # Local import: keeps `import geometry` free of NumPy until the
     # solver actually runs (editor/LSP startup stays light).
     import numpy as np
