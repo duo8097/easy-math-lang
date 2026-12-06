@@ -1,5 +1,6 @@
 """Registration of geometry commands into the solver."""
 
+import math
 import re
 import sys
 
@@ -40,12 +41,11 @@ def _bad_len(n):
     Plain ``n < 1e-9`` is False for NaN, letting diverged coordinates
     slip through to ``dot/(n1*n2)`` and poison costs with NaN.
     """
-    import math as _m
     try:
         f = float(n)
     except (TypeError, ValueError):
         return True
-    return (not _m.isfinite(f)) or f < 1e-9
+    return (not math.isfinite(f)) or f < 1e-9
 
 
 def _seg_cost(P, A, B, fn):
