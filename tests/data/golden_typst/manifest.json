@@ -1,0 +1,942 @@
+{
+ "version": 1,
+ "generator": "scripts/gen_golden_typst.py",
+ "cases": [
+  {
+   "name": "curated-features.ezmath-e50d055ba1a0",
+   "origin": "curated/features.ezmath",
+   "source": "*define(answer = calc(6 * 7))\n*define(name = 100 000)\n<total> = calc(<answer> + 1)\n# Heading with <name> and <total>\nTitle: \\frac{1}{2} + \\alpha \\ and calc(2 ^ 10)\n*frac(3 ; 4) and *sqrt(x) and *sum(i = 1 ; n ; i)\n*int(0 ; 1 ; x^2) and *diff(f ; x) and *lim(x -> 0 ; sin(x)/x)\n*table(a | b; c | d) and *matrix(1 ; 2 | 3 ; 4)\n*vec(1 ; 2 ; 3) and *cases(x ; x > 0 | -x ; x <= 0)\n*det(a ; b | c ; d) and *align(x &= 1 ; y &= 2)\n- list item with -> arrow\n1. numbered item with <= and !=\n`literal code with *stars* and <angle>`\nLine with *p(raw $ text) and a URL https://example.com/a->b\n*plot(sin(x) ; 0 ; 6.28)\n*bold(bold text) *italic(italic) *underline(underline)\n*image(picture.png)\n*draw(\n    *point(A = 0, 0)\n    *point(B = 4, 0)\n    *point(C = 2, 3)\n    *triangle(A ; B ; C)\n    *label(A ; \"A\")\n)\n*draw(*point(P = 1, 2) *point(Q = 3, 2) *line(P ; Q))\n*(\n<a> = 1\n<b> = 2\n)\n*doc_title(Golden <name>)\n*doc_font(DejaVu Sans, 11pt)\nText with \\\\ math \\\\ and ** and a_b and x_1_2.",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n= Heading with 100 000 and 43 \\\n#v(0.65em)\nTitle: $frac{1}{2} +$alpha  \\\n#v(0.65em)\nand 1024 $frac(3, 4)$ and $sqrt(x)$ and $display(sum_(i = 1)^(n) (i)) integral_(0)^(1) x^2$ and $frac(dif f, dif x)$ and $lim_(x → 0) (sin(x)/x)$ #table(columns: 2, [a], [], [b], [c], [d], []) and $mat(1, 2; 3, 4)$ $vec(1, 2, 3)$ and $cases(x & x > 0, -x & x ≤ 0) mat(delim: \"|\", a, b; c, d)$ and $ x & &= 1 ; y &= 2 $ - list item with → arrow 1. numbered item with ≤ and ≠ \\`literal code with \\*stars\\* and [UNDEFINED: \\<angle\\>]\\` Line with raw $ text and a URL https:\\/\\/example.com\\/a-\\>b #image(\"case-plot-1.svg\", width: 80%) #strong[bold text] #emph[italic] #underline[underline] [Image Error: \\*image(…) file not found: picture.png (resolved from <TMP>)] \\*draw( \\*point(A = 0, 0) \\*point(B = 4, 0) \\*point(C = 2, 3) △(A ; B ; C) \\*label(A ; \"A\") ) \\*draw(\\*point(P = 1, 2) \\*point(Q = 3, 2) \\*line(P ; Q)) \\*( [UNDEFINED: \\<a\\>] = 1 [UNDEFINED: \\<b\\>] = 2 ) \\*doc\\_title(Golden 100 000) \\*doc\\_font(DejaVu Sans, 11pt) Text with \\\\\\\\ math \\\\\\\\ and ⋅ and $a_b$ and $x_(\"1_2\")$. \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-1002-1011-ae212aed5028",
+   "origin": "docs/algebra.md:1002-1011",
+   "source": "*table(\n    Name ; Age\n    Alice ; 20\n    Bob ; 22\n)\n*matrix(\n    1 ; 2\n    3 ; 4\n)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n#table(columns: 2, [Name], [Age], [Alice], [20], [Bob], [22]) \\\n#v(0.65em)\n$mat(1, 2; 3, 4)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-1030-1043-fed907d47272",
+   "origin": "docs/algebra.md:1030-1043",
+   "source": "// Rectangle area problem\n*define(write_type.multiplication = .)\n\n*(\n    <w> = 12\n    <h> = 5\n    <area> = calc(<w> * <h>)\n)\n\nA rectangle has width <w> cm and height <h> cm.\n\nArea:      <w> . <h> = <area> cm²\nDiagonal:  *root(2 ; *pow(<w> ; 2) + *pow(<h> ; 2)) cm",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nA rectangle has width 12 cm and height 5 cm. \\\n#v(0.65em)\nArea:      12 . 5 = 60 cm² \\\n#v(0.65em)\nDiagonal:  $root(2, {12^(2) + 5^(2)})$ cm \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-106-107-7eed9a8894d9",
+   "origin": "docs/algebra.md:106-107",
+   "source": "<width> = 5   // the width of the rectangle",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-116-117-acf51c2d543c",
+   "origin": "docs/algebra.md:116-117",
+   "source": "*define(pi_approx = 3.14159)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-122-123-11bcda4b24de",
+   "origin": "docs/algebra.md:122-123",
+   "source": "The value of pi is approximately <pi_approx>.",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nThe value of pi is approximately [UNDEFINED: \\<pi\\_approx\\>]. \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-139-141-3a9d74dde367",
+   "origin": "docs/algebra.md:139-141",
+   "source": "<width>  = 5\n<height> = 3",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-146-147-45b7b2ebd01c",
+   "origin": "docs/algebra.md:146-147",
+   "source": "The width is <width> and the height is <height>.",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nThe width is [UNDEFINED: \\<width\\>] and the height is [UNDEFINED: \\<height\\>]. \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-158-165-47aa5fe06f27",
+   "origin": "docs/algebra.md:158-165",
+   "source": "*(\n    <width>  = 5\n    <height> = 3\n    <area>   = calc(<width> * <height>)\n)\n\nThe area of the rectangle is <width> . <height> = <area>.",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nThe area of the rectangle is 5 . 3 = 15. \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-178-182-d00600853fd8",
+   "origin": "docs/algebra.md:178-182",
+   "source": "<a> = 10\n<b> = 20\n<sum> = calc(<a> + <b>)\nThe answer is <sum>.",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nThe answer is 30. \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-205-209-0df75eda36b0",
+   "origin": "docs/algebra.md:205-209",
+   "source": "calc(sqrt(16))      // 4 (exact results stay ints, not 4.0)\ncalc(sin(0))        // 0\ncalc(2 * pi)        // 6.283185307179586\ncalc(log(100))      // 2",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n4 \\\n#v(0.65em)\n0 \\\n#v(0.65em)\n6.283185307179586 \\\n#v(0.65em)\n2 \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-219-220-4d3ca113d765",
+   "origin": "docs/algebra.md:219-220",
+   "source": "calc(1 000 000 + 500)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n1000500 \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-229-232-e29b78d11828",
+   "origin": "docs/algebra.md:229-232",
+   "source": "<a> = 3.5\n<b> = calc(<a> * 2)   // 7\ncalc(0.25 * 4)        // 1",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n1 \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-248-249-31c026f8f0f6",
+   "origin": "docs/algebra.md:248-249",
+   "source": "*define(write_type.multiplication = .)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-255-257-7ee35c3f4013",
+   "origin": "docs/algebra.md:255-257",
+   "source": "*define(write_type.multiplication = .)\n2 * 3",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n2 . 3 \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-266-268-9b318f6597a4",
+   "origin": "docs/algebra.md:266-268",
+   "source": "*define(write_type.multiplication = x)\n2 * 3",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n2 x 3 \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-282-283-f90fe5ea9ee5",
+   "origin": "docs/algebra.md:282-283",
+   "source": "*p(sin(x))",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nsin(x) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-313-314-67f7c46e671b",
+   "origin": "docs/algebra.md:313-314",
+   "source": "*frac(2 ; 3)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$frac(2, 3)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-319-320-e885d6ec6015",
+   "origin": "docs/algebra.md:319-320",
+   "source": "*frac(x + 1 ; x - 1)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$frac(x + 1, x - 1)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-325-327-5c581da64c57",
+   "origin": "docs/algebra.md:325-327",
+   "source": "*root(2 ; x)       // square root of x\n*root(3 ; x + 1)   // cube root of (x + 1)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$root(2, {x})$ \\\n#v(0.65em)\n$root(3, {x + 1})$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-338-341-9cba5615c303",
+   "origin": "docs/algebra.md:338-341",
+   "source": "*pow(x ; 2)         // x squared\n*pow(x + 1 ; n)     // (x+1) to the power n\n*pow(A ; *degree)   // A degrees (A°)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$x^(2)$ \\\n#v(0.65em)\n$(x + 1)^(n)$ \\\n#v(0.65em)\n$A°$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-348-350-8515c57f3267",
+   "origin": "docs/algebra.md:348-350",
+   "source": "A_1     → A₁\nx_n     → xₙ",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$A_1$     → A₁ \\\n#v(0.65em)\n$x_n$     → xₙ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-355-356-67d824568301",
+   "origin": "docs/algebra.md:355-356",
+   "source": "*abs(x - 2)    // |x − 2|",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$abs(x - 2)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-363-376-b54da28a3ded",
+   "origin": "docs/algebra.md:363-376",
+   "source": "*sin(x)\n*cos(x)\n*tan(x)\n*cot(x)\n*sec(x)\n*csc(x)\n*arcsin(x)\n*arccos(x)\n*arctan(x)\n*sinh(x)\n*cosh(x)\n*tanh(x)\n*coth(x)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$sin(x)$ \\\n#v(0.65em)\n$cos(x)$ \\\n#v(0.65em)\n$tan(x)$ \\\n#v(0.65em)\n$cot(x)$ \\\n#v(0.65em)\n$sec(x)$ \\\n#v(0.65em)\n$csc(x)$ \\\n#v(0.65em)\n$arcsin(x)$ \\\n#v(0.65em)\n$arccos(x)$ \\\n#v(0.65em)\n$arctan(x)$ \\\n#v(0.65em)\n$sinh(x)$ \\\n#v(0.65em)\n$cosh(x)$ \\\n#v(0.65em)\n$tanh(x)$ \\\n#v(0.65em)\n$coth(x)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-383-388-2d255c10463a",
+   "origin": "docs/algebra.md:383-388",
+   "source": "*hat(x)         // x̂\n*bar(x)         // x̄\n*overline(AB)   // overline over AB (e.g. segment AB)\n*tilde(x)       // x̃\n*dot(x)         // ẋ",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$hat(x)$ \\\n#v(0.65em)\n$bar(x)$ \\\n#v(0.65em)\n$overline(A B)$ \\\n#v(0.65em)\n$tilde(x)$ \\\n#v(0.65em)\n$dot(x)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-396-402-0afda8da9496",
+   "origin": "docs/algebra.md:396-402",
+   "source": "*int(x^2)                // indefinite: ∫ x²\n*int(x^2 ; x)            // indefinite with differential: ∫ x² dif x\n*int(0 ; 1 ; x^2)        // definite: ∫₀¹ x²\n*int(0 ; 1 ; x^2 ; x)    // definite with differential: ∫₀¹ x² dif x\n*oint(C ; F ; l)         // contour integral (Typst integral.cont)\n*integral(0 ; 1 ; x^2)   // alias of *int",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$integral x^2$ \\\n#v(0.65em)\n$integral x^2 dif x$ \\\n#v(0.65em)\n$integral_(0)^(1) x^2$ \\\n#v(0.65em)\n$integral_(0)^(1) x^2 dif x$ \\\n#v(0.65em)\n$integral.cont_(C)^(F) l$ \\\n#v(0.65em)\n$integral_(0)^(1) x^2$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-410-414-6e58add5bf4f",
+   "origin": "docs/algebra.md:410-414",
+   "source": "*diff(f ; x)         // df/dx as a proper fraction\n*diff(f ; x ; 2)     // second derivative\n*pdiff(f ; x)        // partial derivative ∂f/∂x\n*pdiff(f ; x ; 2)    // second partial",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$frac(dif f, dif x)$ \\\n#v(0.65em)\n$frac(dif^2 f, dif x^2)$ \\\n#v(0.65em)\n$frac(partial f, partial x)$ \\\n#v(0.65em)\n$frac(partial^2 f, partial x^2)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-423-424-39a9c6dd910a",
+   "origin": "docs/algebra.md:423-424",
+   "source": "*cases(x + y = 3 | x - y = 1)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$cases(x + y = 3, x - y = 1)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-433-434-86facbd2b918",
+   "origin": "docs/algebra.md:433-434",
+   "source": "*cases(x ; x > 0 | 0 ; x <= 0)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$cases(x & x > 0, 0 & x ≤ 0)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-439-447-80eb515280a0",
+   "origin": "docs/algebra.md:439-447",
+   "source": "*cases(\n    x + y = 3\n    x - y = 1\n)\n*cases(\n    x ; x > 0\n    0 ; x <= 0\n)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$cases(x + y = 3, x - y = 1)$ \\\n#v(0.65em)\n$cases(x & x > 0, 0 & x ≤ 0)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-452-453-d125196296e8",
+   "origin": "docs/algebra.md:452-453",
+   "source": "*det(1 ; 2 | 3 ; 4)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$mat(delim: \"|\", 1, 2; 3, 4)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-461-462-1fb898da1ef7",
+   "origin": "docs/algebra.md:461-462",
+   "source": "*det(*matrix(1 ; 2 | 3 ; 4))",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$mat(delim: \"|\", 1, 2; 3, 4)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-470-472-23204bb2a251",
+   "origin": "docs/algebra.md:470-472",
+   "source": "*set(x ; x > 0)     // {x | x > 0}\n*set(1 ; 2 ; 3)     // {1, 2, 3}",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$ {x | x > 0} $ \\\n#v(0.65em)\n$ {1, 2, 3} $ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-485-486-8223d01c1b50",
+   "origin": "docs/algebra.md:485-486",
+   "source": "*align(x = 1 | y = 2)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$ x &= 1 \\ y &= 2 $ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-493-497-8e76a9f5745a",
+   "origin": "docs/algebra.md:493-497",
+   "source": "*align(\n    x = 1\n    y = 2\n)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$ x &= 1 \\ y &= 2 $ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-506-508-eabd60bf40e4",
+   "origin": "docs/algebra.md:506-508",
+   "source": "*vec(3 ; 4)\n*vec(1 ; 2 ; 3)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$vec(3, 4)$ \\\n#v(0.65em)\n$vec(1, 2, 3)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-519-524-0acfc3d296f9",
+   "origin": "docs/algebra.md:519-524",
+   "source": "*vec(\n    1\n    2\n    3\n)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$vec(1, 2, 3)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-532-533-6fc26b99acb0",
+   "origin": "docs/algebra.md:532-533",
+   "source": "*binom(n ; k)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$binom(n, k)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-538-540-3d8894e6f8af",
+   "origin": "docs/algebra.md:538-540",
+   "source": "*log(x)\n*ln(x)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$log(x)$ \\\n#v(0.65em)\n$ln(x)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-545-546-e63267060f99",
+   "origin": "docs/algebra.md:545-546",
+   "source": "*sum(i = 1 ; n ; i)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$display(sum_(i = 1)^(n) (i))$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-554-555-fd6b3a374787",
+   "origin": "docs/algebra.md:554-555",
+   "source": "*prod(i = 1 ; n ; i)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$display(product_(i = 1)^(n) (i))$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-562-563-744cb968791a",
+   "origin": "docs/algebra.md:562-563",
+   "source": "*lim(x -> 0 ; sin(x) / x)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$lim_(x → 0) (sin(x) / x)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-571-573-1bfdb1e02dbc",
+   "origin": "docs/algebra.md:571-573",
+   "source": "*pi        → π\n*infinity  → ∞",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$pi$        → π \\\n#v(0.65em)\n$infinity$  → ∞ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-582-585-4f8b54eee464",
+   "origin": "docs/algebra.md:582-585",
+   "source": "*plot(x^2; -5; 5)\n*plot(sin(x); -10; 10)\n*plot(1/x; -10; 10)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n#image(\"case-plot-1.svg\", width: 80%) \\\n#v(0.65em)\n#image(\"case-plot-2.svg\", width: 80%) \\\n#v(0.65em)\n#image(\"case-plot-3.svg\", width: 80%) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-590-591-bd03c086ea13",
+   "origin": "docs/algebra.md:590-591",
+   "source": "*plot(expression ; xmin ; xmax)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n[Plot Error: \\*plot(…) invalid bounds:  unknown name 'xmin' — only numbers, pi, e and ['abs', 'arccos', 'arcsin', 'arctan', 'cbrt', 'cos', 'cosh', 'cot', 'coth', 'csc', 'exp', 'ln', 'log', 'sec', 'sin', 'sinh', 'sqrt', 'tan', 'tanh'] are supported] \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-630-631-e14bedbdb9d7",
+   "origin": "docs/algebra.md:630-631",
+   "source": "The solution is \\ x = 2 \\.",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nThe solution is $x = 2$. \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-639-642-b4b8a2804c87",
+   "origin": "docs/algebra.md:639-642",
+   "source": "\\ x <= y \\\n\\ a^2 + b^2 = c^2 \\\n\\ x -> infinity \\",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$x ≤ y$ \\\n#v(0.65em)\n$a^2 + b^2 = c^2$ \\\n#v(0.65em)\n$x → infinity$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-698-699-65b2d9143c64",
+   "origin": "docs/algebra.md:698-699",
+   "source": "If x >= 0 and x <= 10, then x != 5 => something happens.",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nIf x ≥ 0 and x ≤ 10, then x ≠ 5 ⇒ something happens. \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-883-889-9db5e65cbb90",
+   "origin": "docs/algebra.md:883-889",
+   "source": "# My Lesson\n## Goals\n- item one\n- item two\n1. first step\n2. second step",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n= My Lesson \\\n#v(0.65em)\n== Goals \\\n#v(0.65em)\n- item one \\\n#v(0.65em)\n- item two \\\n#v(0.65em)\n1. first step \\\n#v(0.65em)\n2. second step \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-900-901-fa59a970fe23",
+   "origin": "docs/algebra.md:900-901",
+   "source": "*doc_title(My Lesson Plan)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"My Lesson Plan\")\n#align(center)[= My Lesson Plan]\n\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-913-915-5954b55d3c33",
+   "origin": "docs/algebra.md:913-915",
+   "source": "*doc_font(DejaVu Sans)\n*doc_font(DejaVu Sans ; 14pt)",
+   "typ": "#set text(font: (\"DejaVu Sans\",), size: 14pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-927-930-bff3496095b2",
+   "origin": "docs/algebra.md:927-930",
+   "source": "*bold(important)\n*italic(emphasis)\n*underline(note)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n#strong[important] \\\n#v(0.65em)\n#emph[emphasis] \\\n#v(0.65em)\n#underline[note] \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-938-943-94299dbfd3ca",
+   "origin": "docs/algebra.md:938-943",
+   "source": "<name> = Ada\n*bold(hello <name>)\n*bold(area is calc(3 * 4))\n*bold(a *italic(b) c)\n*bold(*frac(1 ; 2))",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n#strong[hello Ada] \\\n#v(0.65em)\n#strong[area is 12] \\\n#v(0.65em)\n#strong[a #emph[b] c] \\\n#v(0.65em)\n#strong[$frac(1, 2)$] \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-952-953-226172988ef1",
+   "origin": "docs/algebra.md:952-953",
+   "source": "*newpage",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n#pagebreak() \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-963-966-50435513b13b",
+   "origin": "docs/algebra.md:963-966",
+   "source": "*image(pic.png)\n*image(pic.png ; 50%)\n*image(photos/cat.jpg ; 6cm)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n[Image Error: \\*image(…) file not found: pic.png (resolved from <TMP>)] \\\n#v(0.65em)\n[Image Error: \\*image(…) file not found: pic.png (resolved from <TMP>)] \\\n#v(0.65em)\n[Image Error: \\*image(…) file not found: photos\\/cat.jpg (resolved from <TMP>)] \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-99-101-ed0a5f49d58c",
+   "origin": "docs/algebra.md:99-101",
+   "source": "// This is a note to myself — it won't appear in the PDF\n<width> = 5",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-algebra.md-993-997-ec26a5d0de4c",
+   "origin": "docs/algebra.md:993-997",
+   "source": "*table(Name ; Age | Alice ; 20 | Bob ; 22)\n\n*matrix(1 ; 2 | 3 ; 4)\n*mat(a ; b | c ; d)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n#table(columns: 2, [Name], [Age], [Alice], [20], [Bob], [22]) \\\n#v(0.65em)\n$mat(1, 2; 3, 4)$ \\\n#v(0.65em)\n$mat(a, b; c, d)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-architecture.md-33-50-50c3562cd18e",
+   "origin": "docs/architecture.md:33-50",
+   "source": "                      ┌──────────────────────────────────────────────┐\n doc.ezmath ─────────►│  compiler/pipeline.py                       │\n                      │  strip comments → resolve <variables>       │\n                      │  → expand *commands → escape → Typst text   │\n                      │      ▲              ▲             ▲         │\n                      │      │              │             │         │\n                      │  geometry/       lsp/ reuses  symbols,      │\n                      │  *draw blocks    the same     calc, tables… │\n                      │  (solve + draw)  modules                    │\n                      └──────────────┬───────────────────────────────┘\n                                     │\n                        doc.typ + doc.smap.json\n                                     │\n                               Typst (PyPI)\n                                     │\n                                     ▼\n                     doc.pdf / .png / .svg / .html / .typ",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n┌──────────────────────────────────────────────┐ \\\n#v(0.65em)\ndoc.ezmath ─────────►│  compiler\\/pipeline.py                       │ \\\n#v(0.65em)\n│  strip comments → resolve [UNDEFINED: \\<variables\\>]       │ \\\n#v(0.65em)\n│  → expand \\*commands → escape → Typst text   │ \\\n#v(0.65em)\n│      ▲              ▲             ▲         │ \\\n#v(0.65em)\n│      │              │             │         │ \\\n#v(0.65em)\n│  geometry\\/       lsp\\/ reuses  symbols,      │ \\\n#v(0.65em)\n│  \\*draw blocks    the same     calc, tables… │ \\\n#v(0.65em)\n│  (solve + draw)  modules                    │ \\\n#v(0.65em)\n└──────────────┬───────────────────────────────┘ \\\n#v(0.65em)\n│ \\\n#v(0.65em)\ndoc.typ + doc.smap.json \\\n#v(0.65em)\n│ \\\n#v(0.65em)\nTypst (PyPI) \\\n#v(0.65em)\n│ \\\n#v(0.65em)\n▼ \\\n#v(0.65em)\ndoc.pdf \\/ .png \\/ .svg \\/ .html \\/ .typ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-cheatsheet.md-174-183-9e1a4a1643d9",
+   "origin": "docs/cheatsheet.md:174-183",
+   "source": "*draw(\n    *point(A = 0, 0)\n    *point(B = 4, 0)\n    *point(C)                    // placed automatically\n    *distance(A ; C ; 3)         // a rule instead of coordinates\n    *perp(A ; B ; A ; C)\n    *triangle(A ; B ; C)\n    *right-angle(B ; A ; C)\n)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n#import \"@preview/cetz:0.4.2\"\n#align(center)[#cetz.canvas({\n  import cetz.draw: *\n  circle((0.000, 0.000), radius: 0.05, fill: black, name: \"A\")\n  content(\"A\", [A], anchor: \"north-east\", padding: 0.12)\n  circle((4.000, 0.000), radius: 0.05, fill: black, name: \"B\")\n  content(\"B\", [B], anchor: \"west\", padding: 0.12)\n  circle((0.030, 3.000), radius: 0.05, fill: black, name: \"C\")\n  content(\"C\", [C], anchor: \"south-east\", padding: 0.12)\n  line(\"A\", \"B\", \"C\", close: true)\n  line((0.200, 0.000), (0.202, 0.200), (0.002, 0.200))\n})] \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-cheatsheet.md-226-228-789096ce7e96",
+   "origin": "docs/cheatsheet.md:226-228",
+   "source": "*plot(x^2, -5, 5)\n*plot(sin(x), -10, 10)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n#image(\"case-plot-1.svg\", width: 80%) \\\n#v(0.65em)\n#image(\"case-plot-2.svg\", width: 80%) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-cheatsheet.md-27-31-367f7f7799e6",
+   "origin": "docs/cheatsheet.md:27-31",
+   "source": "uv run easy-math-lang doc.ezmath              → doc.pdf (next to your file)\nuv run easy-math-lang doc.ezmath out.png      → image(s)\nuv run easy-math-lang --strict doc.ezmath     → exit non-zero on errors (CI)\nuv run easy-math-lang --help                  → all options",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nuv run easy-math-lang doc.ezmath              → doc.pdf (next to your file) \\\n#v(0.65em)\nuv run easy-math-lang doc.ezmath out.png      → image(s) \\\n#v(0.65em)\nuv run easy-math-lang --strict doc.ezmath     → exit non-zero on errors (CI) \\\n#v(0.65em)\nuv run easy-math-lang --help                  → all options \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-cheatsheet.md-41-57-d2e288d31a32",
+   "origin": "docs/cheatsheet.md:41-57",
+   "source": "// A comment — invisible in the PDF\n*doc_title(My Lesson)\n\n# Title\n## Subtitle\n\n*(\n    <width>  = 5\n    <height> = 3\n    <area>   = calc(<width> * <height>)\n)\n\nThe area is <width> . <height> = <area> cm².\n\n- a list item\n1. a numbered step",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"My Lesson\")\n#align(center)[= My Lesson]\n\n= Title \\\n#v(0.65em)\n== Subtitle \\\n#v(0.65em)\nThe area is 5 . 3 = 15 cm². \\\n#v(0.65em)\n- a list item \\\n#v(0.65em)\n1. a numbered step \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-cheatsheet.md-83-86-1bef924dddb9",
+   "origin": "docs/cheatsheet.md:83-86",
+   "source": "*frac(2, 3)          same as   *frac(2 ; 3)\n*line(A, B)          same as   *line(A ; B)\n*table(a ; b | c ; d)          rows split on |, cells on ;",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$frac(2, 3)$          same as   $frac(2, 3)$ \\\n#v(0.65em)\n\\*line(A, B)          same as   \\*line(A ; B) \\\n#v(0.65em)\n#table(columns: 2, [a], [b], [c], [d])          rows split on |, cells on ; \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-editor.md-39-40-930c5a59a20e",
+   "origin": "docs/editor.md:39-40",
+   "source": "uv run easy-math-editor [options] [optional-file.ezmath]",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nuv run easy-math-editor [options] [optional-file.ezmath] \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-editor.md-538-539-d9b1a3fe3fda",
+   "origin": "docs/editor.md:538-539",
+   "source": "EZMATH_NO_IME_FIX=1 easy-math-editor",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nEZMATH\\_NO\\_IME\\_FIX=1 easy-math-editor \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-export.md-11-19-7688042c9bc3",
+   "origin": "docs/export.md:11-19",
+   "source": "uv run easy-math-lang doc.ezmath              # doc.pdf (default)\nuv run easy-math-lang doc.ezmath out.png      # PNG image(s)\nuv run easy-math-lang doc.ezmath out.svg      # SVG image(s)\nuv run easy-math-lang doc.ezmath out.html     # HTML page\nuv run easy-math-lang doc.ezmath out.typ      # Typst source only (no render)\nuv run easy-math-lang --format png doc.ezmath # doc.png\nuv run easy-math-lang --format png --ppi 300 doc.ezmath -o hi.png\neasy-math-lang --list-formats                 # pdf, png, svg, html, typ",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nuv run easy-math-lang doc.ezmath              \\# doc.pdf (default) \\\n#v(0.65em)\nuv run easy-math-lang doc.ezmath out.png      \\# PNG image(s) \\\n#v(0.65em)\nuv run easy-math-lang doc.ezmath out.svg      \\# SVG image(s) \\\n#v(0.65em)\nuv run easy-math-lang doc.ezmath out.html     \\# HTML page \\\n#v(0.65em)\nuv run easy-math-lang doc.ezmath out.typ      \\# Typst source only (no render) \\\n#v(0.65em)\nuv run easy-math-lang --format png doc.ezmath \\# doc.png \\\n#v(0.65em)\nuv run easy-math-lang --format png --ppi 300 doc.ezmath -o hi.png \\\n#v(0.65em)\neasy-math-lang --list-formats                 \\# pdf, png, svg, html, typ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-export.md-73-74-c60f5a6336aa",
+   "origin": "docs/export.md:73-74",
+   "source": "Compiled doc.ezmath to doc.pdf with 2 error(s), 1 warning(s)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nCompiled doc.ezmath to doc.pdf with 2 error(s), 1 warning(s) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-export.md-84-85-1a455cd7e93e",
+   "origin": "docs/export.md:84-85",
+   "source": "uv run easy-math-lang --strict doc.ezmath",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nuv run easy-math-lang --strict doc.ezmath \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-104-105-0abc9537067f",
+   "origin": "docs/geometry.md:104-105",
+   "source": "*point(C)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*point(C) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-144-148-da8b9c7fd5b4",
+   "origin": "docs/geometry.md:144-148",
+   "source": "*point(M = midpoint(A ; B))          // halfway between A and B\n*point(F = foot(C ; line(A ; B)))    // where C projects onto line AB\n*point(R = reflect(C ; line(A ; B))) // C mirrored across the line\n*point(P = intersect(line(A ; B) ; line(C ; D)))",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*point(M = midpoint(A ; B)) \\\n#v(0.65em)\n\\*point(F = foot(C ; line(A ; B))) \\\n#v(0.65em)\n\\*point(R = reflect(C ; line(A ; B))) \\\n#v(0.65em)\n\\*point(P = intersect(line(A ; B) ; line(C ; D))) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-156-159-b7b2b8bfca69",
+   "origin": "docs/geometry.md:156-159",
+   "source": "*point(C)                      // free point, solver places it\n*point(M = midpoint(A ; C))    // derived from A and C\n*distance(B ; M ; 5)           // the constraint moves C; M follows",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*point(C) \\\n#v(0.65em)\n\\*point(M = midpoint(A ; C)) \\\n#v(0.65em)\n\\*distance(B ; M ; 5) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-179-180-db99658a0d9b",
+   "origin": "docs/geometry.md:179-180",
+   "source": "*point(M = midpoint(A ; midpoint(B ; C)))",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*point(M = midpoint(A ; midpoint(B ; C))) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-193-194-92cbc13a39bf",
+   "origin": "docs/geometry.md:193-194",
+   "source": "*point(P = intersect(line(A ; B) ; line(C ; D)))",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*point(P = intersect(line(A ; B) ; line(C ; D))) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-200-202-c9c2b97fc61b",
+   "origin": "docs/geometry.md:200-202",
+   "source": "*point(P1 = intersect(line(A ; B) ; circle(O ; 3) ; 1))\n*point(P2 = intersect(circle(O ; 3) ; circle(Q ; A) ; 2))",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*point(P1 = intersect(line(A ; B) ; circle(O ; 3) ; 1)) \\\n#v(0.65em)\n\\*point(P2 = intersect(circle(O ; 3) ; circle(Q ; A) ; 2)) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-246-247-0e5e0709ab39",
+   "origin": "docs/geometry.md:246-247",
+   "source": "*draw(*point(A = 0, 0) *point(B = 4, 0) *point(C = 2, 3) *triangle(A ; B ; C))",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n#import \"@preview/cetz:0.4.2\"\n#align(center)[#cetz.canvas({\n  import cetz.draw: *\n  circle((0.000, 0.000), radius: 0.05, fill: black, name: \"A\")\n  content(\"A\", [A], anchor: \"north-east\", padding: 0.12)\n  circle((4.000, 0.000), radius: 0.05, fill: black, name: \"B\")\n  content(\"B\", [B], anchor: \"north-west\", padding: 0.12)\n  circle((2.000, 3.000), radius: 0.05, fill: black, name: \"C\")\n  content(\"C\", [C], anchor: \"south\", padding: 0.12)\n  line(\"A\", \"B\", \"C\", close: true)\n})] \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-252-253-b4a987257b7d",
+   "origin": "docs/geometry.md:252-253",
+   "source": "*line(A ; B)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*line(A ; B) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-260-261-0205a824ae5e",
+   "origin": "docs/geometry.md:260-261",
+   "source": "*line(A ; B ; infinite)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*line(A ; B ; infinite) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-268-269-0fa57b3411f7",
+   "origin": "docs/geometry.md:268-269",
+   "source": "*ray(A ; B)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*ray(A ; B) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-276-277-61334250e00d",
+   "origin": "docs/geometry.md:276-277",
+   "source": "*triangle(A ; B ; C)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n△(A ; B ; C) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-286-287-6d051b71a815",
+   "origin": "docs/geometry.md:286-287",
+   "source": "*circle(O ; 3)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*circle(O ; 3) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-294-295-0bb34bed6d74",
+   "origin": "docs/geometry.md:294-295",
+   "source": "*circle(O ; A)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*circle(O ; A) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-304-305-0da52edc910d",
+   "origin": "docs/geometry.md:304-305",
+   "source": "*arc(O ; A ; B)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*arc(O ; A ; B) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-315-316-dfd91f48a16b",
+   "origin": "docs/geometry.md:315-316",
+   "source": "*angle(A ; B ; C)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n∠(A ; B ; C) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-323-324-f5f18b29281c",
+   "origin": "docs/geometry.md:323-324",
+   "source": "*angle(A ; B ; C ; 60°)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n∠(A ; B ; C ; 60°) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-329-330-74dd92fe26bc",
+   "origin": "docs/geometry.md:329-330",
+   "source": "*right-angle(B ; A ; C)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*right-angle(B ; A ; C) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-345-346-11f518bb7624",
+   "origin": "docs/geometry.md:345-346",
+   "source": "*distance(A ; B ; 5)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*distance(A ; B ; 5) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-353-354-2e413e681e85",
+   "origin": "docs/geometry.md:353-354",
+   "source": "*perp(A ; B ; C ; D)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n⊥(A ; B ; C ; D) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-361-362-8c263245b905",
+   "origin": "docs/geometry.md:361-362",
+   "source": "*perp(A ; B ; C)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n⊥(A ; B ; C) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-369-370-bdf595276fe5",
+   "origin": "docs/geometry.md:369-370",
+   "source": "*parallel(A ; B ; C ; D)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n∥(A ; B ; C ; D) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-377-378-6eb472edca90",
+   "origin": "docs/geometry.md:377-378",
+   "source": "*on-line(A ; B ; C)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*on-line(A ; B ; C) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-385-386-e4d725782396",
+   "origin": "docs/geometry.md:385-386",
+   "source": "*on-circle(O ; 5 ; A)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*on-circle(O ; 5 ; A) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-393-394-cb9be15f7e28",
+   "origin": "docs/geometry.md:393-394",
+   "source": "*equal-length(A ; B ; C ; D)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*equal-length(A ; B ; C ; D) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-402-403-0ec2ec8b0421",
+   "origin": "docs/geometry.md:402-403",
+   "source": "*equal-angle(A ; B ; C ; D ; E ; F)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*equal-angle(A ; B ; C ; D ; E ; F) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-412-424-71fec802a8e8",
+   "origin": "docs/geometry.md:412-424",
+   "source": "*draw(\n    *point(A = 0, 0)\n    *point(B = 4, 0)\n    *point(C = 2, 3)\n    *point(D = 7, 0)\n    *point(E = 11, 0)\n    *point(F)\n    *equal-angle(A ; B ; C ; D ; E ; F)\n    *distance(E ; F ; 5)\n    *triangle(A ; B ; C)\n    *triangle(D ; E ; F)\n)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n#import \"@preview/cetz:0.4.2\"\n#align(center)[#cetz.canvas({\n  import cetz.draw: *\n  circle((0.000, 0.000), radius: 0.05, fill: black, name: \"A\")\n  content(\"A\", [A], anchor: \"north-east\", padding: 0.12)\n  circle((4.000, 0.000), radius: 0.05, fill: black, name: \"B\")\n  content(\"B\", [B], anchor: \"north-west\", padding: 0.12)\n  circle((2.000, 3.000), radius: 0.05, fill: black, name: \"C\")\n  content(\"C\", [C], anchor: \"south\", padding: 0.12)\n  circle((7.000, 0.000), radius: 0.05, fill: black, name: \"D\")\n  content(\"D\", [D], anchor: \"north-east\", padding: 0.12)\n  circle((11.000, 0.000), radius: 0.05, fill: black, name: \"E\")\n  content(\"E\", [E], anchor: \"north-west\", padding: 0.12)\n  circle((8.268, 4.188), radius: 0.05, fill: black, name: \"F\")\n  content(\"F\", [F], anchor: \"south\", padding: 0.12)\n  arc((4.000, 0.000), start: 123.69deg, stop: 180.00deg, radius: 0.400)\n  line((3.709, 0.156), (3.586, 0.222))\n  arc((11.000, 0.000), start: 123.12deg, stop: 180.00deg, radius: 0.400)\n  line((10.710, 0.157), (10.587, 0.224))\n  line(\"A\", \"B\", \"C\", close: true)\n  line(\"D\", \"E\", \"F\", close: true)\n})] \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-433-434-6c42f66c8b26",
+   "origin": "docs/geometry.md:433-434",
+   "source": "*midpoint(A ; B ; M)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*midpoint(A ; B ; M) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-441-442-abb6d385fc91",
+   "origin": "docs/geometry.md:441-442",
+   "source": "*intersection(P ; line(A ; B) ; line(C ; D))",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n∩(P ; line(A ; B) ; line(C ; D)) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-457-458-f6ed732bea4a",
+   "origin": "docs/geometry.md:457-458",
+   "source": "*label(A ; entrance)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*label(A ; entrance) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-463-465-bccbbd130f39",
+   "origin": "docs/geometry.md:463-465",
+   "source": "*length(A ; B)             // shows the length of AB\n*angle-value(A ; B ; C)    // shows the measure of angle ABC (vertex B)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*length(A ; B) \\\n#v(0.65em)\n∠-value(A ; B ; C) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-470-472-ea14382037c4",
+   "origin": "docs/geometry.md:470-472",
+   "source": "*length(A ; B) = 5\n*angle-value(A ; B ; C) = 60°",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*length(A ; B) = 5 \\\n#v(0.65em)\n∠-value(A ; B ; C) = 60° \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-483-494-520d0163e9ee",
+   "origin": "docs/geometry.md:483-494",
+   "source": "*draw(\n    *point(A = 0, 0)\n    *point(B = 4, 0)\n    *point(C)\n\n    *distance(A ; C ; 3)\n    *perp(A ; B ; A ; C)\n\n    *triangle(A ; B ; C)\n    *right-angle(B ; A ; C)\n)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n#import \"@preview/cetz:0.4.2\"\n#align(center)[#cetz.canvas({\n  import cetz.draw: *\n  circle((0.000, 0.000), radius: 0.05, fill: black, name: \"A\")\n  content(\"A\", [A], anchor: \"north-east\", padding: 0.12)\n  circle((4.000, 0.000), radius: 0.05, fill: black, name: \"B\")\n  content(\"B\", [B], anchor: \"west\", padding: 0.12)\n  circle((0.030, 3.000), radius: 0.05, fill: black, name: \"C\")\n  content(\"C\", [C], anchor: \"south-east\", padding: 0.12)\n  line(\"A\", \"B\", \"C\", close: true)\n  line((0.200, 0.000), (0.202, 0.200), (0.002, 0.200))\n})] \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-501-511-1a2b533e1887",
+   "origin": "docs/geometry.md:501-511",
+   "source": "*draw(\n    *point(A = 0, 0)\n    *point(B = 6, 0)\n    *point(C)\n\n    *equal-length(A ; C ; B ; C)\n    *distance(A ; C ; 5)\n\n    *triangle(A ; B ; C)\n)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n#import \"@preview/cetz:0.4.2\"\n#align(center)[#cetz.canvas({\n  import cetz.draw: *\n  circle((0.000, 0.000), radius: 0.05, fill: black, name: \"A\")\n  content(\"A\", [A], anchor: \"north-east\", padding: 0.12)\n  circle((6.000, 0.000), radius: 0.05, fill: black, name: \"B\")\n  content(\"B\", [B], anchor: \"north-west\", padding: 0.12)\n  circle((3.001, 4.011), radius: 0.05, fill: black, name: \"C\")\n  content(\"C\", [C], anchor: \"south\", padding: 0.12)\n  line(\"A\", \"B\", \"C\", close: true)\n})] \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-520-533-8dc3d4604d41",
+   "origin": "docs/geometry.md:520-533",
+   "source": "*draw(\n    *point(O = 0, 0)\n    *point(A = 3, 0)\n    *circle(O ; 3)\n\n    *on-circle(O ; 3 ; A)\n    *line(O ; A)\n\n    *point(B)\n    *perp(O ; A ; A ; B)\n    *distance(A ; B ; 2)\n    *line(A ; B)\n)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n#import \"@preview/cetz:0.4.2\"\n#align(center)[#cetz.canvas({\n  import cetz.draw: *\n  circle((0.000, 0.000), radius: 0.05, fill: black, name: \"O\")\n  content(\"O\", [O], anchor: \"east\", padding: 0.12)\n  circle((3.000, 0.000), radius: 0.05, fill: black, name: \"A\")\n  content(\"A\", [A], anchor: \"west\", padding: 0.12)\n  circle((3.018, 1.999), radius: 0.05, fill: black, name: \"B\")\n  content(\"B\", [B], anchor: \"south\", padding: 0.12)\n  circle(\"O\", radius: 3.000)\n  line(\"O\", \"A\")\n  line(\"A\", \"B\")\n})] \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-64-70-c78c7bd74ef6",
+   "origin": "docs/geometry.md:64-70",
+   "source": "*draw(\n    *point(A = 0, 0)\n    *point(B = 4, 0)\n    *point(C = 2, 3)\n    *triangle(A ; B ; C)\n)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n#import \"@preview/cetz:0.4.2\"\n#align(center)[#cetz.canvas({\n  import cetz.draw: *\n  circle((0.000, 0.000), radius: 0.05, fill: black, name: \"A\")\n  content(\"A\", [A], anchor: \"north-east\", padding: 0.12)\n  circle((4.000, 0.000), radius: 0.05, fill: black, name: \"B\")\n  content(\"B\", [B], anchor: \"north-west\", padding: 0.12)\n  circle((2.000, 3.000), radius: 0.05, fill: black, name: \"C\")\n  content(\"C\", [C], anchor: \"south\", padding: 0.12)\n  line(\"A\", \"B\", \"C\", close: true)\n})] \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-geometry.md-91-94-0920b4a858a9",
+   "origin": "docs/geometry.md:91-94",
+   "source": "*point(A = 0, 0)    // A is at position (0, 0) — the bottom left\n*point(B = 4, 0)    // B is 4 units to the right of A\n*point(C = 2, 3)    // C is up and to the right",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n\\*point(A = 0, 0) \\\n#v(0.65em)\n\\*point(B = 4, 0) \\\n#v(0.65em)\n\\*point(C = 2, 3) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-getting-started.md-153-154-9ce47d7cb8eb",
+   "origin": "docs/getting-started.md:153-154",
+   "source": "[Error] Line 5: undefined variable <widht>",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n[Error] Line 5: undefined variable [UNDEFINED: \\<widht\\>] \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-getting-started.md-34-44-ffa42a7a2195",
+   "origin": "docs/getting-started.md:34-44",
+   "source": "// My first ezmath document\n\n*doc_title(My Lesson)\n\n<width> = 5\n<height> = 3\n<area> = calc(<width> * <height>)\n\nThe rectangle is <width> cm wide and <height> cm tall.\nIts area is: <width> . <height> = <area> cm².",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"My Lesson\")\n#align(center)[= My Lesson]\n\nThe rectangle is 5 cm wide and 3 cm tall. \\\n#v(0.65em)\nIts area is: 5 . 3 = 15 cm². \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-getting-started.md-72-73-7b30224e3041",
+   "origin": "docs/getting-started.md:72-73",
+   "source": "easy-math-lang my-doc.ezmath",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\neasy-math-lang my-doc.ezmath \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-getting-started.md-80-82-12bd0f4c841e",
+   "origin": "docs/getting-started.md:80-82",
+   "source": "Compiling PDF with Typst...\nSuccessfully compiled my-doc.ezmath to my-doc.pdf via Typst!",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nCompiling PDF with Typst… \\\n#v(0.65em)\nSuccessfully compiled my-doc.ezmath to my-doc.pdf via Typst! \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-getting-started.md-99-112-2f013a77fcd1",
+   "origin": "docs/getting-started.md:99-112",
+   "source": "*doc_title(More math)\n\n<base> = 6\n<height> = 4\n<area> = calc(<base> * <height> / 2)\n\nTriangle area:\n<base> . <height> / 2 = <area>\n\nA fraction: *frac(1, 2)\nA power: *pow(x, 2)\nA square root: *root(2, x)\nPi: *pi",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"More math\")\n#align(center)[= More math]\n\nTriangle area: \\\n#v(0.65em)\n6 . 4 \\/ 2 = 12 \\\n#v(0.65em)\nA fraction: $frac(1, 2)$ \\\n#v(0.65em)\nA power: $x^(2)$ \\\n#v(0.65em)\nA square root: $root(2, {x})$ \\\n#v(0.65em)\nPi: $pi$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-installation.md-102-104-8cf546a5bf09",
+   "origin": "docs/installation.md:102-104",
+   "source": "   BIN=\"/Applications/easy-math-editor.app/Contents/MacOS\"\n   \"$BIN/easy-math-lang\" doc.ezmath",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nBIN=\"\\/Applications\\/easy-math-editor.app\\/Contents\\/MacOS\" \\\n#v(0.65em)\n\"\\$BIN\\/easy-math-lang\" doc.ezmath \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-installation.md-129-130-95a8a873fdad",
+   "origin": "docs/installation.md:129-130",
+   "source": "   sudo dpkg -i EasyMathLang-Debian-amd64.deb       # Debian/Ubuntu/Mint",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nsudo dpkg -i EasyMathLang-Debian-amd64.deb       \\# Debian\\/Ubuntu\\/Mint \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-installation.md-132-133-8e15cd647658",
+   "origin": "docs/installation.md:132-133",
+   "source": "   sudo rpm -i EasyMathLang-Fedora-amd64.rpm        # Fedora/RHEL/openSUSE",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nsudo rpm -i EasyMathLang-Fedora-amd64.rpm        \\# Fedora\\/RHEL\\/openSUSE \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-installation.md-156-157-3315fc0900b1",
+   "origin": "docs/installation.md:156-157",
+   "source": "   sudo pacman -U easy-math-lang-git-<version>-<rel>-x86_64.pkg.tar.zst",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nsudo pacman -U easy-math-lang-git-[UNDEFINED: \\<version\\>]-[UNDEFINED: \\<rel\\>]-x86\\_64.pkg.tar.zst \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-installation.md-204-205-b3d97a1b7135",
+   "origin": "docs/installation.md:204-205",
+   "source": "xcode-select --install",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nxcode-select --install \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-installation.md-214-215-311cc908c3d6",
+   "origin": "docs/installation.md:214-215",
+   "source": "sudo apt install python3 python3-pip",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nsudo apt install python3 python3-pip \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-installation.md-228-229-a56828abbce1",
+   "origin": "docs/installation.md:228-229",
+   "source": "powershell -ExecutionPolicy ByPass -c \"irm https://astral.sh/uv/install.ps1 | iex\"",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\npowershell -ExecutionPolicy ByPass -c \"irm https:\\/\\/astral.sh\\/uv\\/install.ps1 | iex\" \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-installation.md-234-235-4977f859a1b6",
+   "origin": "docs/installation.md:234-235",
+   "source": "curl -LsSf https://astral.sh/uv/install.sh | sh",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\ncurl -LsSf https:\\/\\/astral.sh\\/uv\\/install.sh | sh \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-installation.md-242-243-befe1b0b2846",
+   "origin": "docs/installation.md:242-243",
+   "source": "uv --version",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nuv --version \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-installation.md-256-258-7f9da21304e0",
+   "origin": "docs/installation.md:256-258",
+   "source": "git clone https://github.com/duo8097/easy-math-lang\ncd easy-math-lang",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\ngit clone https:\\/\\/github.com\\/duo8097\\/easy-math-lang \\\n#v(0.65em)\ncd easy-math-lang \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-installation.md-274-275-e8852ddecc1b",
+   "origin": "docs/installation.md:274-275",
+   "source": "uv sync",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nuv sync \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-installation.md-289-290-6168126083ae",
+   "origin": "docs/installation.md:289-290",
+   "source": "uv run easy-math-lang my-doc.ezmath",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nuv run easy-math-lang my-doc.ezmath \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-installation.md-88-91-19052829e7c7",
+   "origin": "docs/installation.md:88-91",
+   "source": "   easy-math-editor.app   (helpers live inside the bundle:\n                           Contents/MacOS/easy-math-lang, …)\n   README.txt",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\neasy-math-editor.app   (helpers live inside the bundle: \\\n#v(0.65em)\nContents\\/MacOS\\/easy-math-lang, …) \\\n#v(0.65em)\nREADME.txt \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-lsp.md-25-26-dba9c9d28e55",
+   "origin": "docs/lsp.md:25-26",
+   "source": "uv run easy-math-lsp",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nuv run easy-math-lsp \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-lsp.md-44-53-41af7d825204",
+   "origin": "docs/lsp.md:44-53",
+   "source": "vim.api.nvim_create_autocmd('FileType', {\n  pattern = { 'easymath' },\n  callback = function()\n    vim.lsp.start({\n      name = 'easy-math-lsp',\n      cmd = { 'uv', '--directory', '/path/to/easy-math-lang', 'run', 'easy-math-lsp' },\n    })\n  end,\n})",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nvim.api.nvim\\_create\\_autocmd('FileType', { \\\n#v(0.65em)\npattern = { 'easymath' }, \\\n#v(0.65em)\ncallback = function() \\\n#v(0.65em)\nvim.lsp.start({ \\\n#v(0.65em)\nname = 'easy-math-lsp', \\\n#v(0.65em)\ncmd = { 'uv', '--directory', '\\/path\\/to\\/easy-math-lang', 'run', 'easy-math-lsp' }, \\\n#v(0.65em)\n}) \\\n#v(0.65em)\nend, \\\n#v(0.65em)\n}) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-lsp.md-88-89-282ff5305da8",
+   "origin": "docs/lsp.md:88-89",
+   "source": "uv run pytest tests/test_lsp_analysis.py tests/test_lsp_server.py -v",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nuv run pytest tests\\/test\\_lsp\\_analysis.py tests\\/test\\_lsp\\_server.py -v \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-mods.md-18-24-871cfe452469",
+   "origin": "docs/mods.md:18-24",
+   "source": "[[commands]]\nname = \"avg\"\nargs = 2\ntypst = \"$frac({0} + {1}, 2)$\"\nusage = \"*avg(a ; b)\"\ndoc = \"Average of two values.\"",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n[[commands]] \\\n#v(0.65em)\nname = \"avg\" \\\n#v(0.65em)\nargs = 2 \\\n#v(0.65em)\ntypst = \"\\$frac({0} + {1}, 2)\\$\" \\\n#v(0.65em)\nusage = \"\\*avg(a ; b)\" \\\n#v(0.65em)\ndoc = \"Average of two values.\" \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-mods.md-7-8-e4fae5cace82",
+   "origin": "docs/mods.md:7-8",
+   "source": "*use(\"my-commands.toml\")",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-packaging.md-175-179-db5ac55884a5",
+   "origin": "docs/packaging.md:175-179",
+   "source": "bash installer/build_linux.sh binary        # PyInstaller only\nbash installer/build_linux.sh deb           # needs dist/easy-math-lang/\nbash installer/build_linux.sh rpm           # needs dist/easy-math-lang/\nbash installer/build_linux.sh all           # all three (default)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nbash installer\\/build\\_linux.sh binary        \\# PyInstaller only \\\n#v(0.65em)\nbash installer\\/build\\_linux.sh deb           \\# needs dist\\/easy-math-lang\\/ \\\n#v(0.65em)\nbash installer\\/build\\_linux.sh rpm           \\# needs dist\\/easy-math-lang\\/ \\\n#v(0.65em)\nbash installer\\/build\\_linux.sh all           \\# all three (default) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-packaging.md-220-221-beb40a6c2af0",
+   "origin": "docs/packaging.md:220-221",
+   "source": "EASYMATH_RUN_BUILD_TESTS=1 uv run --frozen pytest tests/test_packaged_build.py -q",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nEASYMATH\\_RUN\\_BUILD\\_TESTS=1 uv run --frozen pytest tests\\/test\\_packaged\\_build.py -q \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-packaging.md-262-268-b2c2af6f36d3",
+   "origin": "docs/packaging.md:262-268",
+   "source": "staging/\n├── easy-math-editor.app   (Contents/MacOS/easy-math-lang, …,\n│                           Contents/Frameworks/typst-packages/,\n│                           Contents/Resources/THIRD_PARTY_LICENSES)\n├── Applications -> /Applications (symlink for drag-and-drop install)\n└── README.txt",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nstaging\\/ \\\n#v(0.65em)\n├── easy-math-editor.app   (Contents\\/MacOS\\/easy-math-lang, …, \\\n#v(0.65em)\n│                           Contents\\/Frameworks\\/typst-packages\\/, \\\n#v(0.65em)\n│                           Contents\\/Resources\\/THIRD\\_PARTY\\_LICENSES) \\\n#v(0.65em)\n├── Applications → \\/Applications (symlink for drag-and-drop install) \\\n#v(0.65em)\n└── README.txt \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-packaging.md-322-337-fc5f2b9c99ca",
+   "origin": "docs/packaging.md:322-337",
+   "source": "usr/\n├── bin/\n│   ├── easy-math-lang -> /usr/lib/easy-math-lang/easy-math-lang\n│   ├── ezmath -> easy-math-lang\n│   ├── easy-math-lsp -> /usr/lib/easy-math-lang/easy-math-lsp\n│   └── easy-math-editor -> /usr/lib/easy-math-lang/easy-math-editor\n├── lib/easy-math-lang/   (shared onedir bundle: exes + one _internal\n│                          with the vendored Typst packages)\n├── share/applications/easy-math-editor.desktop\n├── share/icons/hicolor/<size>x<size>/apps/ezmath.png  (16/32/48/64/\n│                                                        128/256; backs\n│                                                        Icon=ezmath)\n├── share/doc/easymath/                    (README, copyright,\n│                                            THIRD_PARTY_LICENSES)\n└── share/licenses/easymath/               (LICENSE, THIRD_PARTY_LICENSES)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nusr\\/ \\\n#v(0.65em)\n├── bin\\/ \\\n#v(0.65em)\n│   ├── easy-math-lang → \\/usr\\/lib\\/easy-math-lang\\/easy-math-lang \\\n#v(0.65em)\n│   ├── ezmath → easy-math-lang \\\n#v(0.65em)\n│   ├── easy-math-lsp → \\/usr\\/lib\\/easy-math-lang\\/easy-math-lsp \\\n#v(0.65em)\n│   └── easy-math-editor → \\/usr\\/lib\\/easy-math-lang\\/easy-math-editor \\\n#v(0.65em)\n├── lib\\/easy-math-lang\\/   (shared onedir bundle: exes + one \\_internal \\\n#v(0.65em)\n│                          with the vendored Typst packages) \\\n#v(0.65em)\n├── share\\/applications\\/easy-math-editor.desktop \\\n#v(0.65em)\n├── share\\/icons\\/hicolor\\/[UNDEFINED: \\<size\\>]x[UNDEFINED: \\<size\\>]\\/apps\\/ezmath.png  (16\\/32\\/48\\/64\\/ \\\n#v(0.65em)\n│                                                        128\\/256; backs \\\n#v(0.65em)\n│                                                        Icon=ezmath) \\\n#v(0.65em)\n├── share\\/doc\\/easymath\\/                    (README, copyright, \\\n#v(0.65em)\n│                                            THIRD\\_PARTY\\_LICENSES) \\\n#v(0.65em)\n└── share\\/licenses\\/easymath\\/               (LICENSE, THIRD\\_PARTY\\_LICENSES) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-packaging.md-424-426-cbcfb2c5f188",
+   "origin": "docs/packaging.md:424-426",
+   "source": "uv run python scripts/bump_version.py <major|minor|patch|X.Y.Z[-rc.N]> \\\n    [--dry-run] [--no-changelog] [--commit] [--date YYYY-MM-DD] [--force]",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nuv run python scripts\\/bump\\_version.py \\<major|minor|patch|X.Y.Z[-rc.N]\\>  \\\n#v(0.65em)\n[--dry-run] [--no-changelog] [--commit] [--date YYYY-MM-DD] [--force] \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-packaging.md-508-511-153103a53582",
+   "origin": "docs/packaging.md:508-511",
+   "source": "   rm -rf vendor/typst-packages/preview/<name>\n   uv run --frozen python scripts/vendor_typst_packages.py\n   uv run --frozen python scripts/vendor_typst_packages.py --check",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nrm -rf vendor\\/typst-packages\\/preview\\/[UNDEFINED: \\<name\\>] \\\n#v(0.65em)\nuv run --frozen python scripts\\/vendor\\_typst\\_packages.py \\\n#v(0.65em)\nuv run --frozen python scripts\\/vendor\\_typst\\_packages.py --check \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-packaging.md-51-58-a9d4c190435d",
+   "origin": "docs/packaging.md:51-58",
+   "source": "{app}/\n└── bin/\n    ├── easy-math-lang.exe\n    ├── easy-math-lsp.exe\n    ├── easy-math-editor.exe\n    ├── ezmath.exe\n    └── _internal/ (+ editor assets, vendored Typst packages)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n{app}\\/ \\\n#v(0.65em)\n└── bin\\/ \\\n#v(0.65em)\n├── easy-math-lang.exe \\\n#v(0.65em)\n├── easy-math-lsp.exe \\\n#v(0.65em)\n├── easy-math-editor.exe \\\n#v(0.65em)\n├── ezmath.exe \\\n#v(0.65em)\n└── \\_internal\\/ (+ editor assets, vendored Typst packages) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-packaging.md-570-571-a31a30611704",
+   "origin": "docs/packaging.md:570-571",
+   "source": "uv run pytest tests/test_editor_paths.py -v",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nuv run pytest tests\\/test\\_editor\\_paths.py -v \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-packaging.md-577-578-f513f1fbe218",
+   "origin": "docs/packaging.md:577-578",
+   "source": "uv run pytest tests/test_installer_script.py -v",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nuv run pytest tests\\/test\\_installer\\_script.py -v \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-packaging.md-584-587-263eb58013b9",
+   "origin": "docs/packaging.md:584-587",
+   "source": "powershell -ExecutionPolicy Bypass -File scripts/build_local.ps1\n$env:EASYMATH_RUN_BUILD_TESTS = '1'\nuv run pytest tests/test_packaged_build.py -v",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\npowershell -ExecutionPolicy Bypass -File scripts\\/build\\_local.ps1 \\\n#v(0.65em)\n\\$env:EASYMATH\\_RUN\\_BUILD\\_TESTS = '1' \\\n#v(0.65em)\nuv run pytest tests\\/test\\_packaged\\_build.py -v \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-site-docs.md-29-30-ac6b3c163279",
+   "origin": "docs/site-docs.md:29-30",
+   "source": "QT_QPA_PLATFORM=offscreen python3 scripts/make_site_screenshots.py",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nQT\\_QPA\\_PLATFORM=offscreen python3 scripts\\/make\\_site\\_screenshots.py \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-site-docs.md-51-52-38f26b2840af",
+   "origin": "docs/site-docs.md:51-52",
+   "source": "python3 scripts/check_site.py",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\npython3 scripts\\/check\\_site.py \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-site-docs.md-8-16-aab243cfb146",
+   "origin": "docs/site-docs.md:8-16",
+   "source": "site/\n├── index.html          the page\n├── .nojekyll           keeps GitHub Pages from running Jekyll\n├── assets/css/style.css\n├── assets/js/main.js   theme toggle, EN/VI switch, OS detection\n├── assets/img/         screenshots + compiled example output\n│   └── manifest.json   what each image is and how it was produced\n└── i18n/en.json, vi.json",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nsite\\/ \\\n#v(0.65em)\n├── index.html          the page \\\n#v(0.65em)\n├── .nojekyll           keeps GitHub Pages from running Jekyll \\\n#v(0.65em)\n├── assets\\/css\\/style.css \\\n#v(0.65em)\n├── assets\\/js\\/main.js   theme toggle, EN\\/VI switch, OS detection \\\n#v(0.65em)\n├── assets\\/img\\/         screenshots + compiled example output \\\n#v(0.65em)\n│   └── manifest.json   what each image is and how it was produced \\\n#v(0.65em)\n└── i18n\\/en.json, vi.json \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-troubleshooting.md-103-105-27161341f2ef",
+   "origin": "docs/troubleshooting.md:103-105",
+   "source": "Failed to load Python DLL 'C:\\Program Files\\EasyMathLang\\bin\\_internal\\python312.dll'.\nLoadLibrary: The specified module could not be found.",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nFailed to load Python DLL 'C:$P r o g r a m F i l e s$EasyMathLang$b i n$\\_internal \\\n#v(0.65em)\npython312.dll'. LoadLibrary: The specified module could not be found. \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-troubleshooting.md-142-146-c5c3a7f77760",
+   "origin": "docs/troubleshooting.md:142-146",
+   "source": "[Error] Line 7: undefined variable <widht>\n  File \"doc.ezmath\", line 7, column 9\n    Total = <widht> + 2\n            ^^^^^^^",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n[Error] Line 7: undefined variable [UNDEFINED: \\<widht\\>] \\\n#v(0.65em)\nFile \"doc.ezmath\", line 7, column 9 \\\n#v(0.65em)\nTotal = [UNDEFINED: \\<widht\\>] + 2 \\\n#v(0.65em)\n^^^^^^^ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-troubleshooting.md-166-170-fde2bfa85dfe",
+   "origin": "docs/troubleshooting.md:166-170",
+   "source": "*draw(\n    *point(A = 0, 0)\n    *triangle(A ; B ; C)\n)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n#import \"@preview/cetz:0.4.2\"\n#align(center)[#cetz.canvas({\n  import cetz.draw: *\n  circle((0.000, 0.000), radius: 0.05, fill: black, name: \"A\")\n  content(\"A\", [A], anchor: \"south-east\", padding: 0.12)\n  circle((3.402, 0.905), radius: 0.05, fill: black, name: \"B\")\n  content(\"B\", [B], anchor: \"south-west\", padding: 0.12)\n  circle((-0.102, -3.178), radius: 0.05, fill: black, name: \"C\")\n  content(\"C\", [C], anchor: \"north\", padding: 0.12)\n  line(\"A\", \"B\", \"C\", close: true)\n})] \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-troubleshooting.md-217-219-1668d4401208",
+   "origin": "docs/troubleshooting.md:217-219",
+   "source": "[ERROR] Build failed: unclosed block — output PDF not attempted.\nAdd the missing ')' and retry.",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n[ERROR] Build failed: unclosed block — output PDF not attempted. \\\n#v(0.65em)\nAdd the missing ')' and retry. \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-troubleshooting.md-263-265-83927515b665",
+   "origin": "docs/troubleshooting.md:263-265",
+   "source": "[ERROR] Build failed: invalid *draw block — output PDF not attempted.\nFix the geometry errors above and retry.",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n[ERROR] Build failed: invalid \\*draw block — output PDF not attempted. \\\n#v(0.65em)\nFix the geometry errors above and retry. \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-troubleshooting.md-48-53-af8ed65c4fa8",
+   "origin": "docs/troubleshooting.md:48-53",
+   "source": "[Error] Line 12: undefined variable <widht>\n  File \"bai1.ezmath\", line 12, column 9\n    Total = <widht> + 2\n            ^^^^^^^\n[Warning] Line 30: unknown command *fract — treated as plain text. Did you mean '*frac(...)'?",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n[Error] Line 12: undefined variable [UNDEFINED: \\<widht\\>] \\\n#v(0.65em)\nFile \"bai1.ezmath\", line 12, column 9 \\\n#v(0.65em)\nTotal = [UNDEFINED: \\<widht\\>] + 2 \\\n#v(0.65em)\n^^^^^^^ \\\n#v(0.65em)\n[Warning] Line 30: unknown command \\*fract — treated as plain text. Did you mean '\\*frac(…)'? \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "docs-troubleshooting.md-78-79-cd82677cf2da",
+   "origin": "docs/troubleshooting.md:78-79",
+   "source": "  Compiled doc.ezmath to doc.pdf with 2 error(s), 1 warning(s)",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\nCompiled doc.ezmath to doc.pdf with 2 error(s), 1 warning(s) \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "examples-construction_points.ezmath-a5168f2cd10b",
+   "origin": "examples/construction_points.ezmath",
+   "source": "// Construction points: the orthocenter of a triangle, built from\n// two altitude feet and their intersection.\n\n*draw(\n    // Free vertices (fixed here so the diagram is exact).\n    *point(A = 0, 0)\n    *point(B = 6, 0)\n    *point(C = 2, 5)\n\n    // The two altitude feet — both are constructions.\n    *point(Ha = foot(A ; line(B ; C)))\n    *point(Hb = foot(B ; line(A ; C)))\n\n    // The altitudes meet at the orthocenter H.\n    *point(H = intersect(line(A ; Ha) ; line(B ; Hb)))\n\n    *triangle(A ; B ; C)\n    *line(A ; Ha)\n    *line(B ; Hb)\n    *label(A ; A)\n    *label(B ; B)\n    *label(C ; C)\n    *label(Ha ; H_a)\n    *label(Hb ; H_b)\n    *label(H ; H)\n)\n",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n#import \"@preview/cetz:0.4.2\"\n#align(center)[#cetz.canvas({\n  import cetz.draw: *\n  circle((0.000, 0.000), radius: 0.05, fill: black, name: \"A\")\n  content(\"A\", [A], anchor: \"north-east\", padding: 0.12)\n  circle((6.000, 0.000), radius: 0.05, fill: black, name: \"B\")\n  content(\"B\", [B], anchor: \"north-west\", padding: 0.12)\n  circle((2.000, 5.000), radius: 0.05, fill: black, name: \"C\")\n  content(\"C\", [C], anchor: \"south\", padding: 0.12)\n  circle((3.659, 2.927), radius: 0.05, fill: black, name: \"Ha\")\n  content(\"Ha\", [Ha], anchor: \"south-west\", padding: 0.12)\n  circle((0.828, 2.069), radius: 0.05, fill: black, name: \"Hb\")\n  content(\"Hb\", [Hb], anchor: \"east\", padding: 0.12)\n  circle((2.000, 1.600), radius: 0.05, fill: black, name: \"H\")\n  content(\"H\", [H], anchor: \"south-west\", padding: 0.12)\n  line(\"A\", \"B\", \"C\", close: true)\n  line(\"A\", \"Ha\")\n  line(\"B\", \"Hb\")\n  content(\"A\", [#\"A\"], anchor: \"north-east\", padding: 0.35)\n  content(\"B\", [#\"B\"], anchor: \"north-west\", padding: 0.35)\n  content(\"C\", [#\"C\"], anchor: \"south\", padding: 0.35)\n  content(\"Ha\", [#\"H_a\"], anchor: \"south-west\", padding: 0.35)\n  content(\"Hb\", [#\"H_b\"], anchor: \"east\", padding: 0.35)\n  content(\"H\", [#\"H\"], anchor: \"south-west\", padding: 0.35)\n})] \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "examples-draw_test.ezmath-5d76b93f6aa4",
+   "origin": "examples/draw_test.ezmath",
+   "source": "// Drawing test: right triangle + isosceles triangle + tangent circle\n\n*draw(\n    // --- Right triangle at A (constraint solver places C automatically) ---\n    *point(A = 0, 0)\n    *point(B = 4, 0)\n    *point(C)\n\n    *distance(A ; C ; 3)\n    *perp(A ; B ; A ; C)\n\n    *triangle(A ; B ; C)\n    *right-angle(B ; A ; C)\n    *length(A ; B) = 4\n    *length(A ; C) = 3\n)\n\n*draw(\n    // --- Isosceles triangle, AC = BC ---\n    *point(D = 0, 0)\n    *point(E = 6, 0)\n    *point(F)\n\n    *equal-length(D ; F ; E ; F)\n    *distance(D ; F ; 5)\n\n    *triangle(D ; E ; F)\n    *angle(D ; F ; E ; 60°)\n)\n\n*draw(\n    // --- Circle with tangent: radius OP, tangent PQ (perpendicular) ---\n    *point(O = 0, 0)\n    *point(P = 3, 0)\n    *circle(O ; 3)\n\n    *on-circle(O ; 3 ; P)\n\n    *point(Q)\n    *perp(O ; P ; P ; Q)\n    *distance(P ; Q ; 2)\n\n    *line(O ; P)\n    *line(P ; Q)\n)\n\n*draw(\n    // --- Equal angles: angle ABC = angle DEF (marks on both) ---\n    *point(A = 0, 0)\n    *point(B = 4, 0)\n    *point(C = 2, 3)\n    *point(D = 7, 0)\n    *point(E = 11, 0)\n    *point(F)\n\n    *equal-angle(A ; B ; C ; D ; E ; F)\n    *distance(E ; F ; 5)\n\n    *triangle(A ; B ; C)\n    *triangle(D ; E ; F)\n)\n",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n#import \"@preview/cetz:0.4.2\"\n#align(center)[#cetz.canvas({\n  import cetz.draw: *\n  circle((0.000, 0.000), radius: 0.05, fill: black, name: \"A\")\n  content(\"A\", [A], anchor: \"north-east\", padding: 0.12)\n  circle((4.000, 0.000), radius: 0.05, fill: black, name: \"B\")\n  content(\"B\", [B], anchor: \"west\", padding: 0.12)\n  circle((0.030, 3.000), radius: 0.05, fill: black, name: \"C\")\n  content(\"C\", [C], anchor: \"south-east\", padding: 0.12)\n  line(\"A\", \"B\", \"C\", close: true)\n  line((0.200, 0.000), (0.202, 0.200), (0.002, 0.200))\n  content((2.000, 0.180), [#\"4\"])\n  content((-0.165, 1.502), [#\"3\"])\n})] \\\n#v(0.65em)\n#import \"@preview/cetz:0.4.2\"\n#align(center)[#cetz.canvas({\n  import cetz.draw: *\n  circle((0.000, 0.000), radius: 0.05, fill: black, name: \"D\")\n  content(\"D\", [D], anchor: \"north-east\", padding: 0.12)\n  circle((6.000, 0.000), radius: 0.05, fill: black, name: \"E\")\n  content(\"E\", [E], anchor: \"north-west\", padding: 0.12)\n  circle((3.001, 4.011), radius: 0.05, fill: black, name: \"F\")\n  content(\"F\", [F], anchor: \"south\", padding: 0.12)\n  line(\"D\", \"E\", \"F\", close: true)\n  arc((3.001, 4.011), start: 233.19deg, stop: 306.79deg, radius: 0.400)\n  content((3.001, 3.331), [#\"60°\"])\n})] \\\n#v(0.65em)\n#import \"@preview/cetz:0.4.2\"\n#align(center)[#cetz.canvas({\n  import cetz.draw: *\n  circle((0.000, 0.000), radius: 0.05, fill: black, name: \"O\")\n  content(\"O\", [O], anchor: \"east\", padding: 0.12)\n  circle((3.000, 0.000), radius: 0.05, fill: black, name: \"P\")\n  content(\"P\", [P], anchor: \"west\", padding: 0.12)\n  circle((3.018, 1.999), radius: 0.05, fill: black, name: \"Q\")\n  content(\"Q\", [Q], anchor: \"south\", padding: 0.12)\n  circle(\"O\", radius: 3.000)\n  line(\"O\", \"P\")\n  line(\"P\", \"Q\")\n})] \\\n#v(0.65em)\n#import \"@preview/cetz:0.4.2\"\n#align(center)[#cetz.canvas({\n  import cetz.draw: *\n  circle((0.000, 0.000), radius: 0.05, fill: black, name: \"A\")\n  content(\"A\", [A], anchor: \"north-east\", padding: 0.12)\n  circle((4.000, 0.000), radius: 0.05, fill: black, name: \"B\")\n  content(\"B\", [B], anchor: \"north-west\", padding: 0.12)\n  circle((2.000, 3.000), radius: 0.05, fill: black, name: \"C\")\n  content(\"C\", [C], anchor: \"south\", padding: 0.12)\n  circle((7.000, 0.000), radius: 0.05, fill: black, name: \"D\")\n  content(\"D\", [D], anchor: \"north-east\", padding: 0.12)\n  circle((11.000, 0.000), radius: 0.05, fill: black, name: \"E\")\n  content(\"E\", [E], anchor: \"north-west\", padding: 0.12)\n  circle((8.268, 4.188), radius: 0.05, fill: black, name: \"F\")\n  content(\"F\", [F], anchor: \"south\", padding: 0.12)\n  arc((4.000, 0.000), start: 123.69deg, stop: 180.00deg, radius: 0.400)\n  line((3.709, 0.156), (3.586, 0.222))\n  arc((11.000, 0.000), start: 123.12deg, stop: 180.00deg, radius: 0.400)\n  line((10.710, 0.157), (10.587, 0.224))\n  line(\"A\", \"B\", \"C\", close: true)\n  line(\"D\", \"E\", \"F\", close: true)\n})] \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "examples-example.ezmath-e979d5c804e4",
+   "origin": "examples/example.ezmath",
+   "source": "// Easy Math Compiler - Full Test //\n\n// Test basic define //\n*define(write_type.multiplication = * = .)\n\n// ========================================\n// 1. Basic define //\n// ========================================\n\n*define(tmp1 = 100 000 000)\n<tmp1>\n\n// ========================================\n// 2. Variables and calculation //\n// ========================================\n\n<tmp1> = 2\n<tmp2> = 3\n<tmp3> = <tmp1> * <tmp2>\n\nRectangle area: <tmp1> . <tmp2> = calc(<tmp3>)\n\n// ========================================\n// 3. Define using variables //\n// ========================================\n\n<tmp4> = 10\n<tmp5> = 20\n*define(tmp6 = <tmp4> * <tmp5>)\n\nValue tmp6: <tmp6>\n\n// ========================================\n// 4. Calculation //\n// ========================================\n\n<tmp7> = calc(<tmp1> + <tmp2>)\nSum of <tmp1> and <tmp2>: <tmp7>\n\n<tmp8> = calc(<tmp4> + <tmp5>)\nNew sum: <tmp8>\n\n// ========================================\n// 5. Variable is printed as text //\n// ========================================\n\n*define(number = 2 + 3)\n<number>\n\n// number must NOT be calculated when printed directly //\n\n// ========================================\n// 6. p() for things that may conflict with code //\n// ========================================\n\n*p(sin(x))\n*p(frac(2; 3))\n*p(sum(i = 1; n; i))\n\n// ========================================\n// 7. Fraction //\n// ========================================\n\n*frac(2; 3)\n\n*frac(x + 1; x - 1)\n\n*frac(a + b; c + d)\n\n// ========================================\n// 8. Root //\n// ========================================\n\n*root(3; x + 1)\n\n*root(2; x)\n\n*root(n; x + 1)\n\n// ========================================\n// 9. Power //\n// ========================================\n\n*pow(2; 3)\n\n*pow(x; 2)\n\n*pow(A; *degree)\n\n*pow(x + 1; n)\n\n// ========================================\n// 10. Index //\n// ========================================\n\nA_1\n\nA_2\n\nx_1\n\nx_n\n\na_ij\n\n// ========================================\n// 11. Absolute value //\n// ========================================\n\n*abs(x + 1)\n\n*abs(x - 5)\n\n*abs(a - b)\n\n// ========================================\n// 12. Trigonometric functions //\n// ========================================\n\n*sin(x)\n\n*cos(x)\n\n*tan(x)\n\n// ========================================\n// 13. Logarithms //\n// ========================================\n\n*log(x)\n\n*ln(x)\n\n*log(x + 1)\n\n*ln(a + b)\n\n// ========================================\n// 14. Summation //\n// ========================================\n\n*sum(i = 1; n; i)\n\n*sum(i = 1; n; i^2)\n\n*sum(k = 0; n; k + 1)\n\n// ========================================\n// 15. Product //\n// ========================================\n\n*prod(i = 1; n; i)\n\n*prod(i = 1; n; i^2)\n\n*prod(k = 1; n; k + 1)\n\n// ========================================\n// 16. Limit //\n// ========================================\n\n*lim(x -> 0; sin(x) / x)\n\n*lim(x -> infinity; 1 / x)\n\n*lim(n -> infinity; 1 / n)\n\n// ========================================\n// 17. Constants //\n// ========================================\n\n*pi\n\n*infinity\n\n// ========================================\n// 18. Degree //\n// ========================================\n\n*pow(A; *degree)\n\n*pow(90; *degree)\n\nA *degree\n\n// ========================================\n// 19. Common symbols //\n// ========================================\n\n=>\n\n<=>\n\n->\n\n<-\n\n>=\n\n<=\n\n!=\n\n==\n\n+\n\n-\n\n*\n\n/\n\n// ========================================\n// 20. Symbols inside normal text //\n// ========================================\n\nIf x => y then y => z.\n\nA <=> B.\n\nx -> 0.\n\nx >= 10.\n\nx <= 20.\n\na != b.\n\n// ========================================\n// 21. Mixed expressions //\n// ========================================\n\nRectangle area:\n\n<tmp1> . <tmp2> = calc(<tmp3>)\n\nCube root of x + 1:\n\n*root(3; x + 1)\n\nLimit:\n\n*lim(x -> 0; sin(x) / x)\n\nSum:\n\n*sum(i = 1; n; i)\n\nProduct:\n\n*prod(i = 1; n; i)\n\n// ========================================\n// 22. Mixed variable + math //\n// ========================================\n\n<width> = 2\n<height> = 3\n<area> = calc(<width> * <height>)\n\nWidth: <width>\n\nHeight: <height>\n\nArea: <width> . <height> = <area>\n\n// ========================================\n// 23. Multiple calculations //\n// ========================================\n\n<a> = 10\n<b> = 20\n<c> = calc(<a> + <b>)\n<d> = calc(<c> * 2)\n<e> = calc(<d> - 5)\n\nResult:\n\n<a> + <b> = <c>\n\n<c> * 2 = <d>\n\n<d> - 5 = <e>\n\n// ========================================\n// 24. Nested expressions //\n// ========================================\n\n*pow(*frac(1; 2); 2)\n\n*abs(*frac(a; b))\n\n*root(2; *pow(x; 2))\n\n*sin(*frac(pi; 2))\n\n// ========================================\n// 25. Real-world example //\n// ========================================\n\n*define(width = 12)\n*define(height = 5)\n\n<area> = calc(<width> * <height>)\n\nRectangle has:\n\nLength: <width>\n\nWidth: <height>\n\nArea: <width> . <height> = <area>\n\nDiagonal:\n\n*root(2; *pow(<width>; 2) + *pow(<height>; 2))\n\n// End of test //\n",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n100 000 000 \\\n#v(0.65em)\nRectangle area: 2 . 3 = 6 \\\n#v(0.65em)\nValue tmp6: 10 . 20 \\\n#v(0.65em)\nSum of 2 and 3: 5 \\\n#v(0.65em)\nNew sum: 30 \\\n#v(0.65em)\n2 + 3 \\\n#v(0.65em)\nsin(x) \\\n#v(0.65em)\nfrac(2; 3) \\\n#v(0.65em)\nsum(i = 1; n; i) \\\n#v(0.65em)\n$frac(2, 3)$ \\\n#v(0.65em)\n$frac(x + 1, x - 1)$ \\\n#v(0.65em)\n$frac(a + b, c + d)$ \\\n#v(0.65em)\n$root(3, {x + 1})$ \\\n#v(0.65em)\n$root(2, {x})$ \\\n#v(0.65em)\n$root(n, {x + 1})$ \\\n#v(0.65em)\n$2^(3)$ \\\n#v(0.65em)\n$x^(2)$ \\\n#v(0.65em)\n$A°$ \\\n#v(0.65em)\n$(x + 1)^(n)$ \\\n#v(0.65em)\n$A_1$ \\\n#v(0.65em)\n$A_2$ \\\n#v(0.65em)\n$x_1$ \\\n#v(0.65em)\n$x_n$ \\\n#v(0.65em)\n$a_(\"ij\")$ \\\n#v(0.65em)\n$abs(x + 1)$ \\\n#v(0.65em)\n$abs(x - 5)$ \\\n#v(0.65em)\n$abs(a - b)$ \\\n#v(0.65em)\n$sin(x)$ \\\n#v(0.65em)\n$cos(x)$ \\\n#v(0.65em)\n$tan(x)$ \\\n#v(0.65em)\n$log(x)$ \\\n#v(0.65em)\n$ln(x)$ \\\n#v(0.65em)\n$log(x + 1)$ \\\n#v(0.65em)\n$ln(a + b)$ \\\n#v(0.65em)\n$display(sum_(i = 1)^(n) (i))$ \\\n#v(0.65em)\n$display(sum_(i = 1)^(n) (i^2))$ \\\n#v(0.65em)\n$display(sum_(k = 0)^(n) (k + 1))$ \\\n#v(0.65em)\n$display(product_(i = 1)^(n) (i))$ \\\n#v(0.65em)\n$display(product_(i = 1)^(n) (i^2))$ \\\n#v(0.65em)\n$display(product_(k = 1)^(n) (k + 1))$ \\\n#v(0.65em)\n$lim_(x → 0) (sin(x) / x)$ \\\n#v(0.65em)\n$lim_(x → infinity) (1 / x)$ \\\n#v(0.65em)\n$lim_(n → infinity) (1 / n)$ \\\n#v(0.65em)\n$pi$ \\\n#v(0.65em)\n$infinity$ \\\n#v(0.65em)\n$A°$ \\\n#v(0.65em)\n$90°$ \\\n#v(0.65em)\nA ° \\\n#v(0.65em)\n⇒ \\\n#v(0.65em)\n⇔ \\\n#v(0.65em)\n→ \\\n#v(0.65em)\n← \\\n#v(0.65em)\n≥ \\\n#v(0.65em)\n≤ \\\n#v(0.65em)\n≠ \\\n#v(0.65em)\n= \\\n#v(0.65em)\n+ \\\n#v(0.65em)\n- \\\n#v(0.65em)\n .  \\\n#v(0.65em)\n\\/ \\\n#v(0.65em)\nIf x ⇒ y then y ⇒ z. \\\n#v(0.65em)\nA ⇔ B. \\\n#v(0.65em)\nx → 0. \\\n#v(0.65em)\nx ≥ 10. \\\n#v(0.65em)\nx ≤ 20. \\\n#v(0.65em)\na ≠ b. \\\n#v(0.65em)\nRectangle area: \\\n#v(0.65em)\n2 . 3 = 6 \\\n#v(0.65em)\nCube root of x + 1: \\\n#v(0.65em)\n$root(3, {x + 1})$ \\\n#v(0.65em)\nLimit: \\\n#v(0.65em)\n$lim_(x → 0) (sin(x) / x)$ \\\n#v(0.65em)\nSum: \\\n#v(0.65em)\n$display(sum_(i = 1)^(n) (i))$ \\\n#v(0.65em)\nProduct: \\\n#v(0.65em)\n$display(product_(i = 1)^(n) (i))$ \\\n#v(0.65em)\nWidth: 2 \\\n#v(0.65em)\nHeight: 3 \\\n#v(0.65em)\nArea: 2 . 3 = 6 \\\n#v(0.65em)\nResult: \\\n#v(0.65em)\n10 + 20 = 30 \\\n#v(0.65em)\n30 . 2 = 60 \\\n#v(0.65em)\n60 - 5 = 55 \\\n#v(0.65em)\n$frac(1, 2)^(2)$ \\\n#v(0.65em)\n$abs(frac(a, b))$ \\\n#v(0.65em)\n$root(2, {x^(2)})$ \\\n#v(0.65em)\n$sin(frac(pi, 2))$ \\\n#v(0.65em)\nRectangle has: \\\n#v(0.65em)\nLength: 12 \\\n#v(0.65em)\nWidth: 5 \\\n#v(0.65em)\nArea: 12 . 5 = 60 \\\n#v(0.65em)\nDiagonal: \\\n#v(0.65em)\n$root(2, {12^(2) + 5^(2)})$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "examples-example_2.ezmath-8d04b07fb1f5",
+   "origin": "examples/example_2.ezmath",
+   "source": "# Point M inside triangle ABC\n\n*draw(\n    *point(A = 2, 6)\n    *point(B = 0, 0)\n    *point(C = 8, 0)\n    *point(M = 3.5, 2.5)\n\n    *point(D)\n    *point(E)\n    *point(F)\n    *intersection(D ; line(A ; M) ; line(B ; C))\n    *intersection(E ; line(B ; M) ; line(C ; A))\n    *intersection(F ; line(C ; M) ; line(A ; B))\n\n    *triangle(A ; B ; C)\n    *line(A ; D)\n    *line(B ; E)\n    *line(C ; F)\n)\n\nLet M be a point inside triangle ABC. The rays AM, BM, CM meet BC, CA, AB at D, E, F respectively.\n\n## a) Prove *frac(MD, AD) + *frac(ME, BE) + *frac(MF, CF) = 1\n\nTriangles MBC and ABC share the base BC. Since A, M, D are collinear, the distances from M and A to BC are proportional to MD and AD:\n\n*frac(MD, AD) = *frac([MBC], [ABC])\n\nSimilarly:\n\n*frac(ME, BE) = *frac([MCA], [ABC]),   *frac(MF, CF) = *frac([MAB], [ABC])\n\nAdding them, since triangles MBC, MCA, MAB exactly compose triangle ABC:\n\n*frac(MD, AD) + *frac(ME, BE) + *frac(MF, CF) = *frac([MBC] + [MCA] + [MAB], [ABC]) = 1\n\n## b) Prove *frac(AM, AD) + *frac(BM, BE) + *frac(CM, CF) = 2\n\nSince M lies between A and D, AM + MD = AD, so:\n\n*frac(AM, AD) = 1 - *frac(MD, AD)\n\nSimilarly for B and C. Adding them and using part a):\n\n*frac(AM, AD) + *frac(BM, BE) + *frac(CM, CF) = 3 - 1 = 2\n\n## c) At least one ratio *geq 2 and at least one ratio *leq 2\n\nSet x = *frac(MD, AD), y = *frac(ME, BE), z = *frac(MF, CF). By part a): x + y + z = 1.\n\nWe have:\n\n*frac(AM, MD) = *frac(1 - x, x),   *frac(BM, ME) = *frac(1 - y, y),   *frac(CM, MF) = *frac(1 - z, z)\n\n- Suppose all three ratios are < 2. Then *frac(1 - x, x) < 2 *implies x > *frac(1, 3), similarly y > *frac(1, 3) and z > *frac(1, 3). Hence x + y + z > 1, a contradiction.\n- Suppose all three ratios are > 2. Then x, y, z < *frac(1, 3), so x + y + z < 1, also a contradiction.\n\nTherefore among the three ratios there is always at least one ratio *geq 2 and at least one ratio *leq 2.",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n= Point M inside triangle ABC \\\n#v(0.65em)\n#import \"@preview/cetz:0.4.2\"\n#align(center)[#cetz.canvas({\n  import cetz.draw: *\n  circle((2.000, 6.000), radius: 0.05, fill: black, name: \"A\")\n  content(\"A\", [A], anchor: \"south\", padding: 0.12)\n  circle((0.000, 0.000), radius: 0.05, fill: black, name: \"B\")\n  content(\"B\", [B], anchor: \"north-east\", padding: 0.12)\n  circle((8.000, 0.000), radius: 0.05, fill: black, name: \"C\")\n  content(\"C\", [C], anchor: \"north-west\", padding: 0.12)\n  circle((3.500, 2.500), radius: 0.05, fill: black, name: \"M\")\n  content(\"M\", [M], anchor: \"south-west\", padding: 0.12)\n  circle((4.572, 0.004), radius: 0.05, fill: black, name: \"D\")\n  content(\"D\", [D], anchor: \"north-west\", padding: 0.12)\n  circle((4.662, 3.337), radius: 0.05, fill: black, name: \"E\")\n  content(\"E\", [E], anchor: \"south-west\", padding: 0.12)\n  circle((1.250, 3.749), radius: 0.05, fill: black, name: \"F\")\n  content(\"F\", [F], anchor: \"south-east\", padding: 0.12)\n  line(\"A\", \"B\", \"C\", close: true)\n  line(\"A\", \"D\")\n  line(\"B\", \"E\")\n  line(\"C\", \"F\")\n})] \\\n#v(0.65em)\nLet M be a point inside triangle ABC. The rays AM, BM, CM meet BC, CA, AB at D, E, F respectively. \\\n#v(0.65em)\n== a) Prove $frac(M D, A D)$ + $frac(M E, B E)$ + $frac(M F, C F)$ = 1 \\\n#v(0.65em)\nTriangles MBC and ABC share the base BC. Since A, M, D are collinear, the distances from M and A to BC are proportional to MD and AD: \\\n#v(0.65em)\n$frac(M D, A D)$ = $frac([M B C], [A B C])$ \\\n#v(0.65em)\nSimilarly: \\\n#v(0.65em)\n$frac(M E, B E)$ = $frac([M C A], [A B C])$,   $frac(M F, C F)$ = $frac([M A B], [A B C])$ \\\n#v(0.65em)\nAdding them, since triangles MBC, MCA, MAB exactly compose triangle ABC: \\\n#v(0.65em)\n$frac(M D, A D)$ + $frac(M E, B E)$ + $frac(M F, C F)$ = $frac([M B C] + [M C A] + [M A B], [A B C])$ = 1 \\\n#v(0.65em)\n== b) Prove $frac(A M, A D)$ + $frac(B M, B E)$ + $frac(C M, C F)$ = 2 \\\n#v(0.65em)\nSince M lies between A and D, AM + MD = AD, so: \\\n#v(0.65em)\n$frac(A M, A D)$ = 1 - $frac(M D, A D)$ \\\n#v(0.65em)\nSimilarly for B and C. Adding them and using part a): \\\n#v(0.65em)\n$frac(A M, A D)$ + $frac(B M, B E)$ + $frac(C M, C F)$ = 3 - 1 = 2 \\\n#v(0.65em)\n== c) At least one ratio ≥ 2 and at least one ratio ≤ 2 \\\n#v(0.65em)\nSet x = $frac(M D, A D)$, y = $frac(M E, B E)$, z = $frac(M F, C F)$. By part a): x + y + z = 1. \\\n#v(0.65em)\nWe have: \\\n#v(0.65em)\n$frac(A M, M D)$ = $frac(1 - x, x)$,   $frac(B M, M E)$ = $frac(1 - y, y)$,   $frac(C M, M F)$ = $frac(1 - z, z)$ \\\n#v(0.65em)\n- Suppose all three ratios are \\< 2. Then $frac(1 - x, x)$ \\< 2 ⇒ x \\> $frac(1, 3)$, similarly y \\> $frac(1, 3)$ and z \\> $frac(1, 3)$. Hence x + y + z \\> 1, a contradiction. \\\n#v(0.65em)\n- Suppose all three ratios are \\> 2. Then x, y, z \\< $frac(1, 3)$, so x + y + z \\< 1, also a contradiction. \\\n#v(0.65em)\nTherefore among the three ratios there is always at least one ratio ≥ 2 and at least one ratio ≤ 2. \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "examples-example_3.ezmath-4c7d8c703e11",
+   "origin": "examples/example_3.ezmath",
+   "source": "// example_3: full symbol and syntax tour //\n\n# Full syntax tour\n\n*define(write_type.multiplication = .)\n\n## 1. Defines, variables and calc\n\n*define(school = Nguyen Trai High School)\n*define(tmp1 = 100 000 000)\n\n<tmp1>\n\n*(\n    <width> = 5\n    <height> = 3\n    <area> = <width> * <height>\n)\n\nThe school is <school>.\nThe rectangle is <width> cm wide and <height> cm tall.\nIts area is: <width> . <height> = calc(<area>) cm²\n\nlet <a> = 10\nvar b = 20\n<c> = calc(<a> + <b> * 2)\n\nSum: <a> + <b> = <c>\n\n## 2. Raw print\n\n*p(f())\n*p(sin(x))\n\n## 3. Fractions, roots, powers\n\n*frac(2 ; 3)\n*fraction(4 ; 5)\n*frac(2, 3)\n\n*root(3 ; x + 1)\n*root(2 ; x)\n*sqrt(16)\n*cbrt(27)\n\n*pow(x ; 2)\n*power(x ; 3)\n*pow(A ; *degree)\n\nA_1\nx_n\n\n*abs(x - 2)\n*absolute(x - 5)\n\n## 4. Trigonometry and logarithms\n\n*sin(x)\n*cos(x)\n*tan(x)\n\n*log(10)\n*ln(2.718)\n\n## 5. Sums, products, limits\n\n*sum(i = 1 ; n ; i)\n*summation(i = 1 ; n ; i^2)\n*prod(i = 1 ; n ; i)\n*product(k = 1 ; n ; k + 1)\n*lim(x -> 0 ; sin(x) / x)\n*limit(n -> infinity ; 1 / n)\n\n## 6. Constants\n\n*pi\n*infinity\n\n## 7. Automatic ASCII symbols\n\na => b\na <=> b\na <== b\na ==> b\nx -> 0\nx <- 1\na <-> b\nf |-> y\na <= b\na >= b\na << b\na >> b\na != b\na !== b\na === b\np && q\np || q\nh |- c\nc -| h\na +- b\na -+ b\na ~= b\na ~=~ b\nwait ...\n\na == b\n\n## 8. Symbol keywords\n\n*le *leq *ge *geq *ne *neq *equiv\n*sim *simeq *asymp *doteq *ll *gg\n*prec *succ *preceq *succeq *approx *cong\n*pm *mp *prop *propto *mid *ni\n\n*times *xx *cdot *div *oplus *otimes\n*circ *bullet *star *dagger\n*cap *cup *setminus *sqrt *surd *cbrt\n\n*deg *degree *angle *triangle *square *diamond\n*parallel *perp *top *bot *vdash *dashv *bowtie *prime\n\n*infty *forall *exists *notin *isin\n*subset *superset *subseteq *superseteq\n*union *intersect *intersection *emptyset *empty\n\n*land *lor *lnot *therefore *because\n\n*to *rightarrow *gets *leftarrow\n*implies *Rightarrow *impliedby *Leftarrow\n*leftrightarrow *iff\n*uparrow *downarrow *updownarrow *mapsto\n\n*ldots *cdots *vdots *ddots\n*langle *rangle *lfloor *rfloor *lceil *rceil\n\n*partial *nabla *aleph *hbar *ell *Re *Im *wp\n\n## 9. Greek letters\n\n*alpha *beta *gamma *delta *epsilon *zeta *eta *theta\n*iota *kappa *lambda *mu *nu *xi *omicron *pi\n*rho *sigma *tau *upsilon *phi *chi *psi *omega\n\n*Gamma *Delta *Theta *Lambda *Xi *Pi\n*Sigma *Upsilon *Phi *Psi *Omega\n\n## 10. Inline math\n\nThe solution is \\ x = 2 \\.\nPythagoras: \\ a^2 + b^2 = c^2 \\.\nComparison: \\ x <= y \\ and limit \\ x -> infinity \\.\n\n## 11. Document structure\n\n### Sub heading\n\n- first item\n- second item\n+ third item\n1. first step\n2. second step\n\n= Typst-style heading\n== Typst-style sub heading\n\n## 12. Tables and matrices\n\n*table(Name ; Age | Alice ; 20 | Bob ; 22)\n\n*matrix(1 ; 2 | 3 ; 4)\n*mat(a ; b | c ; d)\n\n*table(\n    Name ; Age\n    Alice ; 20\n    Bob ; 22\n)\n\n## 13. Function plots\n\n*plot(x^2; -5; 5)\n*plot(sin(x); -10; 10)\n*plot(1/x; -10; 10)\n\n## 14. Geometry drawing\n\n*draw(\n    *point(A = 0, 0)\n    *point(B = 4, 0)\n    *point(C)\n\n    *distance(A ; C ; 3)\n    *perp(A ; B ; A ; C)\n\n    *triangle(A ; B ; C)\n    *right-angle(B ; A ; C)\n    *angle(A ; B ; C)\n    *length(A ; B) = 4\n)\n\n*draw(\n    *point(O = 0, 0)\n    *point(P = 3, 0)\n    *circle(O ; 3)\n\n    *on-circle(O ; 3 ; P)\n    *line(O ; P)\n    *label(P ; P)\n)\n\n// End of tour //\n",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n= Full syntax tour \\\n#v(0.65em)\n== \\1. Defines, variables and calc \\\n#v(0.65em)\n100 000 000 \\\n#v(0.65em)\nThe school is Nguyen Trai High School. \\\n#v(0.65em)\nThe rectangle is 5 cm wide and 3 cm tall. \\\n#v(0.65em)\nIts area is: 5 . 3 = 15 cm² \\\n#v(0.65em)\nSum: 10 + 20 = 50 \\\n#v(0.65em)\n== \\2. Raw print \\\n#v(0.65em)\nf() \\\n#v(0.65em)\nsin(x) \\\n#v(0.65em)\n== \\3. Fractions, roots, powers \\\n#v(0.65em)\n$frac(2, 3)$ \\\n#v(0.65em)\n$frac(4, 5)$ \\\n#v(0.65em)\n$frac(2, 3)$ \\\n#v(0.65em)\n$root(3, {x + 1})$ \\\n#v(0.65em)\n$root(2, {x})$ \\\n#v(0.65em)\n$sqrt(16)$ \\\n#v(0.65em)\n$root(3, {27})$ \\\n#v(0.65em)\n$x^(2)$ \\\n#v(0.65em)\n$x^(3)$ \\\n#v(0.65em)\n$A°$ \\\n#v(0.65em)\n$A_1$ \\\n#v(0.65em)\n$x_n$ \\\n#v(0.65em)\n$abs(x - 2)$ \\\n#v(0.65em)\n$abs(x - 5)$ \\\n#v(0.65em)\n== \\4. Trigonometry and logarithms \\\n#v(0.65em)\n$sin(x)$ \\\n#v(0.65em)\n$cos(x)$ \\\n#v(0.65em)\n$tan(x)$ \\\n#v(0.65em)\n$log(10)$ \\\n#v(0.65em)\n$ln(2.718)$ \\\n#v(0.65em)\n== \\5. Sums, products, limits \\\n#v(0.65em)\n$display(sum_(i = 1)^(n) (i))$ \\\n#v(0.65em)\n$display(sum_(i = 1)^(n) (i^2))$ \\\n#v(0.65em)\n$display(product_(i = 1)^(n) (i))$ \\\n#v(0.65em)\n$display(product_(k = 1)^(n) (k + 1))$ \\\n#v(0.65em)\n$lim_(x → 0) (sin(x) / x)$ \\\n#v(0.65em)\n$lim_(n → infinity) (1 / n)$ \\\n#v(0.65em)\n== \\6. Constants \\\n#v(0.65em)\n$pi$ \\\n#v(0.65em)\n$infinity$ \\\n#v(0.65em)\n== \\7. Automatic ASCII symbols \\\n#v(0.65em)\na ⇒ b \\\n#v(0.65em)\na ⇔ b \\\n#v(0.65em)\na ⇐ b \\\n#v(0.65em)\na ⇒ b \\\n#v(0.65em)\nx → 0 \\\n#v(0.65em)\nx ← 1 \\\n#v(0.65em)\na ↔ b \\\n#v(0.65em)\nf ↦ y \\\n#v(0.65em)\na ≤ b \\\n#v(0.65em)\na ≥ b \\\n#v(0.65em)\na ≪ b \\\n#v(0.65em)\na ≫ b \\\n#v(0.65em)\na ≠ b \\\n#v(0.65em)\na ≢ b \\\n#v(0.65em)\na ≡ b \\\n#v(0.65em)\np ∧ q \\\n#v(0.65em)\np ∨ q \\\n#v(0.65em)\nh ⊢ c \\\n#v(0.65em)\nc ⊣ h \\\n#v(0.65em)\na ± b \\\n#v(0.65em)\na ∓ b \\\n#v(0.65em)\na ≈ b \\\n#v(0.65em)\na ≅ b \\\n#v(0.65em)\nwait … \\\n#v(0.65em)\na = b \\\n#v(0.65em)\n== \\8. Symbol keywords \\\n#v(0.65em)\n≤ ≤ ≥ ≥ ≠ ≠ ≡ \\\n#v(0.65em)\n∼ ≃ ≍ ≐ ≪ ≫ \\\n#v(0.65em)\n≺ ≻ ⪯ ⪰ ≈ ≅ \\\n#v(0.65em)\n± ∓ ∝ ∝ ∣ ∋ \\\n#v(0.65em)\n× × ⋅ ÷ ⊕ ⊗ \\\n#v(0.65em)\n∘ • ⋆ † \\\n#v(0.65em)\n∩ ∪ ∖ √ √ ∛ \\\n#v(0.65em)\n° ° ∠ △ □ ◇ \\\n#v(0.65em)\n∥ ⊥ ⊤ ⊥ ⊢ ⊣ ⋈ ′ \\\n#v(0.65em)\n∞ ∀ ∃ ∉ ∈ \\\n#v(0.65em)\n⊂ ⊃ ⊆ ⊇ \\\n#v(0.65em)\n∪ ∩ ∩ ∅ ∅ \\\n#v(0.65em)\n∧ ∨ ¬ ∴ ∵ \\\n#v(0.65em)\n→ → ← ← \\\n#v(0.65em)\n⇒ ⇒ ⇐ ⇐ \\\n#v(0.65em)\n↔ ⇔ \\\n#v(0.65em)\n↑ ↓ ↕ ↦ \\\n#v(0.65em)\n… ⋯ ⋮ ⋱ \\\n#v(0.65em)\n⟨ ⟩ ⌊ ⌋ ⌈ ⌉ \\\n#v(0.65em)\n∂ ∇ ℵ ℏ ℓ ℜ ℑ ℘ \\\n#v(0.65em)\n== \\9. Greek letters \\\n#v(0.65em)\nα β γ δ ε ζ η θ \\\n#v(0.65em)\nι κ λ μ ν ξ ο $pi$ \\\n#v(0.65em)\nρ σ τ υ φ χ ψ ω \\\n#v(0.65em)\nΓ Δ Θ Λ Ξ Π \\\n#v(0.65em)\nΣ Υ Φ Ψ Ω \\\n#v(0.65em)\n== \\10. Inline math \\\n#v(0.65em)\nThe solution is $x = 2$. \\\n#v(0.65em)\nPythagoras: $a^2 + b^2 = c^2$. \\\n#v(0.65em)\nComparison: $x ≤ y$ and limit $x → infinity$. \\\n#v(0.65em)\n== \\11. Document structure \\\n#v(0.65em)\n=== Sub heading \\\n#v(0.65em)\n- first item \\\n#v(0.65em)\n- second item \\\n#v(0.65em)\n+ third item \\\n#v(0.65em)\n1. first step \\\n#v(0.65em)\n2. second step \\\n#v(0.65em)\n= Typst-style heading \\\n#v(0.65em)\n== Typst-style sub heading \\\n#v(0.65em)\n== \\12. Tables and matrices \\\n#v(0.65em)\n#table(columns: 2, [Name], [Age], [Alice], [20], [Bob], [22]) \\\n#v(0.65em)\n$mat(1, 2; 3, 4)$ \\\n#v(0.65em)\n$mat(a, b; c, d)$ \\\n#v(0.65em)\n#table(columns: 2, [Name], [Age], [Alice], [20], [Bob], [22]) \\\n#v(0.65em)\n== \\13. Function plots \\\n#v(0.65em)\n#image(\"case-plot-1.svg\", width: 80%) \\\n#v(0.65em)\n#image(\"case-plot-2.svg\", width: 80%) \\\n#v(0.65em)\n#image(\"case-plot-3.svg\", width: 80%) \\\n#v(0.65em)\n== \\14. Geometry drawing \\\n#v(0.65em)\n#import \"@preview/cetz:0.4.2\"\n#align(center)[#cetz.canvas({\n  import cetz.draw: *\n  circle((0.000, 0.000), radius: 0.05, fill: black, name: \"A\")\n  content(\"A\", [A], anchor: \"north-east\", padding: 0.12)\n  circle((4.000, 0.000), radius: 0.05, fill: black, name: \"B\")\n  content(\"B\", [B], anchor: \"west\", padding: 0.12)\n  circle((0.030, 3.000), radius: 0.05, fill: black, name: \"C\")\n  content(\"C\", [C], anchor: \"south-east\", padding: 0.12)\n  line(\"A\", \"B\", \"C\", close: true)\n  line((0.200, 0.000), (0.202, 0.200), (0.002, 0.200))\n  arc((4.000, 0.000), start: 142.92deg, stop: 180.00deg, radius: 0.400)\n  content((2.000, 0.180), [#\"4\"])\n})] \\\n#v(0.65em)\n#import \"@preview/cetz:0.4.2\"\n#align(center)[#cetz.canvas({\n  import cetz.draw: *\n  circle((0.000, 0.000), radius: 0.05, fill: black, name: \"O\")\n  content(\"O\", [O], anchor: \"east\", padding: 0.12)\n  circle((3.000, 0.000), radius: 0.05, fill: black, name: \"P\")\n  content(\"P\", [P], anchor: \"west\", padding: 0.12)\n  circle(\"O\", radius: 3.000)\n  line(\"O\", \"P\")\n  content(\"P\", [#\"P\"], anchor: \"west\", padding: 0.35)\n})] \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "examples-example_4.ezmath-e056bafac804",
+   "origin": "examples/example_4.ezmath",
+   "source": "// New math commands: integrals, cases, vectors, binomials, trig\n*doc_title(New Math Commands)\n\n# Integrals\n\nIndefinite: *int(x^2)\n\nWith differential: *int(x^2 ; x)\n\nDefinite: *int(0 ; 1 ; x^2)\n\nDefinite with differential: *int(0 ; 1 ; x^2 ; x)\n\nContour: *oint(C ; F ; l)\n\n# Piecewise and systems\n\n*cases(x + y = 3 | x - y = 1)\n\n*cases(\n    x + y = 3\n    x - y = 1\n)\n\nPiecewise function:\n\n*cases(x ; x > 0 | 0 ; x <= 0)\n\n# Vectors and binomials\n\nVector: *vec(3 ; 4)\n\nBinomial: *binom(n ; k)\n\n# Trigonometry and hyperbolics\n\n*cot(x)\n*sec(x)\n*csc(x)\n*arcsin(x)\n*arccos(x)\n*arctan(x)\n*sinh(x)\n*cosh(x)\n*tanh(x)\n*coth(x)\n\n# Nesting, variables and calc\n\n<a> = 2\n*frac(*int(0 ; 1 ; x) ; 2)\n*int(0 ; <a> ; x^2)\n*binom(calc(<a> + 1) ; 2)\n",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"New Math Commands\")\n#align(center)[= New Math Commands]\n\n= Integrals \\\n#v(0.65em)\nIndefinite: $integral x^2$ \\\n#v(0.65em)\nWith differential: $integral x^2 dif x$ \\\n#v(0.65em)\nDefinite: $integral_(0)^(1) x^2$ \\\n#v(0.65em)\nDefinite with differential: $integral_(0)^(1) x^2 dif x$ \\\n#v(0.65em)\nContour: $integral.cont_(C)^(F) l$ \\\n#v(0.65em)\n= Piecewise and systems \\\n#v(0.65em)\n$cases(x + y = 3, x - y = 1)$ \\\n#v(0.65em)\n$cases(x + y = 3, x - y = 1)$ \\\n#v(0.65em)\nPiecewise function: \\\n#v(0.65em)\n$cases(x & x > 0, 0 & x ≤ 0)$ \\\n#v(0.65em)\n= Vectors and binomials \\\n#v(0.65em)\nVector: $vec(3, 4)$ \\\n#v(0.65em)\nBinomial: $binom(n, k)$ \\\n#v(0.65em)\n= Trigonometry and hyperbolics \\\n#v(0.65em)\n$cot(x)$ \\\n#v(0.65em)\n$sec(x)$ \\\n#v(0.65em)\n$csc(x)$ \\\n#v(0.65em)\n$arcsin(x)$ \\\n#v(0.65em)\n$arccos(x)$ \\\n#v(0.65em)\n$arctan(x)$ \\\n#v(0.65em)\n$sinh(x)$ \\\n#v(0.65em)\n$cosh(x)$ \\\n#v(0.65em)\n$tanh(x)$ \\\n#v(0.65em)\n$coth(x)$ \\\n#v(0.65em)\n= Nesting, variables and calc \\\n#v(0.65em)\n$frac(integral_(0)^(1) x, 2)$ \\\n#v(0.65em)\n$integral_(0)^(2) x^2$ \\\n#v(0.65em)\n$binom(3, 2)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "examples-example_5.ezmath-b791be1664b1",
+   "origin": "examples/example_5.ezmath",
+   "source": "// Math workout: one document exercising every compiler feature.\n// It must compile with zero errors (check the final status line).\n*doc_title(Math Workout)\n\n# Variables and calc\n\n<w> = 12\n<h> = 5\n<area> = calc(<w> * <h>)\nA rectangle is <w> cm wide and <h> cm tall. Area: <w> . <h> = <area> cm².\n\n<half> = 3.5\nDouble of <half> is calc(<half> * 2).\nThousands still work: calc(100,000 + 1).\n\n# Fractions, roots, powers\n\n*frac(2 ; 3)\n*frac(x + 1 ; x - 1)\n*pow(x ; 2)\n*pow(x + 1 ; n)\n*root(2 ; x)\n*root(3 ; x + 1)\n*cbrt(27)\n*sqrt(16)\n*abs(x - 5)\n\nNested: *frac(*sqrt(4) ; *pow(2 ; 3))\n\n# Trigonometry and logarithms\n\n*sin(x)\n*cos(x)\n*tan(x)\n*cot(x)\n*sec(x)\n*csc(x)\n*arcsin(x)\n*arccos(x)\n*arctan(x)\n*sinh(x)\n*cosh(x)\n*tanh(x)\n*coth(x)\n*log(10)\n*ln(2.718)\n\n# Sums, products, limits\n\n*sum(i = 1 ; n ; i)\n*prod(i = 1 ; n ; i)\n*lim(x -> 0 ; sin(x) / x)\n\n# Integrals\n\n*int(x^2)\n*int(x^2 ; x)\n*int(0 ; 1 ; x^2)\n*int(0 ; 1 ; x^2 ; x)\n*oint(C ; F ; l)\n*integral(0 ; 1 ; x^2)\n\n# Piecewise functions and equation systems\n\n*cases(x + y = 3 | x - y = 1)\n\n*cases(x ; x > 0 | 0 ; x <= 0)\n\n*cases(\n    x ; x > 0\n    0 ; x <= 0\n)\n\n# Vectors and binomials\n\n*vec(3 ; 4)\n*vec(-2 ; 5)\n*vec(<w> ; calc(<h> + 1))\n*binom(n ; k)\n*binom(5 ; 2)\n\n# Matrices and tables\n\n*matrix(1 ; 2 | 3 ; 4)\n*mat(a ; b | c ; d)\n\n*table(Name ; Age | Alice ; 20 | Bob ; 22)\n\n# Inline math and subscripts\n\nThe solution is \\ x = 2 \\.\n\nDiscriminant: \\ b^2 - 4ac \\\n\nCorners A_1 and x_n, vector *vec(3 ; 4).\n\n# Spacing and symbols\n\na *quad b *qquad c *thin d *med e\n\n*alpha *beta *gamma *pi *infinity\n\nIf x >= 0 and x <= 10 then x != 5 => done.\n\n# Plots\n\n*plot(x^2 ; -5 ; 5)\n*plot(sin(x) ; -10 ; 10)\n\n# Everything combined\n\n<k> = 3\n*frac(*int(0 ; <k> ; x^2) ; *binom(calc(<k> + 1) ; 2))\n",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Math Workout\")\n#align(center)[= Math Workout]\n\n= Variables and calc \\\n#v(0.65em)\nA rectangle is 12 cm wide and 5 cm tall. Area: 12 . 5 = 60 cm². \\\n#v(0.65em)\nDouble of 3.5 is 7. \\\n#v(0.65em)\nThousands still work: 100001. \\\n#v(0.65em)\n= Fractions, roots, powers \\\n#v(0.65em)\n$frac(2, 3)$ \\\n#v(0.65em)\n$frac(x + 1, x - 1)$ \\\n#v(0.65em)\n$x^(2)$ \\\n#v(0.65em)\n$(x + 1)^(n)$ \\\n#v(0.65em)\n$root(2, {x})$ \\\n#v(0.65em)\n$root(3, {x + 1})$ \\\n#v(0.65em)\n$root(3, {27})$ \\\n#v(0.65em)\n$sqrt(16)$ \\\n#v(0.65em)\n$abs(x - 5)$ \\\n#v(0.65em)\nNested: $frac(√(4), 2^(3))$ \\\n#v(0.65em)\n= Trigonometry and logarithms \\\n#v(0.65em)\n$sin(x)$ \\\n#v(0.65em)\n$cos(x)$ \\\n#v(0.65em)\n$tan(x)$ \\\n#v(0.65em)\n$cot(x)$ \\\n#v(0.65em)\n$sec(x)$ \\\n#v(0.65em)\n$csc(x)$ \\\n#v(0.65em)\n$arcsin(x)$ \\\n#v(0.65em)\n$arccos(x)$ \\\n#v(0.65em)\n$arctan(x)$ \\\n#v(0.65em)\n$sinh(x)$ \\\n#v(0.65em)\n$cosh(x)$ \\\n#v(0.65em)\n$tanh(x)$ \\\n#v(0.65em)\n$coth(x)$ \\\n#v(0.65em)\n$log(10)$ \\\n#v(0.65em)\n$ln(2.718)$ \\\n#v(0.65em)\n= Sums, products, limits \\\n#v(0.65em)\n$display(sum_(i = 1)^(n) (i))$ \\\n#v(0.65em)\n$display(product_(i = 1)^(n) (i))$ \\\n#v(0.65em)\n$lim_(x → 0) (sin(x) / x)$ \\\n#v(0.65em)\n= Integrals \\\n#v(0.65em)\n$integral x^2$ \\\n#v(0.65em)\n$integral x^2 dif x$ \\\n#v(0.65em)\n$integral_(0)^(1) x^2$ \\\n#v(0.65em)\n$integral_(0)^(1) x^2 dif x$ \\\n#v(0.65em)\n$integral.cont_(C)^(F) l$ \\\n#v(0.65em)\n$integral_(0)^(1) x^2$ \\\n#v(0.65em)\n= Piecewise functions and equation systems \\\n#v(0.65em)\n$cases(x + y = 3, x - y = 1)$ \\\n#v(0.65em)\n$cases(x & x > 0, 0 & x ≤ 0)$ \\\n#v(0.65em)\n$cases(x & x > 0, 0 & x ≤ 0)$ \\\n#v(0.65em)\n= Vectors and binomials \\\n#v(0.65em)\n$vec(3, 4)$ \\\n#v(0.65em)\n$vec(-2, 5)$ \\\n#v(0.65em)\n$vec(12, 6)$ \\\n#v(0.65em)\n$binom(n, k)$ \\\n#v(0.65em)\n$binom(5, 2)$ \\\n#v(0.65em)\n= Matrices and tables \\\n#v(0.65em)\n$mat(1, 2; 3, 4)$ \\\n#v(0.65em)\n$mat(a, b; c, d)$ \\\n#v(0.65em)\n#table(columns: 2, [Name], [Age], [Alice], [20], [Bob], [22]) \\\n#v(0.65em)\n= Inline math and subscripts \\\n#v(0.65em)\nThe solution is $x = 2$. \\\n#v(0.65em)\nDiscriminant: $b^2 - 4a c$ \\\n#v(0.65em)\nCorners $A_1$ and $x_n$, vector $vec(3, 4)$. \\\n#v(0.65em)\n= Spacing and symbols \\\n#v(0.65em)\na quad b quad quad c thin d med e \\\n#v(0.65em)\nα β γ $pi infinity$ \\\n#v(0.65em)\nIf x ≥ 0 and x ≤ 10 then x ≠ 5 ⇒ done. \\\n#v(0.65em)\n= Plots \\\n#v(0.65em)\n#image(\"case-plot-1.svg\", width: 80%) \\\n#v(0.65em)\n#image(\"case-plot-2.svg\", width: 80%) \\\n#v(0.65em)\n= Everything combined \\\n#v(0.65em)\n$frac(integral_(0)^(3) x^2, binom(4, 2))$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "examples-example_6.ezmath-5565819b7333",
+   "origin": "examples/example_6.ezmath",
+   "source": "// New features tour: one document exercising every Phase 1-3 addition.\n// It must compile with zero errors (check the final status line).\n*doc_title(New Features Tour)\n\n# Text styling\n\n*bold(Important ideas) stand out, *italic(emphasis) adds tone,\nand *underline(key terms) mark vocabulary.\n\nShort forms: *b(bold), *i(italic), *u(underline).\n\nNesting works: *bold(outer *italic(inner) outer).\n\nVariables and calculations work inside styling:\n\n<n> = 3\n*bold(answer is calc(<n> * 2))\n\nMath works inside too: *bold(*frac(1 ; 2)).\n\n# Numbers and sets\n\nReal numbers: *RR, naturals: *NN, integers: *ZZ, rationals: *QQ, complex: *CC.\n\nLong forms: *reals *naturals *integers *rationals *complex.\n\nThe solution is \\ x *isin *RR \\.\n\n*matrix(*NN ; *ZZ | *QQ ; *CC)\n\n# Accents and derivatives\n\n*hat(x) + *bar(y) + *tilde(z) + *dot(w)\n\nSegment AB: *overline(AB)\n\nFirst derivative: *diff(x^2 ; x)\n\nSecond derivative: *diff(x^2 ; x ; 2)\n\nPartial derivative: *pdiff(f ; x)\n\n# Determinants and sets\n\n*det(1 ; 2 | 3 ; 4)\n\n*det(*matrix(2 ; 5 | 1 ; 3))\n\nBuilder notation: *set(x ; x > 0)\n\nListing notation: *set(1 ; 2 ; 3)\n\nTwo elements use commas: *set(a, b)\n\n# Aligned equations\n\n*align(x + y = 3 | x - y = 1)\n\n*align(\n    x = 1\n    y = 2\n)\n\n# Calculations with functions\n\ncalc(sqrt(16)) and calc(sin(0)) and calc(2 * pi).\n\n<root> = calc(sqrt(16))\nThe square root of 16 is <root>.\n\n# Page break and image\n\n*newpage\n\nAfter the break: a sine wave.\n\n*image(sine.png ; 70%)\n",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"New Features Tour\")\n#align(center)[= New Features Tour]\n\n= Text styling \\\n#v(0.65em)\n#strong[Important ideas] stand out, #emph[emphasis] adds tone, \\\n#v(0.65em)\nand #underline[key terms] mark vocabulary. \\\n#v(0.65em)\nShort forms: #strong[bold], #emph[italic], #underline[underline]. \\\n#v(0.65em)\nNesting works: #strong[outer #emph[inner] outer]. \\\n#v(0.65em)\nVariables and calculations work inside styling: \\\n#v(0.65em)\n#strong[answer is 6] \\\n#v(0.65em)\nMath works inside too: #strong[$frac(1, 2)$]. \\\n#v(0.65em)\n= Numbers and sets \\\n#v(0.65em)\nReal numbers: ℝ, naturals: ℕ, integers: ℤ, rationals: ℚ, complex: ℂ. \\\n#v(0.65em)\nLong forms: ℝ ℕ ℤ ℚ ℂ. \\\n#v(0.65em)\nThe solution is $x ∈ ℝ$. \\\n#v(0.65em)\n$mat(ℕ, ℤ; ℚ, ℂ)$ \\\n#v(0.65em)\n= Accents and derivatives \\\n#v(0.65em)\n$hat(x)$ + $bar(y)$ + $tilde(z)$ + $dot(w)$ \\\n#v(0.65em)\nSegment AB: $overline(A B)$ \\\n#v(0.65em)\nFirst derivative: $frac(dif x^2, dif x)$ \\\n#v(0.65em)\nSecond derivative: $frac(dif^2 x^2, dif x^2)$ \\\n#v(0.65em)\nPartial derivative: $frac(partial f, partial x)$ \\\n#v(0.65em)\n= Determinants and sets \\\n#v(0.65em)\n$mat(delim: \"|\", 1, 2; 3, 4)$ \\\n#v(0.65em)\n$mat(delim: \"|\", 2, 5; 1, 3)$ \\\n#v(0.65em)\nBuilder notation: $ {x | x > 0} $ \\\n#v(0.65em)\nListing notation: $ {1, 2, 3} $ \\\n#v(0.65em)\nTwo elements use commas: $ {a, b} $ \\\n#v(0.65em)\n= Aligned equations \\\n#v(0.65em)\n$ x + y &= 3 \\ x - y &= 1 $ \\\n#v(0.65em)\n$ x &= 1 \\ y &= 2 $ \\\n#v(0.65em)\n= Calculations with functions \\\n#v(0.65em)\n4 and 0 and 6.283185307179586. \\\n#v(0.65em)\nThe square root of 16 is 4. \\\n#v(0.65em)\n= Page break and image \\\n#v(0.65em)\n#pagebreak() \\\n#v(0.65em)\nAfter the break: a sine wave. \\\n#v(0.65em)\n[Image Error: \\*image(…) file not found: sine.png (resolved from <TMP>)] \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  },
+  {
+   "name": "tests-data-baseline_commands.ezmath-edeb29039877",
+   "origin": "tests/data/baseline_commands.ezmath",
+   "source": "<a> = 2\n<b> = 3\n*frac(<a> ; <b>)\n*fraction(4, 5)\n*abs(x - 5)\n*sin(x)\n*cos(x)\n*tan(x)\n*sqrt(x + 1)\n*cbrt(x)\n*cuberoot(x)\n*cube-root(x)\n*squareroot(x)\n*square-root(x)\n*log(x)\n*ln(x)\n*pow(x ; 2)\n*power(y, 3)\n*root(3 ; x + 1)\n*sum(i = 1 ; n ; i)\n*prod(i = 1 ; n ; i)\n*lim(x -> 0 ; sin(x) / x)\n*binom(n ; k)\n*cot(x)\n*sec(x)\n*csc(x)\n*arcsin(x)\n*arccos(x)\n*arctan(x)\n*sinh(x)\n*cosh(x)\n*tanh(x)\n*coth(x)\n*hat(x)\n*bar(AB)\n*overline(AB)\n*tilde(x)\n*dot(x)\n*pow(*frac(1 ; 2) ; 2)\n*frac(100,000 ; 2)\n*frac(calc(1 + 2) ; 3)\n*frac(*pow(x ; 2) ; 3)\n*sqrt(*pow(a;2) + *pow(b;2))\n*sum(i=1 ; n ; *pow(i ; 2))\n*abs(*pow(-3 ; 2))\n*pow(*pow(*pow(x;2);3);4)\n",
+   "typ": "#set text(size: 12pt)\n#set page(paper: \"a4\", margin: 2cm)\n#set document(title: \"Easy Math Document\")\n#align(center)[= Easy Math Document]\n\n$frac(2, 3)$ \\\n#v(0.65em)\n$frac(4, 5)$ \\\n#v(0.65em)\n$abs(x - 5)$ \\\n#v(0.65em)\n$sin(x)$ \\\n#v(0.65em)\n$cos(x)$ \\\n#v(0.65em)\n$tan(x)$ \\\n#v(0.65em)\n$sqrt(x + 1)$ \\\n#v(0.65em)\n$root(3, {x})$ \\\n#v(0.65em)\n$root(3, {x})$ \\\n#v(0.65em)\n$root(3, {x})$ \\\n#v(0.65em)\n$sqrt(x)$ \\\n#v(0.65em)\n$sqrt(x)$ \\\n#v(0.65em)\n$log(x)$ \\\n#v(0.65em)\n$ln(x)$ \\\n#v(0.65em)\n$x^(2)$ \\\n#v(0.65em)\n$y^(3)$ \\\n#v(0.65em)\n$root(3, {x + 1})$ \\\n#v(0.65em)\n$display(sum_(i = 1)^(n) (i))$ \\\n#v(0.65em)\n$display(product_(i = 1)^(n) (i))$ \\\n#v(0.65em)\n$lim_(x → 0) (sin(x) / x)$ \\\n#v(0.65em)\n$binom(n, k)$ \\\n#v(0.65em)\n$cot(x)$ \\\n#v(0.65em)\n$sec(x)$ \\\n#v(0.65em)\n$csc(x)$ \\\n#v(0.65em)\n$arcsin(x)$ \\\n#v(0.65em)\n$arccos(x)$ \\\n#v(0.65em)\n$arctan(x)$ \\\n#v(0.65em)\n$sinh(x)$ \\\n#v(0.65em)\n$cosh(x)$ \\\n#v(0.65em)\n$tanh(x)$ \\\n#v(0.65em)\n$coth(x)$ \\\n#v(0.65em)\n$hat(x)$ \\\n#v(0.65em)\n$bar(A B)$ \\\n#v(0.65em)\n$overline(A B)$ \\\n#v(0.65em)\n$tilde(x)$ \\\n#v(0.65em)\n$dot(x)$ \\\n#v(0.65em)\n$frac(1, 2)^(2)$ \\\n#v(0.65em)\n$frac(100\\,000, 2)$ \\\n#v(0.65em)\n$frac(3, 3)$ \\\n#v(0.65em)\n$frac(x^(2), 3)$ \\\n#v(0.65em)\n$sqrt(a^(2) + b^(2))$ \\\n#v(0.65em)\n$display(sum_(i=1)^(n) (i^(2)))$ \\\n#v(0.65em)\n$abs(-3^(2))$ \\\n#v(0.65em)\n$x^(2)^(3)^(4)$ \\\n// easy-math-lang build artifact — do not edit; regenerated on every compile\n"
+  }
+ ]
+}
