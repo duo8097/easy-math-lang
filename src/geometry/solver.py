@@ -314,7 +314,7 @@ class GeometrySolver:
             failed = eval_derived(pts)
             total = 0.0
             for _label, fn, deps in self.constraints:
-                if any(d in failed for d in deps):
+                if failed and any(d in failed for d in deps):
                     # A constraint that reads a failed construction is
                     # meaningless against placeholder coordinates; it
                     # must not move the surviving points.

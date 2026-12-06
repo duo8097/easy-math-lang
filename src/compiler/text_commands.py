@@ -55,15 +55,20 @@ PLACEHOLDER_FMT = '\x09{}\x09'
 
 _IMAGE_WIDTH_RE = re.compile(r'^(\d+(?:\.\d+)?)\s*(%|pt|mm|cm|in|em)?$')
 
+_STYLE_ALIAS_RES = {
+    alias: re.compile(r'\*' + re.escape(alias) + r'\s*\(')
+    for alias in STYLE_ALIASES
+}
+
 
 def normalize_text_aliases(text):
     """Rewrite ``*b(``/``*i(``/``*u(`` to canonical ``*bold(`` etc."""
+    if '*' not in text:
+        return text
     for alias, canon in STYLE_ALIASES.items():
-        text = re.sub(
-            r'\*' + re.escape(alias) + r'\s*\(',
-            f'*{canon}(',
-            text,
-        )
+        if '*' + alias not in text:
+            continue
+        text = _STYLE_ALIAS_RES[alias].sub(f'*{canon}(', text)
     return text
 
 
@@ -104,6 +109,9 @@ def replace_styling_calls(text, ctx, line_no, cleaner, _depth=0,
     if _depth > 20:
         report('Warning', None,
                'text styling nested too deep — leaving as-is')
+        return text
+    if not any(name in text for name in
+               ('*bold', '*italic', '*underline')):
         return text
     seen = {}
     pos = 0
@@ -162,6 +170,8 @@ def replace_styling_calls(text, ctx, line_no, cleaner, _depth=0,
 
 def _replace_pagebreak_calls(text, line_no, placeholders):
     """Expand ``*newpage(...)`` / ``*pagebreak(...)`` (0-arg calls)."""
+    if '*newpage' not in text and '*pagebreak' not in text:
+        return text
     pos = 0
     out = []
     idx = len(placeholders)
@@ -270,6 +280,8 @@ def _expand_images(ctx, text, line_no, placeholders, _allow=True):
     from .math_commands import split_top_level_args
     from .variables import replace_defines, replace_vars
 
+    if '*image' not in text:
+        return text
     pos = 0
     out = []
     idx = len(placeholders)
@@ -400,6 +412,8 @@ def expand_text_commands(ctx, text, line_no, cleaner, _depth=0, _allow_effects=T
     generated ``#``-markup through the text escaper.
     """
     placeholders = {}
+    if '*' not in text:
+        return text, placeholders
     text = normalize_text_aliases(text)
     text = _replace_pagebreak_calls(text, line_no, placeholders)
     text = _expand_images(ctx, text, line_no, placeholders, _allow=_allow_effects)
@@ -410,7 +424,8 @@ def expand_text_commands(ctx, text, line_no, cleaner, _depth=0, _allow_effects=T
         placeholders[ph] = '#pagebreak()'
         return ph
 
-    text = _PAGEBREAK_BARE_RE.sub(_bare_pagebreak, text)
+    if '*newpage' in text or '*pagebreak' in text:
+        text = _PAGEBREAK_BARE_RE.sub(_bare_pagebreak, text)
     if _depth <= 20:
         text = replace_styling_calls(text, ctx, line_no, cleaner, _depth,
                                      placeholders)

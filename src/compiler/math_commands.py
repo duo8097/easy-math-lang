@@ -34,12 +34,25 @@ document it in rule.txt + docs/algebra.md.
 """
 
 import re
+from functools import lru_cache
 
 from .calc import apply_calc_in_string
 from .command_registry import DEFAULT_REGISTRY, render_spec
 from .diagnostics import report
 from .symbols import replace_symbol_shortcuts
 from .variables import replace_defines, replace_vars
+
+
+@lru_cache(maxsize=512)
+def _call_pattern(name):
+    """Compiled ``*name(`` matcher shared by every command pass."""
+    return re.compile(r'\*' + re.escape(name) + r'\s*\(')
+
+
+@lru_cache(maxsize=512)
+def _alias_pattern(alias):
+    """Compiled ``*alias(`` matcher for friendly-alias rewriting."""
+    return re.compile(r'\*' + re.escape(alias) + r'\s*\(')
 
 
 def _has_top_level_semi(s):
@@ -163,14 +176,17 @@ def normalize_friendly_calls(text, registry=None):
         alias_map = MATH_ALIASES
     # Starred aliases: *fraction( -> *frac(. Hyphenated aliases need
     # re.escape (e.g. square-root). Skip identity (cbrt -> cbrt).
+    # Most lines contain no '*' at all; skip the whole scan then.
+    if '*' not in text:
+        return text
     for alias, canon in alias_map.items():
         if alias == canon:
             continue
-        text = re.sub(
-            r'\*' + re.escape(alias) + r'\s*\(',
-            f'*{canon}(',
-            text,
-        )
+        # Cheap substring filter: only run the regex when this alias
+        # can actually match. Preserves the original alias order.
+        if '*' + alias not in text:
+            continue
+        text = _alias_pattern(alias).sub(f'*{canon}(', text)
     return text
 
 
@@ -331,8 +347,11 @@ def replace_math_call(text, name, min_args, formatter, _depth=0,
 
 def _replace_math_call(text, name, min_args, formatter, _depth=0,
                        line_no=None):
-    import re
-    pattern = re.compile(r'\*' + re.escape(name) + r'\s*\(')
+    # Most lines use only one or two commands: skip the scan entirely
+    # when this command name is not present at all.
+    if '*' + name not in text:
+        return text
+    pattern = _call_pattern(name)
     pos = 0
     out = []
     while True:
@@ -466,10 +485,17 @@ def math_call_specs(ctx):
     dedicated ``replace_*_calls`` functions (det, set, align, vec,
     int, diff, cases, matrix, table).
     """
-    specs = []
     reg = getattr(ctx, 'registry', None)
     if reg is None:
         reg = DEFAULT_REGISTRY
+    # The spec table is derived from the (immutable) registry and this
+    # context, and every text line asks for it. Build it once per
+    # (context, registry) pair; a user mod creates a new registry, which
+    # invalidates the cache naturally.
+    cached = getattr(ctx, '_math_call_specs_cache', None)
+    if cached is not None and cached[0] is reg:
+        return cached[1]
+    specs = []
     for cmd_spec in reg.template_specs():
         spec = cmd_spec
 
@@ -479,6 +505,8 @@ def math_call_specs(ctx):
         specs.append((spec.name, spec.args, formatter))
     # pow keeps its Python formatting helper.
     specs.append(('pow', 2, lambda args: _format_pow(ctx, args)))
+    if ctx is not None:
+        ctx._math_call_specs_cache = (reg, specs)
     return specs
 
 
@@ -510,7 +538,7 @@ def _format_int(ctx, name, args):
 
 def _replace_single_int(text, ctx, name, _depth=0, line_no=None):
     """Replace one of *int/*oint (variable 1-4 arity)."""
-    pattern = re.compile(r'\*' + re.escape(name) + r'\s*\(')
+    pattern = _call_pattern(name)
     pos = 0
     out = []
     while True:
@@ -577,6 +605,8 @@ def replace_int_calls(text, ctx, _depth=0, line_no=None):
     # *integral( is normalized to *int( by normalize_friendly_calls, but
     # run it here too so direct calls without the outer pass still work.
     text = normalize_friendly_calls(text, ctx.registry if hasattr(ctx, 'registry') else None)
+    if '*int' not in text and '*oint' not in text:
+        return text
     for name in ('int', 'oint'):
         text = _replace_single_int(text, ctx, name, _depth,
                                     line_no=line_no)
@@ -604,7 +634,7 @@ def _format_diff(ctx, name, args):
 
 def _replace_single_diff(text, ctx, name, _depth=0, line_no=None):
     """Replace one of *diff/*pdiff (variable 2-3 arity)."""
-    pattern = re.compile(r'\*' + re.escape(name) + r'\s*\(')
+    pattern = _call_pattern(name)
     pos = 0
     out = []
     while True:
@@ -664,6 +694,8 @@ def replace_diff_calls(text, ctx, _depth=0, line_no=None):
         report('Warning', line_no,
                '*diff(...) nested too deep — leaving as-is')
         return text
+    if '*diff' not in text and '*pdiff' not in text:
+        return text
     for name in ('diff', 'pdiff'):
         text = _replace_single_diff(text, ctx, name, _depth,
                                     line_no=line_no)
@@ -688,7 +720,9 @@ def replace_cases_call(text, ctx, _depth=0, line_no=None):
         report('Warning', line_no,
                '*cases(...) nested too deep — leaving as-is')
         return text
-    pattern = re.compile(r'\*cases\s*\(')
+    if '*cases' not in text:
+        return text
+    pattern = _call_pattern('cases')
     pos = 0
     out = []
     while True:
@@ -869,7 +903,9 @@ def replace_det_calls(text, ctx, _depth=0, line_no=None):
         report('Warning', line_no,
                '*det(...) nested too deep — leaving as-is')
         return text
-    pattern = re.compile(r'\*det\s*\(')
+    if '*det' not in text:
+        return text
+    pattern = _call_pattern('det')
     pos = 0
     out = []
     while True:
@@ -938,7 +974,9 @@ def replace_set_calls(text, ctx, _depth=0, line_no=None):
         report('Warning', line_no,
                '*set(...) nested too deep — leaving as-is')
         return text
-    pattern = re.compile(r'\*set\s*\(')
+    if '*set' not in text:
+        return text
+    pattern = _call_pattern('set')
     pos = 0
     out = []
     while True:
@@ -1037,7 +1075,9 @@ def replace_align_calls(text, ctx, _depth=0, line_no=None):
         report('Warning', line_no,
                '*align(...) nested too deep — leaving as-is')
         return text
-    pattern = re.compile(r'\*align\s*\(')
+    if '*align' not in text:
+        return text
+    pattern = _call_pattern('align')
     pos = 0
     out = []
     while True:
@@ -1108,7 +1148,9 @@ def replace_vec_calls(text, ctx, line_no=None, _depth=0):
         report('Warning', line_no,
                '*vec(...) nested too deep — leaving as-is')
         return text
-    pattern = re.compile(r'\*vec\s*\(')
+    if '*vec' not in text:
+        return text
+    pattern = _call_pattern('vec')
     pos = 0
     out = []
     while True:

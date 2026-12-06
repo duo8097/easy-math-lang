@@ -1,5 +1,6 @@
 """Registration of geometry commands into the solver."""
 
+import math
 import re
 import sys
 
@@ -40,19 +41,12 @@ def _bad_len(n):
     Plain ``n < 1e-9`` is False for NaN, letting diverged coordinates
     slip through to ``dot/(n1*n2)`` and poison costs with NaN.
     """
-    import math as _m
     try:
         f = float(n)
     except (TypeError, ValueError):
         return True
-    return (not _m.isfinite(f)) or f < 1e-9
+    return (not math.isfinite(f)) or f < 1e-9
 
-
-def _seg_cost(P, A, B, fn):
-    """Cost with degenerate-segment guard: coincident points cost 1.0."""
-    if _bad_len(_norm(P[B] - P[A])):
-        return 1.0
-    return fn()
 
 KNOWN_GEOMETRY_COMMANDS = {
     'point', 'line', 'ray', 'circle', 'triangle', 'right-angle', 'angle',
@@ -188,13 +182,7 @@ def _process_command(solver, cmd, args):
 
             solver.add_constraint(
                 f"perp({A}{B},{C}{D})",
-                lambda P, a=A, b=B, c=C, d=D: _seg_cost(
-                    P, a, b,
-                    lambda: _seg_cost(
-                        P, c, d,
-                        lambda: _perp_cost_4(P, a, b, c, d),
-                    ),
-                ),
+                _perp_cost_4,
                 deps=(A, B, C, D),
             )
         elif len(args) == 3:
@@ -214,13 +202,7 @@ def _process_command(solver, cmd, args):
 
             solver.add_constraint(
                 f"perp({A}{B},{B}{C})",
-                lambda P, a=A, b=B, c=C: _seg_cost(
-                    P, a, b,
-                    lambda: _seg_cost(
-                        P, b, c,
-                        lambda: _perp_cost_3(P, a, b, c),
-                    ),
-                ),
+                _perp_cost_3,
                 deps=(A, B, C),
             )
         else:
@@ -245,13 +227,7 @@ def _process_command(solver, cmd, args):
 
         solver.add_constraint(
             f"parallel({A}{B},{C}{D})",
-            lambda P, a=A, b=B, c=C, d=D: _seg_cost(
-                P, a, b,
-                lambda: _seg_cost(
-                    P, c, d,
-                    lambda: _parallel_cost(P, a, b, c, d),
-                ),
-            ),
+            _parallel_cost,
             deps=(A, B, C, D),
         )
 
@@ -273,10 +249,7 @@ def _process_command(solver, cmd, args):
 
         solver.add_constraint(
             f"on-line({C} on {A}{B})",
-            lambda P, a=A, b=B, c=C: _seg_cost(
-                P, a, b,
-                lambda: _online_cost(P, a, b, c),
-            ),
+            _online_cost,
             deps=(A, B, C),
         )
 
@@ -370,18 +343,12 @@ def _process_command(solver, cmd, args):
 
         solver.add_constraint(
             f"intersection({C} on {A}{B})",
-            lambda P, a=A, b=B, c=C: _seg_cost(
-                P, a, b,
-                lambda: _inter_cost_1(P, a, b, c),
-            ),
+            _inter_cost_1,
             deps=(A, B, C),
         )
         solver.add_constraint(
             f"intersection({C} on {D}{E})",
-            lambda P, d=D, e=E, c=C: _seg_cost(
-                P, d, e,
-                lambda: _inter_cost_2(P, d, e, c),
-            ),
+            _inter_cost_2,
             deps=(D, E, C),
         )
 

@@ -109,9 +109,11 @@ def _protected_ranges(line):
     """
     ranges = []
     for opener in ('calc(', '*p(', '*calc('):
-        ranges.extend(_balanced_spans(line, opener))
-    for m in re.finditer(r'\*[A-Za-z][A-Za-z0-9_\-]*\(', line):
-        ranges.extend(_balanced_spans(line, m.group(0)))
+        if opener in line:
+            ranges.extend(_balanced_spans(line, opener))
+    if '*' in line:
+        for m in re.finditer(r'\*[A-Za-z][A-Za-z0-9_\-]*\(', line):
+            ranges.extend(_balanced_spans(line, m.group(0)))
     return ranges
 
 
@@ -149,25 +151,37 @@ def strip_comments(text):
         # stripping — the old scheme-only shield let a later // in the
         # path start a bogus comment (https://example.com/a//b).
         placeholder = '\x00URLSLASH\x00'
-        line_prot = re.sub(
-            r'([A-Za-z][A-Za-z0-9+.-]*://\S*)',
-            lambda m, placeholder=placeholder: m.group(1).replace('/', placeholder),
-            raw_line,
-        )
-        protected = _protected_ranges(line_prot)
-        protected.extend(_quote_ranges(line_prot))
+        if '://' in raw_line:
+            line_prot = re.sub(
+                r'([A-Za-z][A-Za-z0-9+.-]*://\S*)',
+                lambda m, placeholder=placeholder: m.group(1).replace('/', placeholder),
+                raw_line,
+            )
+        else:
+            line_prot = raw_line
+        # Protected spans are only needed to locate a comment start, and
+        # most source lines contain no `//` at all.
+        protected = []
+        if '//' in line_prot:
+            protected = _protected_ranges(line_prot)
+            if '"' in line_prot:
+                protected.extend(_quote_ranges(line_prot))
         # Track multiline math across source lines. Only actual text
         # delimiters affect state: raw *p(...) and assignment values are
-        # consumed before inline math by the document pipeline.
-        statement = _normalize_friendly_statement(line_prot.strip())
-        control = not in_math and (
-            re.match(r'^<[^<>]+>\s*=', statement)
-            or re.match(r'^\*?define\s*\(', statement)
-            or statement.startswith('*draw('))
-        raw_spans = list(_balanced_spans(line_prot, '*p('))
-        positions = [] if control else [
-            pos for pos in find_unescaped(line_prot)
-            if not any(start <= pos < end for start, end in raw_spans)]
+        # consumed before inline math by the document pipeline. Without a
+        # backslash there is no delimiter, so the whole scan is skipped.
+        positions = []
+        if '\\' in line_prot:
+            statement = _normalize_friendly_statement(line_prot.strip())
+            control = not in_math and (
+                re.match(r'^<[^<>]+>\s*=', statement)
+                or re.match(r'^\*?define\s*\(', statement)
+                or statement.startswith('*draw('))
+            raw_spans = (list(_balanced_spans(line_prot, '*p('))
+                         if '*p(' in line_prot else [])
+            positions = [] if control else [
+                pos for pos in find_unescaped(line_prot)
+                if not any(start <= pos < end for start, end in raw_spans)]
         opened = 0 if in_math else None
         for pos in positions:
             if opened is None:
@@ -177,7 +191,7 @@ def strip_comments(text):
                 opened = None
         if opened is not None:
             protected.append((opened, len(line_prot)))
-        idx = _find_comment_start(line_prot, protected)
+        idx = _find_comment_start(line_prot, protected) if '//' in line_prot else -1
         # A backslash inside a removed comment must not open math on the
         # next line.
         for pos in positions:

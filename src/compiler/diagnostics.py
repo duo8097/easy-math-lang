@@ -462,19 +462,42 @@ def _warn_bare_command(cmd, line_no, occurrence=0, known=None):
     )
 
 
+def _known_names(registry):
+    """Known command names for *registry*, cached on the registry.
+
+    Registries are immutable once built, so the union with
+    :data:`KNOWN_COMMANDS` can be computed once instead of once per
+    text line.
+    """
+    if registry is None:
+        return KNOWN_COMMANDS
+    cached = getattr(registry, '_known_names_cache', None)
+    if cached is None:
+        cached = KNOWN_COMMANDS | registry.all_command_names()
+        try:
+            registry._known_names_cache = cached
+        except AttributeError:  # pragma: no cover - exotic registry type
+            pass
+    return cached
+
+
+_CALL_SCAN_RE = re.compile(r'\*([^\W\d_][\w\-]*)\s*\(')
+
+
 def warn_unknown_commands(text, line_no, registry=None):
     """Warn if *name(...) appears where name is not in KNOWN_COMMANDS."""
+    # No asterisk means no command call, so nothing can be unknown.
+    if '*' not in text:
+        return
     if registry is None:
         try:
             from .command_registry import DEFAULT_REGISTRY
             registry = DEFAULT_REGISTRY
         except Exception:  # pragma: no cover - defensive
             registry = None
-    known = set(KNOWN_COMMANDS)
-    if registry is not None:
-        known |= registry.all_command_names()
+    known = _known_names(registry)
     call_seen = {}
-    for m in re.finditer(r'\*([^\W\d_][\w\-]*)\s*\(', text):
+    for m in _CALL_SCAN_RE.finditer(text):
         cmd = m.group(1)
         occurrence = call_seen.get(cmd, 0)
         call_seen[cmd] = occurrence + 1

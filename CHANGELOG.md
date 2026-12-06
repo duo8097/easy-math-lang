@@ -12,6 +12,26 @@ for those.
 
 ## [Unreleased]
 
+### Added
+- `scripts/bench.py` and `docs/performance.md`: a repeatable benchmark
+  harness and methodology for translation, Typst rendering, startup,
+  editor preview latency and peak memory.
+- A golden Typst snapshot suite (`tests/test_golden_typst.py`) that fails
+  if any input stops producing byte-identical Typst output.
+
+### Changed
+- Document compilation is substantially faster while the generated Typst
+  is byte-for-byte unchanged: medium and large documents translate over six
+  times faster, a full compile over five times faster, and draw-heavy
+  geometry documents about twice as fast.
+- The desktop editor reuses one in-process Typst compiler, so live-preview
+  re-renders after small edits are near-instant, and it now debounces
+  preview updates for 250 ms instead of 800 ms (keystroke-to-preview
+  latency roughly 64% lower).
+- The language server debounces rapid edits and caches diagnostics per
+  document version, so a typing burst costs one analysis instead of one
+  per keystroke.
+
 ## [8.0.2] - 2026-12-05
 
 ### Added
