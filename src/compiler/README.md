@@ -21,11 +21,13 @@ HTML, or plain Typst source. No LaTeX needed.
 
 | File | What it does |
 |------|--------------|
-| `pipeline.py` | The main compiler: line loop, 13-phase text pipeline, `.typ` generation, Typst export. `compile_ezmath()` is the public entry point. |
+| `pipeline.py` | The main compiler: compile loop, per-line orchestration, `.typ` generation, Typst export and CLI. `compile_ezmath()` is the public entry point. |
+| `pipeline_parts/text.py` | The pure per-line text phases (raw segments, tables, plots, doc controls, `*draw` expansion) split out of `pipeline.py`. |
 | `statements.py` | Friendly statements: `let x = 5`, `var x = 5`, `*define x = 5`, and bare `<x> = 5` assignments. |
 | `variables.py` | Variable substitution (`<var>`), `replace_defines`, `replace_vars`, undefined-variable checking. |
 | `calc.py` | Safe `calc(...)` arithmetic evaluation (AST-based, no `eval`). |
-| `math_commands.py` | All math commands: `*frac`, `*pow`, `*root`, `*sum`, `*prod`, `*lim`, `*int`, `*diff`, `*set`, `*matrix`, `*cases`, `*align`, and friendly aliases (`*fraction` → `*frac`). |
+| `math_commands.py` | Stable facade for all math commands: `*frac`, `*pow`, `*root`, `*sum`, `*prod`, `*lim`, `*int`, `*diff`, `*set`, `*matrix`, `*cases`, `*align`, and friendly aliases (`*fraction` → `*frac`). |
+| `math/` | The math command implementation split into families (`powers`, `calculus`, `structures`) plus shared rendering/orchestration helpers. |
 | `symbols.py` | Symbol shortcuts: `==` → `=`, `->` → `→`, `*alpha` → `α`, Greek letters, set theory, delimiters. |
 | `tables.py` | `*table`, `*matrix`, `*mat`, `*cases`, `*align` grid parsing and Typst rendering. |
 | `plots.py` | `*plot(expression ; xmin ; xmax)` → Matplotlib SVG → `#image(...)`. |
@@ -53,6 +55,7 @@ strip_comments()          remove // comments, protect URLs/math
 line loop (pipeline.py)   per line: control lines (*define, *draw,
                           *doc_title, *doc_font) are consumed;
                           normal text goes through _render_text_line()
+                          (implemented in pipeline_parts/text.py)
     │
     ▼
 _render_text_line()       13 phases: vars → calc → inline math →
@@ -76,7 +79,7 @@ the CLI (`main()`), the editor preview, and the tests all use it.
 
 | Change | File |
 |--------|------|
-| Add a new math command (`*foo(...)`) | `src/compiler/math_commands.py` + `docs/cheatsheet.md` + `docs/algebra.md` |
+| Add a new math command (`*foo(...)`) | `src/compiler/math/` (family module or `orchestrate.py`) + `docs/cheatsheet.md` + `docs/algebra.md` |
 | Add a new symbol shortcut (`@` → `©`) | `src/compiler/symbols.py` + `docs/cheatsheet.md` |
 | Change how `calc()` works | `src/compiler/calc.py` |
 | Add a new export format | `src/compiler/pipeline.py` (`SUPPORTED_EXPORT_FORMATS`, `infer_export_format`) |

@@ -20,10 +20,12 @@ autocompletion.
 - **Welcome panel, help dialogs, command palette, find bar, recent
   files** — the usual desktop-app conveniences.
 
-Qt-free submodules (`positions`, `protocol`, `paths`, `symbol_registry`)
-stay importable without PySide6 so compiler/geometry/LSP tests run on
-machines without Qt. Qt-dependent names (`MainWindow`, `EditorWidget`,
-`LspClient`, `main`) are imported lazily.
+Qt-free submodules (`protocol`, `paths`, `symbol_registry`) stay
+importable without PySide6 so compiler/geometry/LSP tests run on
+machines without Qt. The position helpers live in `common/positions.py`;
+`editor/positions.py` remains as a compatibility re-export. Qt-dependent
+names (`MainWindow`, `EditorWidget`, `LspClient`, `main`) are imported
+lazily.
 
 ## Important files
 
@@ -37,7 +39,8 @@ machines without Qt. Qt-dependent names (`MainWindow`, `EditorWidget`,
 | `outline_panel.py` | `OutlinePanel` — document symbols (headings, variables, draw blocks). |
 | `lsp_client.py` | `LspClient` — out-of-process LSP client (start/restart, didOpen/didChange, completion, hover, symbols). |
 | `symbol_bar.py` / `symbol_dialog.py` | Symbol bar and palette for inserting math commands and symbols. |
-| `symbol_registry.py` | Symbol data: names, descriptions, insertion text, categories. |
+| `symbol_registry.py` | Stable public entry point for symbol data: names, descriptions, insertion text, categories. The implementation lives in `symbols/`. |
+| `symbols/` | Symbol model, curated catalogue, grid helpers, query API, source generation and field validation split out of `symbol_registry.py`. |
 | `update_ui.py` | Update check UI: banner, dialog, progress, download verification. |
 | `paths.py` | Locates helper binaries (`easy-math-lang`, `easy-math-lsp`) in every install type (installer, from source, frozen). |
 | `config.py` | User settings (`~/.config/ezmath/config.ini`): language, font, theme, auto-update, … |
@@ -80,5 +83,6 @@ auto-check for updates, helper paths).
 | Change how the LSP client talks to the server | `src/editor/lsp_client.py` |
 | Add a new setting | `src/editor/config.py` + `main_window.py` settings UI |
 | Change update-check UI | `src/editor/update_ui.py` |
-| Change symbol data / categories | `src/editor/symbol_registry.py` |
+| Change symbol data / categories | `src/editor/symbols/catalog.py` (re-exported by `symbol_registry.py`) |
+| Change position conversion | `src/common/positions.py` (`editor/positions.py` re-exports it) |
 | Locate helper binaries differently | `src/editor/paths.py` |
