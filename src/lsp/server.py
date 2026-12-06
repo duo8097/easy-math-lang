@@ -143,13 +143,17 @@ def to_lsp_diagnostic(diag, lines):
 def _diagnostics_for(text, uri):
     """Wire diagnostics for *text* (may log and degrade on failure)."""
     lines = text.replace('\r\n', '\n').replace('\r', '\n').split('\n')
+    _trace('analyzing %s (%d chars)', uri, len(text))
     try:
         _base = analysis._uri_to_path(uri)
         _base_dir = os.path.dirname(_base) if _base else None
-        return [
+        result = [
             to_lsp_diagnostic(d, lines)
             for d in analysis.analyze_text(text, base_dir=_base_dir).diagnostics
         ]
+        _trace('analysis finished for %s (%d diagnostic(s))',
+               uri, len(result))
+        return result
     except Exception:
         logger.exception('analyze_text failed for %s', uri)
         return [
@@ -431,6 +435,11 @@ def create_server():
 def main():
     """Run the language server over stdio (LSP process entry point)."""
     logging.basicConfig(stream=sys.stderr, level=logging.WARNING)
+    if _TRACE:
+        # A frozen server that stops answering should say where it is
+        # stuck instead of leaving the smoke test with an empty stderr.
+        import faulthandler
+        faulthandler.dump_traceback_later(10, repeat=True)
     create_server().start_io()
 
 

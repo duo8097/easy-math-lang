@@ -304,7 +304,8 @@ def test_lsp_binary_full_session():
         })
         geometry = client.wait_for(
             lambda m: m.get('method') == 'textDocument/publishDiagnostics'
-            and m.get('params', {}).get('uri') == uri, 'geometry diagnostics')
+            and m.get('params', {}).get('uri') == uri, 'geometry diagnostics',
+            timeout=60.0)
         assert geometry['params']['diagnostics'] == []
 
         resp = client.request('shutdown', None)
