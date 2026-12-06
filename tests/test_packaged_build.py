@@ -202,7 +202,9 @@ class _FrozenClient:
             argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, cwd=REPO_ROOT, env=env)
         self._incoming = queue.Queue()
-        self._stderr = collections.deque(maxlen=200)
+        # Large enough to keep the opt-in traces when faulthandler dumps
+        # a stuck server's stacks several times.
+        self._stderr = collections.deque(maxlen=2000)
         self._next_id = 0
         threading.Thread(target=self._read_loop, daemon=True).start()
         threading.Thread(target=self._read_stderr, daemon=True).start()
