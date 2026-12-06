@@ -118,6 +118,27 @@ WORD_REPLACEMENTS = [
 ]
 
 
+def _build_word_pattern():
+    """One regex matching every ``*word`` shortcut (longest first)."""
+    words = sorted((old for old, _new in WORD_REPLACEMENTS),
+                   key=len, reverse=True)
+    return re.compile(
+        r'\*(' + '|'.join(re.escape(word) for word in words) + r')\b')
+
+
+#: Combined word-shortcut matcher. A single pass is safe because every
+#: replacement is a glyph or a plain word that never starts a new
+#: ``*word`` match; ordering is therefore irrelevant (see module docstring).
+_WORD_PATTERN = _build_word_pattern()
+_WORD_LOOKUP = dict(WORD_REPLACEMENTS)
+
+#: Characters that can start one of the punctuation shortcuts. Used as a
+#: cheap pre-check so plain text skips 29 full-string replacements.
+_PUNCT_TRIGGER = re.compile(
+    '[' + re.escape(''.join(sorted({old[0] for old, _new in SYMBOL_REPLACEMENTS}))) + ']'
+)
+
+
 def replace_symbol_shortcuts(text):
     """Replace symbol shortcuts in plain text.
 
@@ -126,8 +147,17 @@ def replace_symbol_shortcuts(text):
     blocks are touched (callers split on ``$...$`` first). Returns the
     replaced text.
     """
-    for old, new in SYMBOL_REPLACEMENTS:
-        text = text.replace(old, new)
-    for old, new in WORD_REPLACEMENTS:
-        text = re.sub(rf'\*{re.escape(old)}\b', new, text)
+    if not text:
+        return text
+    # Keep the punctuation order load-bearing: earlier entries win, even
+    # at a later position (e.g. '<=' before '<<' in '<<='). The pre-check
+    # only skips the whole group when no possible opener is present.
+    if _PUNCT_TRIGGER.search(text):
+        for old, new in SYMBOL_REPLACEMENTS:
+            text = text.replace(old, new)
+    # Word shortcuts need a '*'; most text lines have none. One combined
+    # pass replaces what used to be ~100 regex passes per line.
+    if '*' in text:
+        text = _WORD_PATTERN.sub(
+            lambda match: _WORD_LOOKUP[match.group(1)], text)
     return text
