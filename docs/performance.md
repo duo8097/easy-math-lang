@@ -18,9 +18,9 @@ uv run python scripts/bench.py --runs 9 --json perf.json
 ```
 
 `--profile` also runs `cProfile` on the large translation and prints the
-25 hottest functions. `--skip-editor` skips the offscreen Qt preview run
-(useful on machines without a Qt platform plugin; CI sets
-`QT_QPA_PLATFORM=offscreen`).
+25 hottest functions. `--skip-editor` skips all offscreen Qt measurements
+(preview latency and window construction), which is useful on machines
+without a Qt platform plugin; CI sets `QT_QPA_PLATFORM=offscreen`.
 
 ## What is measured
 

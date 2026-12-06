@@ -270,7 +270,7 @@ def _importtime(target, key):
     return key, rows[:15]
 
 
-def measure_startup(runs):
+def measure_startup(runs, skip_editor=False):
     """Cold import time for CLI, LSP and editor (fresh subprocesses)."""
     results = {}
     for name, target in IMPORT_TARGETS.items():
@@ -283,6 +283,9 @@ def measure_startup(runs):
                 raise RuntimeError(proc.stderr.decode('utf-8', 'replace')[-2000:])
 
         results[f'import_{name}'] = _timed(run, runs, warmups=0)
+
+    if skip_editor:
+        return results
 
     # Editor window construction (offscreen): import + build the UI.
     script = (
@@ -477,7 +480,7 @@ def run(runs=5, profile=False, skip_editor=False):
             'translation': measure_translation(paths, runs, profile=profile),
             'render': measure_render(paths, runs),
             'end_to_end': measure_end_to_end(runs),
-            'startup': measure_startup(max(3, runs)),
+            'startup': measure_startup(max(3, runs), skip_editor=skip_editor),
         }
         if not skip_editor:
             results.update(measure_editor_latency(max(3, runs)))
@@ -498,7 +501,8 @@ def main(argv=None):
     parser.add_argument('--profile', action='store_true',
                         help='also profile the large translation')
     parser.add_argument('--skip-editor', action='store_true',
-                        help='skip the offscreen Qt preview measurement')
+                        help='skip offscreen Qt measurements (preview and '
+                             'window construction)')
     args = parser.parse_args(argv)
     sys.path.insert(0, str(SRC_DIR))
     results = run(args.runs, profile=args.profile,
