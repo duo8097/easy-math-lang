@@ -34,6 +34,10 @@ uv run python scripts/bench.py --runs 9 --json /tmp/perf.json
 | Editor | `editor_preview` | Offscreen keystroke → live-preview render finished, including the debounce |
 | Memory | `peak_rss_large_mb` | Peak RSS of a fresh process translating the large document |
 
+Peak RSS is sampled before the in-process measurements start: on Linux a
+forked child inherits the parent's `ru_maxrss` high-water mark, so loading
+Typst or Qt first would attribute that memory to the translation process.
+
 Cold-import offenders are also collected with `python -X importtime` and
 saved under the `importtime` key in the JSON output.
 

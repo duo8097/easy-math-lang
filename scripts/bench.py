@@ -424,12 +424,18 @@ def run(runs=5, profile=False, skip_editor=False):
     tmp = Path(tempfile.mkdtemp(prefix='ezmath-bench-'))
     try:
         paths = _write_corpora(tmp)
+        # Memory goes first, on purpose: Linux copies the parent's
+        # ru_maxrss high-water mark into a forked child, and exec does not
+        # reset it. Once the in-process measurements below import Typst or
+        # Qt (~100 MB), every later child would report at least that much.
+        # Starting here keeps the number attributed to the translation
+        # process itself.
         results = {
+            'memory': measure_peak_memory(max(1, runs // 2)),
             'translation': measure_translation(paths, runs, profile=profile),
             'render': measure_render(paths, runs),
             'end_to_end': measure_end_to_end(runs),
             'startup': measure_startup(max(3, runs)),
-            'memory': measure_peak_memory(max(1, runs // 2)),
         }
         if not skip_editor:
             results.update(measure_editor_latency(max(3, runs)))
