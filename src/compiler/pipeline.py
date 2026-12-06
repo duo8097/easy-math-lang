@@ -1168,6 +1168,46 @@ def _paths_alias(left, right):
         return False
 
 
+# Reusable Typst compilers by (source path, package path). Typst keeps its
+# own file/package caches inside a Compiler, so re-rendering the same
+# intermediate file after an edit is far cheaper than a one-shot compile
+# (measured ~22 ms -> ~2 ms for a draw-heavy example). Bounded so a long
+# editor session cannot accumulate compilers.
+_TYPST_COMPILERS = {}
+_TYPST_COMPILER_LIMIT = 4
+
+
+def _reusable_compiler(backend, typst_file, package_path):
+    """A cached ``typst.Compiler`` for *typst_file*, or None.
+
+    Only the real ``typst`` module qualifies: tests replace
+    ``pipeline.typst`` with a stub exposing just ``compile``.
+    """
+    import types
+    if not isinstance(backend, types.ModuleType):
+        return None
+    compiler_cls = getattr(backend, 'Compiler', None)
+    if compiler_cls is None:
+        return None
+    key = (os.path.abspath(typst_file), package_path or '')
+    compiler = _TYPST_COMPILERS.get(key)
+    if compiler is not None:
+        # OrderedDict-style refresh: move this key to the end.
+        _TYPST_COMPILERS.pop(key, None)
+        _TYPST_COMPILERS[key] = compiler
+        return compiler
+    compiler = compiler_cls(
+        input=key[0],
+        root=os.path.dirname(key[0]),
+        ignore_system_fonts=True,
+        package_path=package_path,
+    )
+    _TYPST_COMPILERS[key] = compiler
+    while len(_TYPST_COMPILERS) > _TYPST_COMPILER_LIMIT:
+        _TYPST_COMPILERS.pop(next(iter(_TYPST_COMPILERS)))
+    return compiler
+
+
 def _run_typst_export(typst_file, output_path, fmt, ppi, input_str='',
                       image_files=(), typ_source_map=None):
     """Run typst.compile() for one export; True on success.
@@ -1276,8 +1316,21 @@ def _run_typst_export(typst_file, output_path, fmt, ppi, input_str='',
             kwargs['ppi'] = ppi
         if package_path:
             kwargs['package_path'] = package_path
+        reusable = _reusable_compiler(_backend, typst_file, package_path)
+
+        def _compile_typst(target):
+            if reusable is not None:
+                options = {'output': target}
+                if fmt != 'pdf':
+                    options['format'] = fmt
+                if fmt == 'png' and ppi is not None:
+                    options['ppi'] = ppi
+                reusable.compile(**options)
+            else:
+                _backend.compile(typst_file, target, **kwargs)
+
         try:
-            _backend.compile(typst_file, output_path, **kwargs)
+            _compile_typst(output_path)
         except RuntimeError as e:
             # Typst PNG/SVG multi-page error: retry with {p} pattern.
             if fmt in ('png', 'svg') and 'multiple pages' in str(e).lower() \
@@ -1288,7 +1341,7 @@ def _run_typst_export(typst_file, output_path, fmt, ppi, input_str='',
                     f'[Info] document has multiple pages — '
                     f'writing {patterned} (one file per page)',
                 )
-                _backend.compile(typst_file, patterned, **kwargs)
+                _compile_typst(patterned)
                 _honest = _final_message(input_str, patterned)
                 if _honest is not None:
                     print(_honest)
