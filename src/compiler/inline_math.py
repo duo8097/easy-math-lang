@@ -39,41 +39,6 @@ def find_unescaped(text):
     return positions
 
 
-def split_first_pair(text):
-    """Split ``head \\ inner \\ tail`` on the first balanced pair.
-
-    Returns (head, inner, tail) or None when there is no closing
-    delimiter. ``\\\\`` sequences never count as delimiters.
-    """
-    return _split_raw(text)
-
-
-def _split_raw(text):
-    """Escape-aware first-pair split on the raw string."""
-    i, n = 0, len(text)
-    # find opening unescaped backslash
-    open_idx = -1
-    while i < n:
-        if text[i] == '\\':
-            if i + 1 < n and text[i + 1] == '\\':
-                i += 2
-                continue
-            open_idx = i
-            break
-        i += 1
-    if open_idx == -1:
-        return None
-    j = open_idx + 1
-    while j < n:
-        if text[j] == '\\':
-            if j + 1 < n and text[j + 1] == '\\':
-                j += 2
-                continue
-            return text[:open_idx], text[open_idx + 1:j], text[j + 1:]
-        j += 1
-    return None
-
-
 def process_math_inner(ctx, inner_raw, line_no=None):
     """Convert raw math content to Typst ``$...$`` (no surrounding text).
 
