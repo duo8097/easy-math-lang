@@ -72,7 +72,7 @@ For contribution workflow and release details, read [CONTRIBUTING.md](CONTRIBUTI
 
 When adding `.ezmath` syntax, inspect comparable history first. Recent feature
 commits update the relevant compiler parser/transform (`src/compiler/`), LSP
-analysis and completion/hover tables (`src/lsp/analysis.py`,
+analysis and completion/hover tables (`src/lsp/analysis_parts/`,
 `src/lsp/builtins.py`), editor affordances when applicable (including
 `src/editor/syntax_highlighter.py`), `rule.txt`, user docs such as
 `docs/cheatsheet.md`, and focused tests. Geometry features also update

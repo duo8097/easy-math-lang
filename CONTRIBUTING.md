@@ -71,9 +71,10 @@ request for the project maintainers to review and merge your change.
   message actionable (line number + what to do).
 - **Keep startup cheap.** Heavy imports (NumPy, Typst, PySide6) are
   lazy on purpose; `tests/test_lazy_imports.py` enforces it. Modules
-  marked *stdlib-only* (`editor/paths.py`, `editor/positions.py`,
-  `editor/protocol.py`, `editor/pdf_links.py`) must not grow
-  third-party imports — they bundle cheaply because of it.
+  marked *stdlib-only* (`common/positions.py` — re-exported by
+  `editor/positions.py`, `editor/paths.py`, `editor/protocol.py`,
+  `editor/pdf_links.py`) must not grow third-party imports — they bundle
+  cheaply because of it.
 - **The language spec is `rule.txt`.** It is the human-readable
   definition of the syntax (and `src/lsp/builtins.py` reads it for
   its help text). If you change the language, update it.
@@ -97,8 +98,8 @@ in**. The house style is:
 
 - Single quotes for strings, 4-space indent, `snake_case`.
 - Every module opens with a one-line `"""docstring."""` saying what it
-  does; big files also carry a table-of-contents docstring (see
-  `compiler/pipeline.py`, `compiler/math_commands.py`,
+  does; big modules also carry a table-of-contents docstring (see
+  `compiler/pipeline.py`, `compiler/pipeline_parts/text.py`,
   `editor/main_window.py`).
 - Comment the **why**, not the what. Existing code is deliberately
   comment-heavy — rationale, gotchas, and "do not regress" notes are

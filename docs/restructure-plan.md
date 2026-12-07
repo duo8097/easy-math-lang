@@ -1,10 +1,9 @@
 # Repository restructure plan
 
-Status: **proposal — no source, test, data, or build path has been moved yet.**
-This document is the Step 1 deliverable of the restructure work. It records the
-current layout, the pain points, a complete path-reference inventory, the
-proposed target layout, the risks, and the PR split. Step 2 starts only after
-the plan is approved.
+Status: **approved and implemented on `refactor/restructure`.** This document
+is kept as the design record of the Step 1 inventory and the Step 2 work. It
+recorded the pre-restructure layout, the pain points, a complete path-reference
+inventory, the target layout, the risks, and the PR split before any move.
 
 Baseline commit: `d6e9ee7` (`perf: measured performance pass across compiler,
 Typst, editor and LSP (#57)`). The pre-restructure commit is tagged
@@ -407,10 +406,12 @@ busy because packaging and legal files are intentionally top-level.
 
 ### 2.6 Dead code (verified by repository-wide reference search)
 
-These top-level definitions have exactly one textual occurrence in the tracked
-repository: the definition itself. They are candidates for removal, each in its
-own commit with the reference search in the commit message. They are **not**
-removed by this plan.
+These top-level definitions had exactly one textual occurrence in the tracked
+repository at the baseline: the definition itself. They were removed on
+`refactor/restructure`, each in its own commit after a fresh `git grep`,
+`getattr`/string-reference check, and full test run. Where removing one left a
+private helper or constant unused (`_split_raw`, `MATRIX_NAMES`,
+`PREVIEW_SMAP_NAME`), that orphan went with it in the same commit.
 
 | Definition | Evidence |
 |---|---|
@@ -423,7 +424,7 @@ removed by this plan.
 | `compiler/inline_math.py:split_first_pair` | definition only |
 | `compiler/tables.py:is_matrix_call` | definition only |
 | `compiler/updater.py:_writable_parent` | definition only |
-| `compiler/updater.py:manual_commands_for` | definition only; public-looking name, so confirm before removing |
+| `compiler/updater.py:manual_commands_for` | definition only; not in `__all__`, docs, tests, or string/`getattr` lookups |
 
 No dead **modules** were found: every module under `src/` is imported by at
 least one other module, test, script, or documented entry point.
