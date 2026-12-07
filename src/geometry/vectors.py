@@ -44,15 +44,6 @@ def _normalize(v):
         return v / n_f
 
 
-def _bounding_box(points_dict):
-    """Return (xmin, ymin, xmax, ymax) of all points."""
-    if not points_dict:
-        raise ValueError("cannot compute bounding box of empty point set")
-    xs = [p[0] for p in points_dict.values()]
-    ys = [p[1] for p in points_dict.values()]
-    return min(xs), min(ys), max(xs), max(ys)
-
-
 def _ray_bbox_intersect(origin, direction, xmin, ymin, xmax, ymax, margin=0.5):
     """
     Find the largest t > 0 such that origin + t*direction is inside the
