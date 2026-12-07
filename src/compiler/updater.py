@@ -589,11 +589,6 @@ def one_click_supported(info, *, which=None, environ=None):
     return True
 
 
-def manual_commands_for(method, asset_name=None):
-    """The exact manual command(s) to update, for fallback display."""
-    return update_hint(method, asset_name)
-
-
 # ----------------------------------------------------------------------
 # Re-verification before elevated install (TOCTOU narrowing)
 # ----------------------------------------------------------------------
