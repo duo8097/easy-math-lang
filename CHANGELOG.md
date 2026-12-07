@@ -40,6 +40,11 @@ for those.
 - Moved the Qt-free position helpers to the new `common` package; the old
   `editor.positions` path remains as a re-export shim. Generated Typst and
   the CLI, LSP and editor behavior are unchanged.
+- Removed verified-unused private helpers and their orphaned constants
+  (`preview_smap_path`, `available_themes`, `_bounding_box`, `_math_ranges`,
+  `mask_escaped`, `unmask_escaped`, `split_first_pair`, `is_matrix_call`,
+  `_writable_parent`, `manual_commands_for`); no documented public API
+  changed.
 
 ## [8.0.2] - 2026-12-05
 
