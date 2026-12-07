@@ -20,11 +20,6 @@ from .diagnostics import report
 BS_PLACEHOLDER = '\x0600\x06'
 
 
-def unmask_escaped(text):
-    """Restore literal backslashes (Typst-escaped)."""
-    return text.replace(BS_PLACEHOLDER, '\\\\')
-
-
 def find_unescaped(text):
     """Positions of unescaped ``\\`` in text (``\\\\`` ignored).
 
