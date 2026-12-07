@@ -998,9 +998,9 @@ Final verification:
 These are recorded for the PR descriptions. They are **not** fixed in this
 restructure.
 
-1. `compiler/source_map.py` imports `editor.positions`; the compiler depends on
-   the GUI package. The optional `common/positions.py` move addresses this, but
-   it is a layering change, not a behavior fix.
+1. **(Addressed.)** `compiler/source_map.py` imported `editor.positions`, so the
+   compiler depended on the GUI package. The helpers now live in
+   `common/positions.py` and `editor/positions.py` is a compatibility shim.
 2. `lsp/analysis.py` imports private `compiler.pipeline._valid_doc_font_family`
    and `_valid_doc_font_size`; private cross-package coupling.
 3. `compiler.update` ↔ `compiler.updater` and
@@ -1022,16 +1022,20 @@ restructure.
 
 ## 9. Approval checklist
 
-Please confirm or adjust:
+Decisions recorded after approval: the work ships as **one PR** with the phases
+below in ordered commits; `docs/` stays flat; `scripts/fuzz_audit.py` moved to
+`scripts/dev/`; `compiler/updater.py` and `editor/main_window.py` stay intact;
+the optional `common/positions.py` move is included; dead-function removals are
+in scope.
 
-- [ ] Approve the PR split (PR 1 safety net/docs, PR 2 module splits, PR 3
+- [x] Approve the PR split (PR 1 safety net/docs, PR 2 module splits, PR 3
       optional layering/dead code, PR 4 docs/housekeeping).
-- [ ] Approve keeping docs flat (add `docs/README.md` index only) to preserve
+- [x] Approve keeping docs flat (add `docs/README.md` index only) to preserve
       public site URLs and test-frozen `docs/algebra.md` / `docs/cheatsheet.md`.
-- [ ] Approve keeping examples, scripts, installer, icons, and vendor paths
+- [x] Approve keeping examples, scripts, installer, icons, and vendor paths
       unchanged, with only `scripts/fuzz_audit.py` moved under `scripts/dev/`.
-- [ ] Approve deferring `compiler/updater.py` and `editor/main_window.py` splits
+- [x] Approve deferring `compiler/updater.py` and `editor/main_window.py` splits
       because of module-global monkeypatching in tests.
-- [ ] Decide whether PR 3 should include the optional `common/positions.py`
+- [x] Decide whether PR 3 should include the optional `common/positions.py`
       move (new top-level package + `editor.positions` shim).
-- [ ] Decide whether dead-function removals are in scope for PR 3.
+- [x] Decide whether dead-function removals are in scope for PR 3.
