@@ -49,7 +49,6 @@ import re
 from .diagnostics import report
 
 TABLE_NAMES = ('table',)
-MATRIX_NAMES = ('matrix', 'mat')
 ALL_NAMES = ('table', 'matrix', 'mat')
 
 _CALL_RE = re.compile(r'\*(table|matrix|mat)\s*\(')
@@ -58,11 +57,6 @@ _CALL_RE = re.compile(r'\*(table|matrix|mat)\s*\(')
 def is_table_call(name):
     """True when *name* is the ``*table`` command."""
     return name == 'table'
-
-
-def is_matrix_call(name):
-    """True when *name`` is ``*matrix`` or ``*mat``."""
-    return name in MATRIX_NAMES
 
 
 def find_next_call(text, start=0):
