@@ -453,13 +453,6 @@ def _macos_bundle_for(executable):
     return None
 
 
-def _writable_parent(path):
-    try:
-        return os.access(os.path.dirname(path.rstrip(os.sep)) or '.', os.W_OK)
-    except OSError:
-        return False
-
-
 def detect_install_method(*, frozen=None, platform_name=None,
                           executable=None, run_cmd=None, which=None):
     """Detect how this copy was installed.
