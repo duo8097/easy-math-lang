@@ -18,22 +18,6 @@ def split_lines(text):
     return text.replace('\r\n', '\n').replace('\r', '\n').split('\n')
 
 
-def _math_ranges(line_prot):
-    """Ranges covered by ``\\ ... \\`` math on one line (never comments).
-
-    Balanced pairs protect the whole ``\\...\\`` span; a trailing
-    unclosed opener (multiline math) protects through end of line,
-    mirroring the pipeline's buffering.
-    """
-    positions = find_unescaped(line_prot)
-    ranges = []
-    for i in range(0, len(positions) - 1, 2):
-        ranges.append((positions[i], positions[i + 1] + 1))
-    if len(positions) % 2 == 1:
-        ranges.append((positions[-1], len(line_prot)))
-    return ranges
-
-
 def _balanced_spans(line, opener):
     """Yield (start, end) spans of balanced opener(...) on one line."""
     pat_len = len(opener)
