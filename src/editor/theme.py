@@ -19,11 +19,6 @@ def normalize(name):
     return DARK if str(name or '').strip().lower() == DARK else LIGHT
 
 
-def available_themes():
-    """The theme names the editor can be switched between."""
-    return (LIGHT, DARK)
-
-
 def load_theme_name(settings):
     """Read the saved theme from *settings* (defaults to light)."""
     try:
