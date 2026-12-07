@@ -20,11 +20,6 @@ from .diagnostics import report
 BS_PLACEHOLDER = '\x0600\x06'
 
 
-def mask_escaped(text):
-    """Replace ``\\\\`` runs with placeholders so they never toggle math."""
-    return text.replace('\\\\', BS_PLACEHOLDER)
-
-
 def unmask_escaped(text):
     """Restore literal backslashes (Typst-escaped)."""
     return text.replace(BS_PLACEHOLDER, '\\\\')
