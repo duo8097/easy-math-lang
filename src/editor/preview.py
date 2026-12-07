@@ -20,14 +20,6 @@ COMPILE_LOCK = threading.Lock()
 PREVIEW_SOURCE_NAME = 'preview.ezmath'
 PREVIEW_PDF_NAME = 'preview.pdf'
 PREVIEW_TYP_NAME = 'preview.typ'
-PREVIEW_SMAP_NAME = 'preview.smap.json'
-
-
-def preview_smap_path(workdir):
-    """Absolute sidecar map path for the preview workdir (may not exist)."""
-    import os as _os
-
-    return _os.path.join(ensure_workdir(workdir), PREVIEW_SMAP_NAME)
 
 
 def ensure_workdir(workdir):
@@ -155,7 +147,7 @@ def _compile_source_to_format(source_text, workdir, format='pdf',
     pdf = found if (fmt == 'pdf' and found) else None
     # Sidecar source map: compiler writes <base>.smap.json next to the
     # .typ; preview.typ -> preview.smap.json. Copy to the stable
-    # PREVIEW_SMAP_NAME so versioned outputs share one lookup path.
+    # preview.smap.json name so versioned outputs share one lookup path.
     smap = None
     try:
         from compiler.source_map import default_map_path
