@@ -75,17 +75,7 @@ CHANGELOG = '''# Changelog
 
 README = '''# fixture
 
-## Changelog
-
-### [{version}] - 2026-11-12
-
-#### Added
-- Something shiny.
-
-Earlier releases are listed in
-[CHANGELOG.md](CHANGELOG.md).
-
-[{version}]: https://github.com/duo8097/easy-math-lang/compare/v6.0.0...v{version}
+See [CHANGELOG.md](CHANGELOG.md) for release notes.
 '''
 
 CHANGELOG_EMPTY_UNRELEASED = '''# Changelog
@@ -215,10 +205,7 @@ def test_bump_patch(temp_repo):
     assert '## [Unreleased]\n\n## [7.0.1] - ' in changelog
     assert '[Unreleased]: https://github.com/duo8097/easy-math-lang/compare/v7.0.1...HEAD' in changelog
     assert '[7.0.1]: https://github.com/duo8097/easy-math-lang/compare/v7.0.0...v7.0.1' in changelog
-    readme = (temp_repo / 'README.md').read_text()
-    assert '### [7.0.1] - ' in readme
-    assert '[7.0.1]: https://github.com/duo8097/easy-math-lang/compare/v7.0.0...v7.0.1' in readme
-    assert '#### Added\n- Something shiny.' in readme
+    assert (temp_repo / 'README.md').read_text() == README
     # uv.lock was refreshed by the (fake) uv lock.
     assert 'version = "7.0.1"' in (temp_repo / 'uv.lock').read_text()
 
@@ -317,11 +304,17 @@ def test_duplicated_anchor_aborts_and_writes_nothing(temp_repo):
     assert _snapshot_tree(temp_repo) == before
 
 
-def test_rollback_when_a_write_fails(temp_repo):
-    # README.md as a directory makes its atomic write fail mid-run;
-    # every file written before it must be restored.
-    (temp_repo / 'README.md').unlink()
-    (temp_repo / 'README.md').mkdir()
+def test_rollback_when_a_write_fails(temp_repo, monkeypatch):
+    # Fail while writing the last file; every file written before it
+    # must be restored.
+    real_write = bump_version._atomic_write_file
+
+    def fail_on_changelog(path, text):
+        if Path(path).name == 'CHANGELOG.md':
+            raise OSError('disk full')
+        return real_write(path, text)
+
+    monkeypatch.setattr(bump_version, '_atomic_write_file', fail_on_changelog)
     before = _snapshot_tree(temp_repo)
     assert _run(temp_repo, 'patch') == 1
     assert _snapshot_tree(temp_repo) == before

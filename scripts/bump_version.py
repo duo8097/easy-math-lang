@@ -5,10 +5,9 @@ Single source of truth: ``pyproject.toml`` ``[project] version``. This
 script rewrites every other hard-coded copy of the version, refreshes
 ``uv.lock`` by running ``uv lock`` (never by hand-editing it), moves
 ``CHANGELOG.md``'s ``## [Unreleased]`` section to ``## [X.Y.Z] - DATE``
-(inserting a fresh empty ``## [Unreleased]`` above it), keeps the
-changelog mirrored in ``README.md`` consistent, and (optionally) makes
-one commit with exactly the files it touched. It never pushes and
-never creates a tag.
+(inserting a fresh empty ``## [Unreleased]`` above it), and
+(optionally) makes one commit with exactly the files it touched. It
+never pushes and never creates a tag.
 
 Usage (from the repo root)::
 
@@ -132,11 +131,10 @@ LITERAL_FILES = [
 ]
 
 CHANGELOG = 'CHANGELOG.md'
-README = 'README.md'
 
 
 # ----------------------------------------------------------------------
-# CHANGELOG / README
+# CHANGELOG
 # ----------------------------------------------------------------------
 
 def _split_lines_keepends(text):
@@ -197,63 +195,6 @@ def edit_changelog(text, old_version, new_version, date, force):
     return text
 
 
-def demote_changelog_body(body_lines):
-    """Demote heading levels one notch (## -> ###, ### -> ####)."""
-    demoted = []
-    for line in body_lines:
-        if line.startswith('### '):
-            demoted.append('#### ' + line[4:])
-        elif line.startswith('## '):
-            demoted.append('### ' + line[3:])
-        else:
-            demoted.append(line)
-    return demoted
-
-
-def edit_readme(text, old_version, new_version, date, entry_body):
-    """Keep the mirrored 'latest release' section consistent."""
-    heading = re.compile(
-        r'(?m)^### \[' + re.escape(old_version)
-        + r'\] - \d{4}-\d{2}-\d{2}$')
-    _sub_count(heading, text, 'README.md mirrored release heading')
-    lines = _split_lines_keepends(text)
-    idx = next(i for i, line in enumerate(lines) if heading.match(line.rstrip('\n')))
-    # Body runs until the "Earlier releases" line (or end of section).
-    end = len(lines)
-    for i in range(idx + 1, len(lines)):
-        if lines[i].startswith('Earlier releases'):
-            end = i
-            break
-        if lines[i].startswith('## '):
-            end = i
-            break
-    body = demote_changelog_body(entry_body)
-    new_lines = lines[:idx] + [f'### [{new_version}] - {date}\n', '\n']
-    if body:
-        new_lines.extend(line + '\n' for line in body)
-        new_lines.append('\n')
-    new_lines.extend(lines[end:])
-    text = ''.join(new_lines)
-    link = re.compile(
-        r'(?m)^\[' + re.escape(old_version) + r'\]: '
-        + re.escape(RELEASE_URL) + r'/compare/v[^/\s]+\.\.\.v'
-        + re.escape(old_version) + r'$')
-    _sub_count(link, text, 'README.md compare link')
-    text = link.sub(
-        f'[{new_version}]: {RELEASE_URL}/compare/v{old_version}...v{new_version}',
-        text, count=1)
-    return text
-
-
-def changelog_entry_for(text):
-    """Body lines of the (new) [version] section just written."""
-    lines = _split_lines_keepends(text)
-    start = next(i for i, line in enumerate(lines)
-                 if line.startswith('## [') and '[Unreleased]' not in line)
-    _s, end = _section_bounds(lines, start)
-    return _entry_body(lines, start, end)
-
-
 # ----------------------------------------------------------------------
 # Orchestration
 # ----------------------------------------------------------------------
@@ -282,24 +223,14 @@ def compute_edits(root, new_version, date, no_changelog=False, force=False):
 
     if not no_changelog:
         changelog_path = root / CHANGELOG
-        readme_path = root / README
         try:
             changelog_old = changelog_path.read_text(encoding='utf-8')
         except OSError as exc:
             raise BumpError(f'cannot read {CHANGELOG}: {exc}') from exc
-        try:
-            readme_old = readme_path.read_text(encoding='utf-8')
-        except OSError as exc:
-            raise BumpError(f'cannot read {README}: {exc}') from exc
-        old_version = project_version(root)
         changelog_new = edit_changelog(changelog_old, old_version,
                                        new_version, date, force)
-        entry_body = changelog_entry_for(changelog_new)
-        readme_new = edit_readme(readme_old, old_version, new_version,
-                                 date, entry_body)
         edits.append(FileEdit(CHANGELOG, changelog_old, changelog_new,
                               'CHANGELOG.md'))
-        edits.append(FileEdit(README, readme_old, readme_new, 'README.md'))
     return edits
 
 
@@ -365,20 +296,6 @@ def find_version_mismatches(root):
             mismatches.append((CHANGELOG, 'CHANGELOG.md [Unreleased] link',
                                'missing or stale compare target'))
 
-    # README mirrors the latest release.
-    rd_path = root / README
-    try:
-        rd = rd_path.read_text(encoding='utf-8')
-    except OSError as exc:
-        mismatches.append((README, 'README.md mirrored release',
-                           f'unreadable: {exc}'))
-    else:
-        if not re.search(r'(?m)^### \[' + re.escape(version) + r'\] - \d{4}-\d{2}-\d{2}$', rd):
-            mismatches.append((README, 'README.md mirrored release',
-                               'missing or wrong version heading'))
-        if not re.search(r'(?m)^\[' + re.escape(version) + r'\]: .*$', rd):
-            mismatches.append((README, 'README.md compare link',
-                               'missing compare link'))
     return mismatches
 
 
@@ -523,7 +440,7 @@ def build_parser():
     parser.add_argument('--dry-run', action='store_true',
                         help='print a unified diff and write nothing')
     parser.add_argument('--no-changelog', action='store_true',
-                        help='skip CHANGELOG.md and the README.md mirror')
+                        help='skip CHANGELOG.md')
     parser.add_argument('--commit', action='store_true',
                         help='make one chore(release): vX.Y.Z commit with only '
                              'the touched files (never pushes, never tags)')
