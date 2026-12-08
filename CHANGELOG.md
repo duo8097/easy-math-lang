@@ -46,6 +46,13 @@ for those.
   `_writable_parent`, `manual_commands_for`); no documented public API
   changed.
 
+### Fixed
+- The Linux fcitx5 IME setup now requires the system Qt to match PySide6's
+  bundled Qt exactly (major.minor.patch) before using the system plugin. Qt's
+  private ABI changes with every patch release (for example system Qt 6.12.1
+  with PySide6 6.12.0), so the plugin failed to load and Qt logged confusing
+  errors; the editor now warns once and skips the fix instead.
+
 ## [8.0.2] - 2026-12-05
 
 ### Added

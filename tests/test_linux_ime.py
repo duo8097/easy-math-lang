@@ -174,8 +174,14 @@ class TestPySide6QtVersion:
 
 class TestVersionMatch:
     @pytest.mark.parametrize("system,pyside,expected", [
-        ("6.12.3", "6.12.0", True),
+        # Qt's private ABI namespace is exact-patch (QtPrivate_6_12_0 vs
+        # QtPrivate_6_12_1), so any patch difference is incompatible.
+        ("6.12.0", "6.12.0", True),
         ("6.12", "6.12", True),
+        ("6.12", "6.12.0", True),
+        ("6.12.1", "6.12.0", False),
+        ("6.12.3", "6.12.0", False),
+        ("6.12.0", "6.12.3", False),
         ("6.11.0", "6.12.0", False),
         ("7.0.0", "6.12.0", False),
         ("6.12.3", "6.11.0", False),
@@ -438,6 +444,30 @@ class TestSetupFcitx5Ime:
                             lambda: make_plugin(tmp_path / "system"))
         monkeypatch.setattr(linux_ime, "_get_system_qt_version", lambda: "6.11.0")
         monkeypatch.setattr(linux_ime, "_get_pyside6_qt_version", lambda: "6.12.0")
+        monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+        clean_env.setenv("XMODIFIERS", "@im=fcitx")
+        assert linux_ime._setup_fcitx5_ime() is True
+        assert "QT_PLUGIN_PATH" not in os.environ
+
+    def test_newer_system_patch_skips(self, clean_env, monkeypatch, tmp_path):
+        """A system plugin newer than PySide6's Qt must not be selected."""
+        monkeypatch.setattr(linux_ime, "_find_frozen_plugin", lambda: None)
+        monkeypatch.setattr(linux_ime, "_find_system_plugin",
+                            lambda: make_plugin(tmp_path / "system"))
+        monkeypatch.setattr(linux_ime, "_get_system_qt_version", lambda: "6.12.1")
+        monkeypatch.setattr(linux_ime, "_get_pyside6_qt_version", lambda: "6.12.0")
+        monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+        clean_env.setenv("XMODIFIERS", "@im=fcitx")
+        assert linux_ime._setup_fcitx5_ime() is True
+        assert "QT_PLUGIN_PATH" not in os.environ
+
+    def test_newer_pyside6_patch_skips(self, clean_env, monkeypatch, tmp_path):
+        """Private-ABI symbols are exact-patch: a newer PySide6 still skips."""
+        monkeypatch.setattr(linux_ime, "_find_frozen_plugin", lambda: None)
+        monkeypatch.setattr(linux_ime, "_find_system_plugin",
+                            lambda: make_plugin(tmp_path / "system"))
+        monkeypatch.setattr(linux_ime, "_get_system_qt_version", lambda: "6.12.0")
+        monkeypatch.setattr(linux_ime, "_get_pyside6_qt_version", lambda: "6.12.1")
         monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
         clean_env.setenv("XMODIFIERS", "@im=fcitx")
         assert linux_ime._setup_fcitx5_ime() is True

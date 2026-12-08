@@ -5,7 +5,7 @@ plugins, so on Linux systems running fcitx5 (e.g. for Vietnamese Telex via
 fcitx5-lotus) no input method works out of the box. This module makes the
 fcitx5 plugin loadable: in frozen builds it uses the plugin CI built
 against exactly PySide6's Qt; otherwise it locates the system's fcitx5
-plugin (with a major.minor Qt version match) and symlinks it into a
+plugin (with an exactly matching Qt version) and symlinks it into a
 private plugin directory that is prepended to ``QT_PLUGIN_PATH`` before
 QApplication is created.
 
@@ -19,8 +19,8 @@ The fix:
   nothing at all — ibus and every other IM are left untouched,
 * prefers, in frozen builds, the plugin bundled by CI (built against
   exactly PySide6's Qt, so trusted); otherwise locates the system's
-  fcitx5 plugin and requires the system Qt major.minor to match
-  PySide6's bundled Qt (when unknown it proceeds with a warning),
+  fcitx5 plugin and requires the system Qt to match PySide6's bundled Qt
+  exactly (major.minor.patch; when unknown it proceeds with a warning),
 * never raises: any failure is logged to stderr and the editor starts anyway.
 """
 
@@ -159,18 +159,42 @@ def _get_pyside6_qt_version() -> Optional[str]:
         return None
 
 
-def _major_minor(version: str) -> str:
-    parts = version.split(".")
-    return ".".join(parts[:2]) if len(parts) >= 2 else version
+def _version_tuple(version: str) -> tuple[int, int, int]:
+    """Parse a dotted Qt version into ``(major, minor, patch)`` integers.
+
+    Missing components count as zero (``6.12`` equals ``6.12.0``) and a
+    non-numeric suffix is ignored. The fcitx5 plugin uses Qt's private API,
+    whose ABI is tied to the exact release, so the patch number matters.
+    """
+    parts = []
+    for component in str(version).split("."):
+        digits = ""
+        for char in component:
+            if char.isdigit():
+                digits += char
+            else:
+                break
+        if not digits:
+            break
+        parts.append(int(digits))
+        if len(parts) == 3:
+            break
+    while len(parts) < 3:
+        parts.append(0)
+    return (parts[0], parts[1], parts[2])
 
 
 def _check_version_match(
     system_version: Optional[str], pyside6_version: Optional[str]
 ) -> bool:
-    """Check whether the system Qt matches PySide6's Qt at major.minor.
+    """Check whether the system Qt matches PySide6's Qt exactly.
 
-    An unknown version on either side is not treated as a mismatch (the
-    caller proceeds with a warning); only a known mismatch returns False.
+    The system plugin is built against the system Qt and uses Qt's private
+    API, whose ABI namespace changes with every patch release (for example
+    ``QtPrivate_6_12_0`` versus ``QtPrivate_6_12_1``). It therefore only
+    loads when major.minor.patch match exactly. An unknown version on
+    either side is not treated as a mismatch (the caller proceeds with a
+    warning); only a known mismatch returns False.
     """
     if not system_version or not pyside6_version:
         logger.warning(
@@ -180,15 +204,18 @@ def _check_version_match(
         )
         return True
 
-    match = _major_minor(system_version) == _major_minor(pyside6_version)
+    system = _version_tuple(system_version)
+    pyside6 = _version_tuple(pyside6_version)
+    match = system == pyside6
     if not match:
         logger.warning(
             f"System Qt ({system_version}) does not match PySide6's Qt "
-            f"({pyside6_version}) at the major.minor level; skipping the "
-            "fcitx5 IME fix. Alternatives: switch to IBus "
-            "(QT_IM_MODULE=ibus), or use a PySide6 build against the same "
-            f"Qt major.minor as your system ({_major_minor(system_version)}). "
-            "Set EZMATH_NO_IME_FIX=1 to silence this warning."
+            f"({pyside6_version}) exactly; skipping the fcitx5 IME fix "
+            "because Qt's private ABI is only compatible within one exact "
+            "release. Alternatives: switch to IBus (QT_IM_MODULE=ibus), "
+            "update PySide6, or use a PySide6 build against the same Qt as "
+            f"your system ({system_version}). Set EZMATH_NO_IME_FIX=1 to "
+            "silence this warning."
         )
     return match
 
@@ -348,15 +375,15 @@ def _setup_fcitx5_ime() -> bool:
     #    trusted (built against exactly PySide6's Qt), no version check.
     plugin_path = _find_frozen_plugin()
 
-    # 2) Otherwise the system plugin, which must match PySide6's Qt at
-    #    the major.minor level.
+    # 2) Otherwise the system plugin, which must match PySide6's Qt
+    #    exactly (major.minor.patch; Qt's private ABI is patch-sensitive).
     if plugin_path is None:
         plugin_path = _find_system_plugin()
         if plugin_path is not None:
             system_version = _get_system_qt_version()
             pyside6_version = _get_pyside6_qt_version()
             if not _check_version_match(system_version, pyside6_version):
-                # Actual major.minor mismatch: one clear warning, then skip.
+                # Known incompatibility: one clear warning, then skip.
                 return True
 
     if plugin_path is None:

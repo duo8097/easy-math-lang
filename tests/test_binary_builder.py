@@ -206,6 +206,22 @@ def test_system_fcitx5_plugin_skipped_on_qt_mismatch(monkeypatch, tmp_path):
     assert builder._system_fcitx5_plugin_adddata() == []
 
 
+def test_system_fcitx5_plugin_skipped_when_system_patch_is_newer(monkeypatch, tmp_path):
+    """Qt's private ABI is patch-sensitive: a newer system plugin cannot load."""
+    plugin = _fake_plugin(tmp_path)
+    _patch_linux_ime(monkeypatch, plugin, '6.12.1', '6.12.0')
+    monkeypatch.setattr(builder, '_system_fcitx5_enabled', lambda: True)
+    assert builder._system_fcitx5_plugin_adddata() == []
+
+
+def test_system_fcitx5_plugin_skipped_when_pyside6_patch_is_newer(monkeypatch, tmp_path):
+    """Exact-patch ABI also rejects an older system plugin with newer PySide6."""
+    plugin = _fake_plugin(tmp_path)
+    _patch_linux_ime(monkeypatch, plugin, '6.12.0', '6.12.1')
+    monkeypatch.setattr(builder, '_system_fcitx5_enabled', lambda: True)
+    assert builder._system_fcitx5_plugin_adddata() == []
+
+
 def test_system_fcitx5_plugin_skipped_when_missing(monkeypatch, tmp_path):
     _patch_linux_ime(monkeypatch, None, '6.12.0', '6.12.0')
     monkeypatch.setattr(builder, '_system_fcitx5_enabled', lambda: True)
