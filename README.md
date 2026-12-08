@@ -8,31 +8,31 @@ symbols, and diagrams.
 
 ## See it in action ✨
 
-Save this as `hello.ezmath`:
+1. Save this as `hello.ezmath`:
 
-```ezmath
-// Area of a rectangle
+   ```ezmath
+   // Area of a rectangle
 
-<width>  = 5
-<height> = 3
-<area>   = calc(<width> * <height>)
+   <width>  = 5
+   <height> = 3
+   <area>   = calc(<width> * <height>)
 
-The rectangle is <width> cm wide and <height> cm tall.
-Its area is: <width> . <height> = <area> cm²
-```
+   The rectangle is <width> cm wide and <height> cm tall.
+   Its area is: <width> . <height> = <area> cm²
+   ```
 
-Now run:
+2. Open it in **Easy Math Editor**, or run `easy-math-lang hello.ezmath`.
 
-```sh
-easy-math-lang hello.ezmath
-```
+   The editor finds its bundled compiler automatically. The terminal
+   command is on your `PATH` only if the installer added it: on Windows,
+   tick *Add compiler/LSP to PATH*; on macOS, run
+   `/Applications/easy-math-editor.app/Contents/MacOS/easy-math-lang`.
+   From source, use `uv run easy-math-lang hello.ezmath`.
 
-From source, use `uv run easy-math-lang hello.ezmath` instead.
+3. Open `hello.pdf` next to your file. It says:
 
-Open `hello.pdf` next to your file. It says:
-
-> The rectangle is 5 cm wide and 3 cm tall.
-> Its area is: 5 . 3 = 15 cm²
+   > The rectangle is 5 cm wide and 3 cm tall.
+   > Its area is: 5 . 3 = 15 cm²
 
 That is the whole loop: one text file, one command, one PDF.
 
