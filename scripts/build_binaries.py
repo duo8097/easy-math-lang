@@ -123,10 +123,11 @@ def _system_fcitx5_plugin_adddata() -> list[str]:
     """``--add-data`` args for the SYSTEM fcitx5 plugin (rolling distros).
 
     Enabled on Arch Linux or with ``EASYMATH_BUNDLE_SYSTEM_FCITX5=1``.
-    The system plugin is bundled ONLY when it exists and the system Qt
-    major.minor matches PySide6's bundled Qt (Arch is rolling: a mismatch
-    is skipped silently, never a build failure). On a mismatch the frozen
-    editor falls back to the runtime path (ibus, or a matching install).
+    The system plugin is bundled ONLY when it exists and its Qt matches
+    PySide6's bundled Qt exactly (major.minor.patch; Arch is rolling: a
+    mismatch is skipped silently, never a build failure). On a mismatch
+    the frozen editor falls back to the runtime path (ibus, or a matching
+    install).
     """
     if not sys.platform.startswith("linux") or not _system_fcitx5_enabled():
         return []
@@ -143,7 +144,7 @@ def _system_fcitx5_plugin_adddata() -> list[str]:
         return []
     if not plugin or not system_version or not pyside6_version:
         return []
-    if linux_ime._major_minor(system_version) != linux_ime._major_minor(pyside6_version):
+    if not linux_ime._check_version_match(system_version, pyside6_version):
         return []
     print(f"Bundling the matching system fcitx5 Qt plugin (Qt {system_version})")
     sep = ";" if os.name == "nt" else ":"
@@ -164,7 +165,7 @@ def _ci_fcitx5_plugin_adddata() -> list[str]:
     A system/distro plugin is never bundled through this path: the distro
     package targets the distro's Qt, not PySide6's. (The Arch package
     passes the system plugin through ``_system_fcitx5_plugin_adddata``
-    instead, only when its Qt major.minor matches.)
+    instead, only when its Qt matches PySide6's exactly.)
 
     Returns ``[]`` when the env var is unset or the file is missing —
     the build must not depend on the plugin being present.

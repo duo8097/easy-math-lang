@@ -79,8 +79,7 @@ def _system_plugin_decision(monkeypatch):
         plugin is not None
         and system_version is not None
         and pyside6_version is not None
-        and linux_ime._major_minor(system_version)
-        == linux_ime._major_minor(pyside6_version)
+        and linux_ime._check_version_match(system_version, pyside6_version)
     )
     return plugin, system_version, pyside6_version, usable
 
