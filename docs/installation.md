@@ -169,16 +169,28 @@ how it is built.
 
 ## What you need to install
 
-Two things are required:
+You need **Python 3.12+** and **uv** before you start:
 
-| What | Why you need it |
+| What | Version | Why you need it |
+|---|---|---|
+| **Python** | ≥ 3.12 (see `requires-python` in `pyproject.toml`) | Runs the compiler |
+| **uv** | Latest | Manages Python packages (think of it like an app store for Python) |
+
+The rest comes with `uv sync` — you do **not** install these separately:
+
+| What | Version | Why you need it |
+|---|---|---|
+| **NumPy** | ≥ 2.5.3 | Geometry constraint solver |
+| **Typst** | ≥ 0.15.0 (the `typst` PyPI package) | Turns the intermediate `.typ` file into PDF |
+| **pygls** | ≥ 2.1.1 | Editor support (language server) |
+
+The desktop editor needs a supported system:
+
+| System | Requirement |
 |---|---|
-| **Python** | The language the compiler is written in |
-| **uv** | A tool that manages Python packages (think of it like an app store for Python) |
-
-Typst (the tool that turns your math text into a beautiful PDF) is now
-installed automatically as a Python package (`typst` from PyPI) when you
-run `uv sync` below — you do **not** need to install it separately.
+| **Windows** | ≥ 10 version 1809 (build 17763), 64-bit — matches the installer's `MinVersion` |
+| **macOS** | ≥ 14 (Sonoma), Apple Silicon — PySide6 6.12+ publishes no macOS 13 wheels |
+| **Linux** | x86_64, glibc ≥ 2.34 for source installs (the prebuilt packages need 2.39) — the GUI uses PySide6/Qt |
 
 ---
 
@@ -307,22 +319,40 @@ You will see your finished document appear:
 
 ## Updating later
 
-Once installed, you update with one command (or one click in the
-editor):
+Easy Math Lang checks [GitHub Releases](https://github.com/duo8097/easy-math-lang/releases)
+for new versions — automatically about once a day, or on demand. Nothing is
+ever installed without your explicit "Update now" confirmation, and the
+download is always verified against `SHA256SUMS.txt` from the same release
+before anything is changed.
 
-- `easy-math-lang --update` — checks GitHub Releases, shows what would
-  be installed (with release notes), asks `Update now? [y/N]`, then
-  downloads, verifies `SHA256SUMS.txt` from the same release and hands
-  over to a small helper that installs it after the app exits. `--yes`
-  skips the prompt for scripts.
-- `easy-math-lang --check-update` — just reports whether a newer
-  release exists (always exits 0).
-- From source: `git pull && uv sync` (the tool never updates a source
-  checkout by itself).
+- **Automatic check:** silent; if a newer release exists, a small dismissible
+  banner appears in the editor. Turn it off any time with
+  `View → Check for updates automatically`. See
+  [Desktop editor](editor.md#keeping-the-editor-up-to-date) for details.
+- **Check manually:** `Help → Check for Updates…` in the editor, or
+  `easy-math-lang --check-update` / `--update` (asks first; `--yes` skips the
+  prompt for scripts) on the command line.
+- **One-click update** is offered when the install can actually be updated in
+  place: the Windows installer (UAC prompt), the macOS app bundle in a writable
+  Applications folder (the app restarts by itself), or the Debian/Fedora/Arch
+  package when this binary belongs to it (polkit prompt). Everywhere else, the
+  editor shows exactly what to download and the commands to run.
+- **From source** (`git clone` + `uv sync`): update with `git pull && uv sync`;
+  the tool never updates a source checkout for you.
+- **If an update fails**, the old version stays runnable, the reason is logged
+  to `~/.config/ezmath/update.log`, and the next start shows the error once
+  with a manual-download button. See
+  [Troubleshooting → Updates](troubleshooting.md#updates).
 
-Automatic update checks are on by default in the editor (about once a
-day, silent on failure); see [Updating](../README.md#updating) and
-[Desktop editor](editor.md#keeping-the-editor-up-to-date).
+**Privacy & security:** update checks are GET requests to the GitHub Releases
+API and the release assets — nothing about you or your documents is ever sent
+(no tokens, no identifiers, no cookies; the client sends only a constant
+`User-Agent`). Everything comes from GitHub over HTTPS and is verified SHA-256
+against the `SHA256SUMS.txt` published with each release. The checksum proves
+the download was not corrupted or swapped in transit — it does **not** prove
+authenticity (anyone who can publish a release could also publish a matching
+sum); code signing / notarization is future work. See
+[SECURITY.md](../SECURITY.md#updating--verification).
 
 ## Something went wrong?
 
