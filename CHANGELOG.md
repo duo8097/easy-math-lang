@@ -31,6 +31,9 @@ for those.
 - The language server debounces rapid edits and caches diagnostics per
   document version, so a typing burst costs one analysis instead of one
   per keystroke.
+- The README is now a short quick-start guide. Requirements, updating
+  details, architecture, and developer notes live in `docs/` and
+  `CONTRIBUTING.md`; release notes stay in `CHANGELOG.md`.
 
 ### Changed (internal)
 - Split the largest modules into focused packages behind unchanged public
