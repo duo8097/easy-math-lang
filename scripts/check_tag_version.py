@@ -5,8 +5,8 @@ A release must ship exactly what ``pyproject.toml`` declares, so a tag
 like ``v4.3.1`` against a project version of ``4.3.0`` aborts the build
 instead of publishing a mismatched installer. The same guard also fails
 when any synced location (FALLBACK_VERSION, PKGBUILD pkgver, the
-bug-report placeholder, uv.lock, CHANGELOG.md / README.md release
-sections and compare links) disagrees with ``pyproject.toml``.
+bug-report placeholder, uv.lock, and CHANGELOG.md release sections and
+compare links) disagrees with ``pyproject.toml``.
 
 Usage (from the repo root)::
 

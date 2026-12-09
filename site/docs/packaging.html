@@ -395,8 +395,8 @@ bash installer/build_linux.sh all           # all three (default)</code></pre>
 <p><code>installer/PKGBUILD</code> and the bug-report placeholder — the only</p>
 <p>hard-coded copies — moves <code>## [Unreleased]</code> in <code>CHANGELOG.md</code> to</p>
 <p><code>## [X.Y.Z] - DATE</code> (inserting a fresh <code>## [Unreleased]</code>), keeps the</p>
-<p><code>README.md</code> changelog section and both files' compare links consistent,</p>
-<p>and (<code>--commit</code>) makes one <code>chore(release): vX.Y.Z</code> commit. It refuses</p>
+<p>changelog's compare links consistent, and (<code>--commit</code>) makes one</p>
+<p><code>chore(release): vX.Y.Z</code> commit. It refuses</p>
 <p>a version that is not strictly greater, and a lower/equal target needs</p>
 <p><code>--force</code>. See <code>CONTRIBUTING.md</code> for the full flow (bump → PR → tag →</p>
 <p>CI publishes) and <code>scripts/check_tag_version.py</code>, which a tag build</p>

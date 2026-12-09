@@ -430,8 +430,8 @@ It rewrites `pyproject.toml` (the source of truth), `uv.lock` (via
 `installer/PKGBUILD` and the bug-report placeholder — the only
 hard-coded copies — moves `## [Unreleased]` in `CHANGELOG.md` to
 `## [X.Y.Z] - DATE` (inserting a fresh `## [Unreleased]`), keeps the
-`README.md` changelog section and both files' compare links consistent,
-and (`--commit`) makes one `chore(release): vX.Y.Z` commit. It refuses
+changelog's compare links consistent, and (`--commit`) makes one
+`chore(release): vX.Y.Z` commit. It refuses
 a version that is not strictly greater, and a lower/equal target needs
 `--force`. See `CONTRIBUTING.md` for the full flow (bump → PR → tag →
 CI publishes) and `scripts/check_tag_version.py`, which a tag build

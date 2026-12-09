@@ -81,7 +81,7 @@ that commit (Tests, Build Installers on Windows and Linux, CodeQL, Pages).
 
 | Path | Purpose | Move? |
 |---|---|---|
-| `README.md` | User-facing landing page; version/changelog mirror | No — pyproject `readme`, tests, installer docs |
+| `README.md` | User-facing landing page | No — pyproject `readme`, tests, installer docs |
 | `CONTRIBUTING.md` | Contributor workflow, PR checklist | No — link checker and docs |
 | `CHANGELOG.md` | Release history | No — `bump_version.py` and tests |
 | `AGENTS.md` | Agent/contributor guide | No — repository convention |
@@ -610,7 +610,7 @@ Implication: `installer/`, `icons/`, `vendor/`, `README.md`, and
 | `scripts/package_macos.sh` | `dist/easy-math-editor.app` | CI, tests |
 | `scripts/smoke_macos.sh` | `examples/example.ezmath`, app bundle | CI, tests |
 | `scripts/check_tag_version.py` | `pyproject.toml`, `src/`, `scripts/` | CI |
-| `scripts/bump_version.py` | `pyproject.toml`, `src/compiler/update.py`, `installer/PKGBUILD`, `CHANGELOG.md`, `README.md` | docs, tests |
+| `scripts/bump_version.py` | `pyproject.toml`, `src/compiler/update.py`, `installer/PKGBUILD`, `CHANGELOG.md` | docs, tests |
 | `scripts/gen_toc.py` | `docs/` | tests, docs |
 | `scripts/check_links.py` | `README.md`, `CONTRIBUTING.md`, `docs/*.md`, `src/*/README.md`, `scripts/gen_toc.py` | tests |
 | `scripts/check_site.py` | `site/` | CI, tests |
@@ -697,7 +697,7 @@ assertions in this pass:
 | Path | Test(s) |
 |---|---|
 | `rule.txt` | `test_aliases.py`, `test_command_registry.py`, `test_rule_sync.py` |
-| `README.md`, `CHANGELOG.md`, `pyproject.toml` | `test_rule_sync.py`, `test_version_sync.py`, packaging tests |
+| `CHANGELOG.md`, `pyproject.toml` | `test_version_sync.py`, packaging tests |
 | `docs/algebra.md`, `docs/cheatsheet.md` | `test_aliases.py` |
 | `src/compiler/update.py` | `test_version_sync.py`, `test_bump_version.py` |
 | `src/lsp/server.py`, `src/editor/app.py`, `src/editor/help_dialogs.py` | `test_version_sync.py` |

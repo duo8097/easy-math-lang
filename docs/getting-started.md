@@ -176,5 +176,6 @@ In 5 minutes you:
 
 - [Cheat sheet](cheatsheet.md) — everything you type most often, on one page
 - [Writing math](algebra.md) — every command explained, with examples
+- [Examples map](../examples/README.md) — ready-made documents from beginner to advanced
 - [Desktop editor](editor.md) — the graphical editor with shortcuts and panels
 - [Glossary](glossary.md) — every term explained in plain language

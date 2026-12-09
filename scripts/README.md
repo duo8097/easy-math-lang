@@ -15,7 +15,7 @@ unless a script says otherwise.
 - `smoke_macos.sh` — run a sample document through the staged macOS binary.
 - `check_tag_version.py` — verify a release tag matches the project version.
 - `bump_version.py` — update the version in `pyproject.toml`, `update.py`,
-  `installer/PKGBUILD`, `CHANGELOG.md`, and `README.md`.
+  `installer/PKGBUILD`, and `CHANGELOG.md`.
 - `fcitx5_qt_ref.txt` — pinned fcitx5-qt reference used by the Linux build.
 - `pyinstaller_hooks/` — PyInstaller hook for matplotlib backends.
 
