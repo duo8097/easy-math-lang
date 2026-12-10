@@ -12,6 +12,8 @@ for those.
 
 ## [Unreleased]
 
+## [8.0.3] - 2026-12-10
+
 ### Added
 - `scripts/bench.py` and `docs/performance.md`: a repeatable benchmark
   harness and methodology for translation, Typst rendering, startup,
@@ -48,6 +50,9 @@ for those.
   `mask_escaped`, `unmask_escaped`, `split_first_pair`, `is_matrix_call`,
   `_writable_parent`, `manual_commands_for`); no documented public API
   changed.
+- Dependency updates: PySide6 6.12.0 → 6.12.1 (#62) and pygls 2.1.1 → 3.0.0
+  (#63); no user-visible change — the editor GUI and the language server
+  (completion, hover, diagnostics) behave as before.
 
 ### Fixed
 - The Linux fcitx5 IME setup now requires the system Qt to match PySide6's
@@ -382,7 +387,8 @@ for those.
   editor export asset handling, `//` comment stripping, plot/variable
   edge cases (PR #1).
 
-[Unreleased]: https://github.com/duo8097/easy-math-lang/compare/v8.0.2...HEAD
+[Unreleased]: https://github.com/duo8097/easy-math-lang/compare/v8.0.3...HEAD
+[8.0.3]: https://github.com/duo8097/easy-math-lang/compare/v8.0.2...v8.0.3
 [8.0.2]: https://github.com/duo8097/easy-math-lang/compare/v8.0.1...v8.0.2
 [8.0.1]: https://github.com/duo8097/easy-math-lang/compare/v8.0.0...v8.0.1
 [8.0.0]: https://github.com/duo8097/easy-math-lang/compare/v8.0.0-rc.1...v8.0.0
