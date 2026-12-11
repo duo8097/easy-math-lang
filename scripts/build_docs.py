@@ -24,6 +24,7 @@ MD_FILES = sorted(DOCS_DIR.glob('*.md'))
 
 
 def slugify(text: str) -> str:
+    """Turn a heading into its HTML anchor id (lowercase, ASCII, dashed)."""
     text = text.strip().lower()
     text = re.sub(r'[^a-z0-9\s-]', '', text)
     text = re.sub(r'\s+', '-', text)
@@ -31,14 +32,18 @@ def slugify(text: str) -> str:
 
 
 def inline(text: str) -> str:
+    """Render the inline Markdown of one text fragment to HTML."""
     # code spans
-    text = re.sub(r'`([^`]+)`', lambda m: '<code>' + html.escape(m.group(1)) + '</code>', text)
+    text = re.sub(r'`([^`]+)`',
+                  lambda m: '<code>' + html.escape(m.group(1)) + '</code>',
+                  text)
     # bold
     text = re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', text)
     # italic (single *)
     text = re.sub(r'(?<!\*)\*([^*]+)\*(?!\*)', r'<em>\1</em>', text)
     # links
     def _link(m):
+        """Build the ``<a>`` tag for one ``[text](url)`` match."""
         href = m.group(2)
         # Rewrite in-repo markdown links to their rendered site pages.
         if href.endswith('.md'):
@@ -47,6 +52,7 @@ def inline(text: str) -> str:
             href = href.replace('.md#', '.html#')
         # Links that leave site/docs/ (repo root files, examples, ...)
         # cannot resolve inside the published site; point them at GitHub.
+        url = href
         if href.startswith('../'):
             path = href[3:]
             anchor = ''
@@ -56,14 +62,15 @@ def inline(text: str) -> str:
             github_path = path
             if github_path.endswith('.html'):
                 github_path = github_path[:-5] + '.md'
-            url = 'https://github.com/duo8097/easy-math-lang/blob/main/' + github_path + anchor
-            return '<a href="' + html.escape(url, quote=True) + '">' + m.group(1) + '</a>'
-        return '<a href="' + html.escape(href, quote=True) + '">' + m.group(1) + '</a>'
+            url = ('https://github.com/duo8097/easy-math-lang/blob/main/'
+                   + github_path + anchor)
+        return '<a href="' + html.escape(url, quote=True) + '">' + m.group(1) + '</a>'
     text = re.sub(r'\[([^\]]+)\]\(([^)]+)\)', _link, text)
     return text
 
 
 def markdown_to_html(md: str) -> tuple[str, list[tuple[str, str]]]:
+    """Convert Markdown *md* to (html body, [(anchor, heading text)])."""
     lines = md.split('\n')
     out: list[str] = []
     toc: list[tuple[str, str]] = []
@@ -74,14 +81,20 @@ def markdown_to_html(md: str) -> tuple[str, list[tuple[str, str]]]:
     list_stack: list[str] = []
 
     def close_lists():
+        """Close every open list element, innermost first."""
         while list_stack:
             out.append('</' + list_stack.pop() + '>')
+
+    def flush_code():
+        """Emit the buffered fenced code block as a ``<pre>`` element."""
+        out.append('<pre class="code"><code>'
+                   + html.escape('\n'.join(code_buf)) + '</code></pre>')
 
     while i < n:
         line = lines[i]
         if line.strip().startswith('```'):
             if in_code:
-                out.append('<pre class="code"><code>' + html.escape('\n'.join(code_buf)) + '</code></pre>')
+                flush_code()
                 code_buf = []
                 in_code = False
             else:
@@ -118,7 +131,9 @@ def markdown_to_html(md: str) -> tuple[str, list[tuple[str, str]]]:
         if '|' in stripped and i + 1 < n and re.match(r'^\|?[\s\-:|]+\|?$', lines[i + 1].strip()):
             close_lists()
             header_cells = [c.strip() for c in stripped.strip('|').split('|')]
-            out.append('<table><thead><tr>' + ''.join(f'<th>{inline(c)}</th>' for c in header_cells) + '</tr></thead><tbody>')
+            out.append('<table><thead><tr>'
+                       + ''.join(f'<th>{inline(c)}</th>' for c in header_cells)
+                       + '</tr></thead><tbody>')
             i += 2
             while i < n and lines[i].strip().startswith('|'):
                 cells = [c.strip() for c in lines[i].strip().strip('|').split('|')]
@@ -126,23 +141,17 @@ def markdown_to_html(md: str) -> tuple[str, list[tuple[str, str]]]:
                 i += 1
             out.append('</tbody></table>')
             continue
-        # unordered list
+        # lists: unordered first, then ordered (the patterns are disjoint)
         m = re.match(r'^[-*+]\s+(.*)$', stripped)
+        tag = 'ul'
+        if not m:
+            m = re.match(r'^\d+\.\s+(.*)$', stripped)
+            tag = 'ol'
         if m:
-            if not list_stack or list_stack[-1] != 'ul':
+            if not list_stack or list_stack[-1] != tag:
                 close_lists()
-                out.append('<ul>')
-                list_stack.append('ul')
-            out.append('<li>' + inline(m.group(1)) + '</li>')
-            i += 1
-            continue
-        # ordered list
-        m = re.match(r'^\d+\.\s+(.*)$', stripped)
-        if m:
-            if not list_stack or list_stack[-1] != 'ol':
-                close_lists()
-                out.append('<ol>')
-                list_stack.append('ol')
+                out.append('<' + tag + '>')
+                list_stack.append(tag)
             out.append('<li>' + inline(m.group(1)) + '</li>')
             i += 1
             continue
@@ -155,11 +164,12 @@ def markdown_to_html(md: str) -> tuple[str, list[tuple[str, str]]]:
         i += 1
     close_lists()
     if in_code:
-        out.append('<pre class="code"><code>' + html.escape('\n'.join(code_buf)) + '</code></pre>')
+        flush_code()
     return '\n'.join(out), toc
 
 
 def page_template(title: str, body: str, toc: list[tuple[str, str]], sidebar: str) -> str:
+    """Wrap *body* in the full HTML page used for every docs page."""
     toc_html = ''
     if toc:
         toc_html = '<nav class="doc-toc"><strong>On this page</strong><ul>' + ''.join(
@@ -197,13 +207,17 @@ def page_template(title: str, body: str, toc: list[tuple[str, str]], sidebar: st
 
 
 def main() -> int:
+    """Render every docs/*.md page plus the search index under site/."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     sidebar_items = []
     for md_path in MD_FILES:
         slug = md_path.stem
         sidebar_items.append((slug, md_path.stem.replace('-', ' ').title()))
-    sidebar = '<ul>' + ''.join(f'<li><a href="{s}.html">{html.escape(t)}</a></li>' for s, t in sidebar_items) + '</ul>'
+    sidebar = ('<ul>'
+               + ''.join(f'<li><a href="{s}.html">{html.escape(t)}</a></li>'
+                         for s, t in sidebar_items)
+               + '</ul>')
 
     search_index = []
     for md_path in MD_FILES:
@@ -216,12 +230,21 @@ def main() -> int:
         (OUT_DIR / (md_path.stem + '.html')).write_text(html_page, encoding='utf-8', newline='\n')
         text = re.sub(r'```.*?```', ' ', md, flags=re.DOTALL)
         text = re.sub(r'[#*`\[\]()]', ' ', text)
-        search_index.append({'slug': md_path.stem, 'title': title, 'text': ' '.join(text.split())[:4000]})
+        search_index.append({
+            'slug': md_path.stem,
+            'title': title,
+            'text': ' '.join(text.split())[:4000],
+        })
 
     # index page
-    (OUT_DIR / 'index.html').write_text(page_template('Documentation', '<p>Choose a topic from the sidebar.</p>', [], sidebar), encoding='utf-8', newline='\n')
+    (OUT_DIR / 'index.html').write_text(
+        page_template('Documentation',
+                      '<p>Choose a topic from the sidebar.</p>', [], sidebar),
+        encoding='utf-8', newline='\n')
 
-    (DATA_DIR / 'docs-search.json').write_text(json.dumps(search_index, ensure_ascii=False), encoding='utf-8', newline='\n')
+    (DATA_DIR / 'docs-search.json').write_text(
+        json.dumps(search_index, ensure_ascii=False),
+        encoding='utf-8', newline='\n')
     print(f'rendered {len(MD_FILES)} docs')
     return 0
 

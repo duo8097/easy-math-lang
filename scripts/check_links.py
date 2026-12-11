@@ -6,7 +6,7 @@ in ``docs/``, and package READMEs in ``src/``. It reports missing local files
 and missing heading anchors. Web and email links are deliberately skipped.
 
 Usage:
-    python scripts/check_links.py
+    python3 scripts/check_links.py
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from __future__ import annotations
 import importlib.util
 import re
 import sys
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote
@@ -51,17 +52,23 @@ class LinkProblem:
         return f'{self.path}:{self.line}: {self.link} -- {self.reason}'
 
 
-def anchors_in(text: str) -> set[str]:
-    """Return all GitHub-style heading anchors outside fenced code blocks."""
-    anchors = set()
-    seen: dict[str, int] = {}
+def _content_lines(text: str) -> Iterator[tuple[int, str]]:
+    """Yield ``(line_number, line)`` pairs outside fenced code blocks."""
     in_fence = False
-    for line in text.splitlines():
+    for line_number, line in enumerate(text.splitlines(), start=1):
         if _FENCE_RE.match(line):
             in_fence = not in_fence
             continue
         if in_fence:
             continue
+        yield line_number, line
+
+
+def anchors_in(text: str) -> set[str]:
+    """Return all GitHub-style heading anchors outside fenced code blocks."""
+    anchors = set()
+    seen: dict[str, int] = {}
+    for _line_number, line in _content_lines(text):
         match = _HEADING_RE.match(line)
         if match is None:
             continue
@@ -74,15 +81,9 @@ def anchors_in(text: str) -> set[str]:
     return anchors
 
 
-def links_in(text: str):
+def links_in(text: str) -> Iterator[tuple[int, str]]:
     """Yield ``(line_number, destination)`` pairs outside fenced code blocks."""
-    in_fence = False
-    for line_number, line in enumerate(text.splitlines(), start=1):
-        if _FENCE_RE.match(line):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            continue
+    for line_number, line in _content_lines(text):
         for match in _LINK_RE.finditer(line):
             yield line_number, unquote(match.group(1))
 
@@ -116,7 +117,7 @@ def documentation_files(root: Path = ROOT) -> list[Path]:
     return [path for path in files if path.is_file()]
 
 
-def check_files(paths) -> list[LinkProblem]:
+def check_files(paths: list[Path]) -> list[LinkProblem]:
     """Return every problem found in the supplied Markdown files."""
     return [problem for path in paths for problem in check_file(path)]
 

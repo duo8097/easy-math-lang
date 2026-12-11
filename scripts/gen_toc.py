@@ -100,12 +100,9 @@ def _toc_lines(entries):
     for level, heading, anchor in entries:
         if level == 2:
             saw_h2 = True
-            lines.append(f'- [{heading}](#{anchor})')
-        else:  # level == 3: nest under the most recent ##
-            if saw_h2:
-                lines.append(f'  - [{heading}](#{anchor})')
-            else:
-                lines.append(f'- [{heading}](#{anchor})')
+        # level == 3 headings nest under the most recent ##
+        indent = '  ' if level == 3 and saw_h2 else ''
+        lines.append(f'{indent}- [{heading}](#{anchor})')
     return lines
 
 
@@ -140,6 +137,7 @@ def _intro_paragraph_end(lines):
 
 
 def _apply_markers(lines, toc_block_lines):
+    """Replace the lines between the TOC markers, or None without markers."""
     open_at, close_at = _marker_line_indices(lines)
     if open_at is None:
         return None
@@ -147,6 +145,7 @@ def _apply_markers(lines, toc_block_lines):
 
 
 def _insert_markers(lines, toc_block_lines):
+    """Insert a marked TOC block after the intro paragraph."""
     at = _intro_paragraph_end(lines)
     if at is None:
         return None
@@ -171,11 +170,13 @@ def generate_toc_for_file(text: str) -> str:
 
 
 def _has_markers(path: Path) -> bool:
+    """True when *path* contains both TOC markers."""
     text = path.read_text(encoding='utf-8')
     return OPEN_MARKER in text and CLOSE_MARKER in text
 
 
 def _default_files():
+    """Every docs/*.md that already carries the TOC markers."""
     return sorted(p for p in DOCS_DIR.glob('*.md') if _has_markers(p))
 
 
@@ -192,11 +193,12 @@ def process_file(path: Path, check: bool = False) -> bool:
             return False
         return True
     if text != expected:
-        path.write_text(expected, encoding='utf-8')
+        path.write_text(expected, encoding='utf-8', newline='\n')
     return True
 
 
 def main(argv=None) -> int:
+    """Rewrite TOCs in the given files (or --check them) and report."""
     argv = list(sys.argv[1:] if argv is None else argv)
     check = '--check' in argv
     if check:

@@ -46,6 +46,7 @@ ALLOWED_LINK_HOSTS = {'github.com', 'api.github.com', 'duo8097.github.io',
 
 
 def _sha256(path: Path) -> str:
+    """SHA-256 hex digest of *path*, read in chunks."""
     digest = hashlib.sha256()
     with path.open('rb') as handle:
         for chunk in iter(lambda: handle.read(65536), b''):
@@ -53,7 +54,7 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _flatten(node, prefix=''):
+def _flatten(node, prefix='') -> list[str]:
     """Flat ``a.b.c`` key list of a nested translation catalog."""
     keys = []
     if not isinstance(node, dict):
@@ -67,41 +68,48 @@ def _flatten(node, prefix=''):
     return keys
 
 
-def _html_files():
+def _html_files() -> list[Path]:
+    """Every HTML file under site/, in path order."""
     return sorted(SITE_DIR.rglob('*.html'))
 
 
-def _resource_urls(html: str):
-    """External URLs the page *loads* (scripts, styles, images, fonts)."""
+def _html_pages():
+    """Yield ``(path, text)`` for every HTML file under site/."""
+    for html_file in _html_files():
+        yield html_file, html_file.read_text(encoding='utf-8')
+
+
+def _find_urls(html: str, patterns) -> list[str]:
+    """All regex group-1 matches of *patterns* in *html*, in order."""
     urls = []
-    patterns = (
-        r'<script[^>]*\ssrc=["\']([^"\']+)["\']',
-        r'<link[^>]*\shref=["\']([^"\']+)["\']',
-        r'<img[^>]*\ssrc=["\']([^"\']+)["\']',
-        r'<source[^>]*\ssrcset=["\']([^"\']+)["\']',
-        r'<iframe[^>]*\ssrc=["\']([^"\']+)["\']',
-    )
     for pattern in patterns:
         urls.extend(re.findall(pattern, html, flags=re.IGNORECASE))
     return urls
 
 
-def _hyperlinks(html: str):
-    patterns = (
+def _resource_urls(html: str) -> list[str]:
+    """External URLs the page *loads* (scripts, styles, images, fonts)."""
+    return _find_urls(html, (
+        r'<script[^>]*\ssrc=["\']([^"\']+)["\']',
+        r'<link[^>]*\shref=["\']([^"\']+)["\']',
+        r'<img[^>]*\ssrc=["\']([^"\']+)["\']',
+        r'<source[^>]*\ssrcset=["\']([^"\']+)["\']',
+        r'<iframe[^>]*\ssrc=["\']([^"\']+)["\']',
+    ))
+
+
+def _hyperlinks(html: str) -> list[str]:
+    """Plain ``<a>``/``<area>`` link targets in *html*."""
+    return _find_urls(html, (
         r'<a[^>]*\shref=["\']([^"\']+)["\']',
         r'<area[^>]*\shref=["\']([^"\']+)["\']',
-    )
-    links = []
-    for pattern in patterns:
-        links.extend(re.findall(pattern, html, flags=re.IGNORECASE))
-    return links
+    ))
 
 
 def check_relative_targets():
     """Every relative link/image must resolve to a file inside site/."""
     issues = []
-    for html_file in _html_files():
-        html = html_file.read_text(encoding='utf-8')
+    for html_file, html in _html_pages():
         for url in _resource_urls(html) + _hyperlinks(html):
             if not url or url.startswith('#'):
                 continue
@@ -143,8 +151,7 @@ def check_i18n_parity():
             issues.append(f'key missing in en.json: {key}')
 
     used = set()
-    for html_file in _html_files():
-        html = html_file.read_text(encoding='utf-8')
+    for html_file, html in _html_pages():
         used.update(re.findall(r'data-i18n=["\']([^"\']+)["\']', html))
         used.update(re.findall(
             r'data-i18n-attr-aria-label=["\']([^"\']+)["\']', html))
@@ -158,8 +165,7 @@ def check_i18n_parity():
 def check_external_resources():
     """No external http(s) resource may be loaded by the page."""
     issues = []
-    for html_file in _html_files():
-        html = html_file.read_text(encoding='utf-8')
+    for html_file, html in _html_pages():
         for url in _resource_urls(html):
             if not url.startswith(('http://', 'https://', '//')):
                 continue
@@ -197,8 +203,7 @@ def check_external_resources():
     if issues:
         return issues
     # The site must not reference a third-party origin at all.
-    for html_file in _html_files():
-        html = html_file.read_text(encoding='utf-8')
+    for html_file, html in _html_pages():
         for url in re.findall(r'https?://([^/"\'\s]+)', html):
             if url not in ALLOWED_LINK_HOSTS:
                 issues.append(
@@ -272,8 +277,7 @@ def check_image_manifest():
                 'manifest')
 
     # Images used by the page must exist and be in the manifest.
-    for html_file in _html_files():
-        html = html_file.read_text(encoding='utf-8')
+    for html_file, html in _html_pages():
         for url in re.findall(r'<img[^>]*\ssrc=["\']([^"\']+)["\']', html,
                               flags=re.IGNORECASE):
             if url.startswith(('http://', 'https://', '//', 'data:')):
@@ -291,8 +295,7 @@ def check_required_meta_tags():
     """Every HTML page must carry the required OG/Twitter meta tags."""
     issues = []
     required = ('og:title', 'og:description', 'og:image', 'twitter:card')
-    for html_file in _html_files():
-        html = html_file.read_text(encoding='utf-8')
+    for html_file, html in _html_pages():
         for tag in required:
             if f'property="{tag}"' not in html and f'name="{tag}"' not in html:
                 issues.append(f'{html_file.name}: missing meta tag {tag}')
@@ -300,6 +303,7 @@ def check_required_meta_tags():
 
 
 def check_site_size():
+    """Total site size and the issue list when it exceeds the limit."""
     total = 0
     for path in SITE_DIR.rglob('*'):
         if path.is_file():
@@ -310,6 +314,7 @@ def check_site_size():
 
 
 def main() -> int:
+    """Run every site check and print a one-line verdict per check."""
     print('=== Easy Math Lang site check ===\n')
     failures = 0
 

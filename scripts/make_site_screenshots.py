@@ -47,8 +47,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = REPO_ROOT / 'src'
+ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = ROOT / 'src'
 sys.path.insert(0, str(SRC_DIR))
 
 # The editor must run without a display. Honour an explicit setting from
@@ -64,11 +64,11 @@ WINDOW_HEIGHT = 800
 SCALE_FACTOR = 2
 
 # The document shown in the editor screenshots: a real example file.
-EDITOR_EXAMPLE = (REPO_ROOT / 'examples' / '03-advanced'
+EDITOR_EXAMPLE = (ROOT / 'examples' / '03-advanced'
                   / '04-proof-with-a-figure.ezmath')
 
 # The app icon, copied verbatim from the repository.
-ICON_SOURCE = REPO_ROOT / 'icons' / 'ezmath-icon.png'
+ICON_SOURCE = ROOT / 'icons' / 'ezmath-icon.png'
 ICON_NAME = 'ezmath-icon.png'
 ICON_SIZE = 256
 
@@ -89,11 +89,24 @@ EXAMPLE_IDS = ('basic-math', 'fraction-equation', 'vector', 'simple-draw')
 
 
 def _sha256(path: Path) -> str:
+    """SHA-256 hex digest of *path*, read in chunks."""
     digest = hashlib.sha256()
     with path.open('rb') as handle:
         for chunk in iter(lambda: handle.read(65536), b''):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _manifest_entry(name: str, kind: str, path: Path,
+                    produced_by: str) -> dict:
+    """Build one manifest.json image entry for the file at *path*."""
+    return {
+        'file': name,
+        'kind': kind,
+        'bytes': path.stat().st_size,
+        'sha256': _sha256(path),
+        'produced_by': produced_by,
+    }
 
 
 def _write_settings(home: Path, language: str, theme: str) -> None:
@@ -142,6 +155,7 @@ def _reset_application_theme(app) -> None:
 
 
 def _grab_png(widget, path: Path) -> None:
+    """Grab *widget* as a PNG at *path*, failing on an empty grab."""
     pixmap = widget.grab()
     if pixmap.isNull() or pixmap.width() < 2 or pixmap.height() < 2:
         raise RuntimeError(f'{widget} produced an empty pixmap')
@@ -193,19 +207,14 @@ def _editor_screenshots(out_dir: Path) -> list[dict]:
 
             path = out_dir / name
             _grab_png(target, path)
-            entries.append({
-                'file': name,
-                'kind': 'editor-screenshot',
-                'bytes': path.stat().st_size,
-                'sha256': _sha256(path),
-                'produced_by': (
-                    'offscreen Qt screenshot of the real Easy Math Editor '
-                    f'(MainWindow, ui language={language}, theme={theme}, '
-                    f'window {WINDOW_WIDTH}x{WINDOW_HEIGHT} logical pixels, '
-                    f'device pixel ratio {SCALE_FACTOR}); document loaded: '
-                    f'{EDITOR_EXAMPLE.relative_to(REPO_ROOT)}'
-                ),
-            })
+            entries.append(_manifest_entry(
+                name, 'editor-screenshot', path,
+                'offscreen Qt screenshot of the real Easy Math Editor '
+                f'(MainWindow, ui language={language}, theme={theme}, '
+                f'window {WINDOW_WIDTH}x{WINDOW_HEIGHT} logical pixels, '
+                f'device pixel ratio {SCALE_FACTOR}); document loaded: '
+                f'{EDITOR_EXAMPLE.relative_to(ROOT)}',
+            ))
             print(f'  {name} ({path.stat().st_size} bytes)')
         finally:
             window.close()
@@ -268,8 +277,8 @@ def _content_box(svg_text: str):
     for y in range(height):
         for x in range(width):
             colour = image.pixelColor(x, y)
-            if colour.red() < 250 or colour.green() < 250 \
-                    or colour.blue() < 250:
+            if (colour.red() < 250 or colour.green() < 250
+                    or colour.blue() < 250):
                 if x < min_x:
                     min_x = x
                 if y < min_y:
@@ -311,6 +320,7 @@ def _crop_svg(svg_text: str, padding: float = 6.0) -> str:
     cropped_height = max(1.0, y1 - y0)
 
     def _replace(match: re.Match) -> str:
+        """Rewrite the root ``<svg>`` tag with the cropped viewBox."""
         tag = match.group(0)
         tag = re.sub(r'\s(viewBox|width|height)="[^"]*"', '', tag)
         return tag.replace(
@@ -348,18 +358,13 @@ def _example_outputs(out_dir: Path) -> list[dict]:
             name = f'example-{entry_id}.svg'
             path = out_dir / name
             path.write_text(cropped, encoding='utf-8')
-            entries.append({
-                'file': name,
-                'kind': 'compiled-example',
-                'bytes': path.stat().st_size,
-                'sha256': _sha256(path),
-                'produced_by': (
-                    'output of the project compiler: the editor built-in '
-                    f'example {entry_id!r} (src/editor/help_dialogs.py) '
-                    'compiled to SVG with compiler.pipeline.compile_ezmath '
-                    '(Typst), cropped to the content box'
-                ),
-            })
+            entries.append(_manifest_entry(
+                name, 'compiled-example', path,
+                'output of the project compiler: the editor built-in '
+                f'example {entry_id!r} (src/editor/help_dialogs.py) '
+                'compiled to SVG with compiler.pipeline.compile_ezmath '
+                '(Typst), cropped to the content box',
+            ))
             print(f'  {name} ({path.stat().st_size} bytes)')
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
@@ -391,23 +396,19 @@ def _copy_icon(out_dir: Path) -> dict:
     target = out_dir / ICON_NAME
     if not scaled.save(str(target), 'PNG'):
         raise RuntimeError(f'could not write {target}')
-    return {
-        'file': ICON_NAME,
-        'kind': 'icon',
-        'bytes': target.stat().st_size,
-        'sha256': _sha256(target),
-        'produced_by': (
-            f'the repository app icon icons/ezmath-icon.png scaled to '
-            f'{ICON_SIZE}x{ICON_SIZE} px (not redrawn)'
-        ),
-    }
+    return _manifest_entry(
+        ICON_NAME, 'icon', target,
+        'the repository app icon icons/ezmath-icon.png scaled to '
+        f'{ICON_SIZE}x{ICON_SIZE} px (not redrawn)',
+    )
 
 
 def main(argv=None) -> int:
+    """Generate all site images and write manifest.json."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
         '--out-dir',
-        default=str(REPO_ROOT / 'site' / 'assets' / 'img'),
+        default=str(ROOT / 'site' / 'assets' / 'img'),
         help='directory for the generated images '
              '(default: site/assets/img)',
     )
@@ -439,7 +440,7 @@ def main(argv=None) -> int:
     manifest_path = out_dir / 'manifest.json'
     manifest_path.write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + '\n',
-        encoding='utf-8',
+        encoding='utf-8', newline='\n',
     )
     print(f'\nManifest: {manifest_path} '
           f'({len(entries)} image(s))')
