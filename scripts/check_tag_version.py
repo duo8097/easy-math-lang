@@ -27,6 +27,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TAG_PREFIX = "refs/tags/"
+#: GitHub Actions error annotation prefix for every failure message.
+ERROR_PREFIX = "::error::"
 
 
 def project_version() -> str:
@@ -53,9 +55,10 @@ def synced_location_mismatches(root: Path = ROOT) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
+    """Guard the tag/version match and synced locations; return exit code."""
     check_all = "--all" in argv
-    ref = next((a for a in argv if not a.startswith("--")), None) or \
-        os.environ.get("GITHUB_REF", "")
+    ref = (next((a for a in argv if not a.startswith("--")), None)
+           or os.environ.get("GITHUB_REF", ""))
     if not ref.startswith(TAG_PREFIX):
         if not check_all:
             print("not a tag build; skipping version guard")
@@ -66,17 +69,17 @@ def main(argv: list[str]) -> int:
     if ref:
         tag = ref[len(TAG_PREFIX):]
         if tag.removeprefix("v") != version:
-            print(f"::error::tag '{tag}' does not match pyproject version "
-                  f"'{version}'", file=sys.stderr)
+            print(f"{ERROR_PREFIX}tag '{tag}' does not match pyproject "
+                  f"version '{version}'", file=sys.stderr)
             return 1
         print(f"tag matches pyproject version {version}")
 
     mismatches = synced_location_mismatches()
     if mismatches:
         for message in mismatches:
-            print(f"::error::synced location out of date: {message}",
+            print(f"{ERROR_PREFIX}synced location out of date: {message}",
                   file=sys.stderr)
-        print("::error::pyproject.toml is the source of truth — run "
+        print(f"{ERROR_PREFIX}pyproject.toml is the source of truth — run "
               "`uv run python scripts/bump_version.py <level>` and "
               "commit the result", file=sys.stderr)
         return 1

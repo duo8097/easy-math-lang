@@ -22,7 +22,7 @@ if ($PSBoundParameters.ContainsKey('Jobs')) {
     $buildArgs += @('--jobs', "$Jobs")
 }
 uv run @buildArgs
-if ($LASTEXITCODE -ne 0) { throw "build failed" }
+if ($LASTEXITCODE -ne 0) { throw 'build failed' }
 
 Write-Host 'Build OK:'
 Get-ChildItem -Path dist/easy-math-lang -Name | ForEach-Object { Write-Host "  $_" }

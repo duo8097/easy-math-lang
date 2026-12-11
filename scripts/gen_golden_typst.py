@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Generate the golden Typst outputs used by the performance work.
 
 The generated ``.typ`` source is the compiler's observable contract: a
@@ -10,7 +11,7 @@ per case from:
 
 Run after an intentional compiler-output change::
 
-    python scripts/gen_golden_typst.py
+    python3 scripts/gen_golden_typst.py
 
 The snapshot is a single JSON manifest (source text + exact ``.typ``),
 so later documentation edits do not silently change the reference.
@@ -23,16 +24,15 @@ import contextlib
 import hashlib
 import io
 import json
-import os
 import re
 import sys
 import tempfile
 from pathlib import Path
 
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = REPO_ROOT / 'src'
-OUT_DIR = REPO_ROOT / 'tests' / 'data' / 'golden_typst'
+ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = ROOT / 'src'
+OUT_DIR = ROOT / 'tests' / 'data' / 'golden_typst'
 MANIFEST = OUT_DIR / 'manifest.json'
 MANIFEST_VERSION = 1
 MAX_DOC_SNIPPET_CHARS = 20_000
@@ -81,7 +81,7 @@ def _safe_name(text):
 
 def _doc_snippets():
     """Yield (name, source) for every fenced block in docs/*.md."""
-    for path in sorted((REPO_ROOT / 'docs').glob('*.md')):
+    for path in sorted((ROOT / 'docs').glob('*.md')):
         text = path.read_text(encoding='utf-8')
         lines = text.split('\n')
         inside = False
@@ -107,12 +107,12 @@ def _doc_snippets():
 
 def _file_cases():
     """Yield (name, source) for every checked-in .ezmath example/test input."""
-    roots = [REPO_ROOT / 'examples', REPO_ROOT / 'tests' / 'data']
+    roots = [ROOT / 'examples', ROOT / 'tests' / 'data']
     for root in roots:
         if not root.is_dir():
             continue
         for path in sorted(root.rglob('*.ezmath')):
-            rel = path.relative_to(REPO_ROOT).as_posix()
+            rel = path.relative_to(ROOT).as_posix()
             yield rel, path.read_text(encoding='utf-8-sig')
 
 
@@ -132,8 +132,8 @@ def _compile(source):
         src.write_text(source, encoding='utf-8')
         pipeline.typst = stub
         try:
-            with contextlib.redirect_stdout(io.StringIO()), \
-                    contextlib.redirect_stderr(io.StringIO()):
+            with (contextlib.redirect_stdout(io.StringIO()),
+                  contextlib.redirect_stderr(io.StringIO())):
                 ok = compile_ezmath(str(src), str(out))
         except Exception:
             return None
@@ -185,7 +185,7 @@ def build_manifest():
 
 def main(argv=None):
     """Write ``tests/data/golden_typst/manifest.json``."""
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--quiet', action='store_true',
                         help='do not print the case count')
     args = parser.parse_args(argv)
@@ -194,7 +194,7 @@ def main(argv=None):
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     MANIFEST.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=1) + '\n',
-        encoding='utf-8',
+        encoding='utf-8', newline='\n',
     )
     if not args.quiet:
         print(f'wrote {len(manifest["cases"])} golden cases to {MANIFEST}')

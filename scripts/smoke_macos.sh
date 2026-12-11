@@ -17,6 +17,7 @@ APP="$STAGING/easy-math-editor.app"
 BIN="$APP/Contents/MacOS"
 EDITOR_BIN="$APP/Contents/MacOS/easy-math-editor"
 
+# Print MESSAGE as a GitHub Actions error annotation and exit 1.
 fail() { echo "::error::$*" >&2; exit 1; }
 
 [ -d "$APP" ] || fail "expected staged app at $APP (run the staging step first)"
@@ -100,8 +101,9 @@ else
 fi
 
 echo "== Qt platform plugins (cocoa must be bundled) =="
-ls -l "$APP/Contents/Frameworks/PySide6/Qt/plugins/platforms" || fail "missing Qt platforms plugin dir $APP/Contents/Frameworks/PySide6/Qt/plugins/platforms"
-[ -f "$APP/Contents/Frameworks/PySide6/Qt/plugins/platforms/libqcocoa.dylib" ] || fail "missing libqcocoa.dylib — Qt platform plugin not bundled"
+PLATFORMS="$APP/Contents/Frameworks/PySide6/Qt/plugins/platforms"
+ls -l "$PLATFORMS" || fail "missing Qt platforms plugin dir $PLATFORMS"
+[ -f "$PLATFORMS/libqcocoa.dylib" ] || fail "missing libqcocoa.dylib — Qt platform plugin not bundled"
 
 echo "== editor launches headless =="
 if command -v timeout >/dev/null 2>&1; then
@@ -110,7 +112,8 @@ if command -v timeout >/dev/null 2>&1; then
   QT_QPA_PLATFORM=offscreen timeout 8 "$EDITOR_BIN" >"$TMP/editor.log" 2>&1
   code=$?
   set -e
-  [ "$code" = 124 ] || fail "editor exited early with code $code (log tail: $(tail -20 "$TMP/editor.log"))"
+  [ "$code" = 124 ] \
+    || fail "editor exited early with code $code (log tail: $(tail -20 "$TMP/editor.log"))"
   echo "editor still running at 8s (exit 124) — OK"
 else
   QT_QPA_PLATFORM=offscreen "$EDITOR_BIN" >"$TMP/editor.log" 2>&1 &
@@ -130,7 +133,8 @@ else
 fi
 
 echo "== spctl/xattr (informational; ad-hoc is not notarized) =="
-spctl --assess --type execute -vv "$APP" 2>&1 || echo "(info) spctl rejected — expected without notarization"
+spctl --assess --type execute -vv "$APP" 2>&1 \
+  || echo "(info) spctl rejected — expected without notarization"
 xattr -lr "$APP" 2>&1 | head -20 || echo "(info) no xattr output"
 
 echo "SMOKE OK"
