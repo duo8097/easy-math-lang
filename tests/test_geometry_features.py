@@ -539,7 +539,7 @@ def test_equal_angle_draws_identical_marks():
     assert_all_finite(out)
     arcs = re.findall(
         r'arc\(\(([-\d.]+), ([-\d.]+)\), start: ([\d.]+)deg, '
-        r'stop: ([\d.]+)deg, radius: 0\.400\)', out)
+        r'stop: ([\d.]+)deg, radius: 0\.400, anchor: "origin"\)', out)
     assert len(arcs) == 2, out
     # Same arc on both angles: identical start/stop/radius, one per vertex.
     (_x1, _y1, s1, e1), (_x2, _y2, s2, e2) = arcs
@@ -939,3 +939,17 @@ def test_solving_is_deterministic():
     out = parse_draw_block(_catalog_body('perp'))
     x, y = _point_xy(out, 'C')
     assert (round(x, 3), round(y, 3)) == (0.030, 3.000)
+
+
+def test_arc_markers_are_centred_on_vertex():
+    """CeTZ arc(pos) starts the arc AT pos; without anchor "origin" the
+    marker is drawn off to the side of the vertex instead of between the arms."""
+    pts = "*point(A = 0, 0)\n*point(B = 4, 0)\n*point(C = 2, 3)\n"
+    for cmd in ("*angle(A ; B ; C)", "*angle-value(A ; B ; C)",
+                "*equal-angle(A ; B ; C ; A ; B ; C)"):
+        out = parse_draw_block(pts + cmd)
+        arc_lines = [l for l in out.splitlines() if l.strip().startswith("arc(")]
+        assert arc_lines, cmd
+        assert all('anchor: "origin"' in l for l in arc_lines), cmd
+    out = parse_draw_block("*point(O = 0, 0)\n*point(A = 3, 0)\n*point(B = 0, 3)\n*arc(O ; A ; B)")
+    assert 'anchor: "origin"' in out
