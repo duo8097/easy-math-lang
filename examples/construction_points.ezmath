@@ -1,17 +1,31 @@
-// Construction points: the orthocenter of a triangle, built from
-// two altitude feet and their intersection.
+// Construction points: finding the orthocenter of a triangle.
+//
+// Read this file from top to bottom. The three corners A, B and C are
+// pinned with exact coordinates on purpose — this example is about how
+// the other points are *built* from them, step by step:
+//
+//   1. Ha is the foot of the altitude from A: drop a perpendicular from
+//      A to the opposite side BC, and Ha is where it lands.
+//   2. Hb is the same idea for vertex B.
+//   3. H is where the two altitude lines cross. That meeting point is
+//      called the orthocenter of the triangle.
+//
+// A point built this way is called a construction point: the program
+// computes it from the earlier points, so it always stays exact.
+// Lines starting with // are notes for you — they never appear in
+// the PDF.
 
 *draw(
-    // Free vertices (fixed here so the diagram is exact).
+    // The triangle's corners, fixed so the picture is exact.
     *point(A = 0, 0)
     *point(B = 6, 0)
     *point(C = 2, 5)
 
-    // The two altitude feet — both are constructions.
+    // Step 1 and 2: the feet of two altitudes.
     *point(Ha = foot(A ; line(B ; C)))
     *point(Hb = foot(B ; line(A ; C)))
 
-    // The altitudes meet at the orthocenter H.
+    // Step 3: the two altitudes meet at H, the orthocenter.
     *point(H = intersect(line(A ; Ha) ; line(B ; Hb)))
 
     *triangle(A ; B ; C)

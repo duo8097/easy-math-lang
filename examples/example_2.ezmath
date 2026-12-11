@@ -1,5 +1,11 @@
 # Point M inside triangle ABC
 
+// The figure for the proof below. The four named points A, B, C and M
+// are pinned with coordinates so the picture is clear and stays put.
+// D, E and F are not pinned: each one is placed automatically where
+// a line from a corner through M meets the opposite side. A line
+// starting with // is a note for you — it never appears in the PDF.
+
 *draw(
     *point(A = 2, 6)
     *point(B = 0, 0)
@@ -23,6 +29,9 @@ Let M be a point inside triangle ABC. The rays AM, BM, CM meet BC, CA, AB at D, 
 
 ## a) Prove *frac(MD, AD) + *frac(ME, BE) + *frac(MF, CF) = 1
 
+// Idea: compare each small piece with the whole triangle. Triangles
+// that share a base have areas in proportion to their heights.
+
 Triangles MBC and ABC share the base BC. Since A, M, D are collinear, the distances from M and A to BC are proportional to MD and AD:
 
 *frac(MD, AD) = *frac([MBC], [ABC])
@@ -37,6 +46,9 @@ Adding them, since triangles MBC, MCA, MAB exactly compose triangle ABC:
 
 ## b) Prove *frac(AM, AD) + *frac(BM, BE) + *frac(CM, CF) = 2
 
+// Idea: M sits between A and D, so AM + MD = AD. Rewrite each ratio
+// using part a).
+
 Since M lies between A and D, AM + MD = AD, so:
 
 *frac(AM, AD) = 1 - *frac(MD, AD)
@@ -46,6 +58,9 @@ Similarly for B and C. Adding them and using part a):
 *frac(AM, AD) + *frac(BM, BE) + *frac(CM, CF) = 3 - 1 = 2
 
 ## c) At least one ratio *geq 2 and at least one ratio *leq 2
+
+// Idea: suppose all three ratios were on the same side of 2. Both
+// guesses contradict part a), so neither guess can be right.
 
 Set x = *frac(MD, AD), y = *frac(ME, BE), z = *frac(MF, CF). By part a): x + y + z = 1.
 

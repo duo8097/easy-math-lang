@@ -12,6 +12,14 @@ for those.
 
 ## [Unreleased]
 
+### Changed
+- Rewrote every file in `examples/` for beginners: plain-English
+  comments, small sections in simple-to-hard order, and short
+  realistic problems instead of bare command dumps. Recompiled all
+  example PDFs (including the fixed angle/arc markers);
+  `examples/construction_points.ezmath` is still compiled-checked
+  but intentionally ships without a PDF.
+
 ## [8.0.3] - 2026-12-10
 
 ### Added
