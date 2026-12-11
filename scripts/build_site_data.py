@@ -109,6 +109,16 @@ def build_examples() -> list[dict]:
         for path in sorted(examples_root.rglob('*.ezmath')):
             rel = path.relative_to(examples_root)
             code = path.read_text(encoding='utf-8-sig')
+            # The playground compiles each entry alone in a temp
+            # folder, so an example that loads a sibling asset
+            # (*image(...) or a *use(...) mod file) would fail
+            # with a file-not-found error there. Skip those
+            # files; they still ship as normal examples.
+            body = '\n'.join(
+                line for line in code.splitlines()
+                if not line.lstrip().startswith('//'))
+            if '*image(' in body or '*use(' in body:
+                continue
             examples.append({
                 'name': rel.with_suffix('').as_posix(),
                 'code': code if code.endswith('\n') else code + '\n',
