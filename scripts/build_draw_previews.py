@@ -54,7 +54,6 @@ def render_one(entry) -> tuple[bytes, str]:
     import typst
     from geometry.parsing import parse_draw_block
     from typst_bundle import vendored_packages_dir
-
     from editor.draw_catalog import draw_block_body
 
     body = draw_block_body(entry.example)
@@ -75,7 +74,16 @@ def render_one(entry) -> tuple[bytes, str]:
     return bytes(svg), source
 
 
+def _stale_state(path: str, expected: bytes) -> str | None:
+    """'missing'/'differs' when *path* does not hold *expected*, else None."""
+    if not os.path.isfile(path):
+        return 'missing'
+    with open(path, 'rb') as fh:
+        return None if fh.read() == expected else 'differs'
+
+
 def build(check: bool = False) -> int:
+    """Render every preview; with check=True only verify and report stale."""
     from editor.draw_catalog import CATALOG
 
     rendered: dict[str, dict[str, str]] = {}
@@ -95,13 +103,9 @@ def build(check: bool = False) -> int:
             'svg_sha256': hashlib.sha256(svg).hexdigest(),
         }
         if check:
-            if not os.path.isfile(path):
-                stale.append(f'{entry.id}.svg (missing)')
-            else:
-                with open(path, 'rb') as fh:
-                    current = fh.read()
-                if current != svg:
-                    stale.append(f'{entry.id}.svg (differs)')
+            state = _stale_state(path, svg)
+            if state:
+                stale.append(f'{entry.id}.svg ({state})')
         else:
             with open(path, 'wb') as fh:
                 fh.write(svg)
@@ -111,12 +115,9 @@ def build(check: bool = False) -> int:
     manifest_bytes = (json.dumps(manifest, indent=2, sort_keys=True) +
                       '\n').encode('utf-8')
     if check:
-        if not os.path.isfile(MANIFEST_PATH):
-            stale.append('manifest.json (missing)')
-        else:
-            with open(MANIFEST_PATH, 'rb') as fh:
-                if fh.read() != manifest_bytes:
-                    stale.append('manifest.json (differs)')
+        state = _stale_state(MANIFEST_PATH, manifest_bytes)
+        if state:
+            stale.append(f'manifest.json ({state})')
         if stale:
             print('previews out of date:')
             for item in stale:
@@ -134,6 +135,7 @@ def build(check: bool = False) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Parse --check and run the build/verify pass."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--check', action='store_true',
                         help='verify existing previews instead of writing')

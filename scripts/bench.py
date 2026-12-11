@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Repeatable performance measurements for easy-math-lang.
 
 Everything here is measured, not guessed. The script reports median and
@@ -14,8 +15,6 @@ The ``--profile`` flag also writes ``cProfile`` statistics for the
 translation step to ``tempfile.gettempdir()/ezmath-bench.prof`` (printed
 when profiling) and prints the top functions.
 """
-
-from __future__ import annotations
 
 import argparse
 import contextlib
@@ -45,6 +44,7 @@ IMPORT_TARGETS = {
 
 
 def _env():
+    """Subprocess environment: src/ on PYTHONPATH, Qt offscreen."""
     env = dict(os.environ)
     env['PYTHONPATH'] = str(SRC_DIR) + os.pathsep + env.get('PYTHONPATH', '')
     env['QT_QPA_PLATFORM'] = 'offscreen'
@@ -62,6 +62,7 @@ def _stats(samples):
 
 
 def _timed(fn, runs, warmups=1):
+    """Time *fn* over *runs* runs (after *warmups*) and summarize."""
     for _ in range(warmups):
         fn()
     samples = []
@@ -77,6 +78,7 @@ def _timed(fn, runs, warmups=1):
 # ----------------------------------------------------------------------
 
 def _repeat_block(header, body, count):
+    """*header* followed by *count* copies of *body* (``{i}`` = index)."""
     parts = [header]
     for index in range(count):
         parts.append(body.replace('{i}', str(index)))
@@ -90,22 +92,18 @@ The area is <area> and the ratio is *frac(3 ; 4).
 Inline \\\\alpha + *sqrt(x)\\\\ and a -> b.
 '''
 
-MEDIUM = _repeat_block(
-    '*define(width = 12)\n<area> = calc(<width> * <width>)',
-    'Row {i}: value <area>, *frac(3 ; 4), *sqrt(x), a -> b, *alpha.\n'
-    'Math: \\\\sum(i = 1 ; n ; i)\\\\ and *table(a | b; c | d).',
-    80,
-)
+_CORPUS_HEADER = '*define(width = 12)\n<area> = calc(<width> * <width>)'
+_CORPUS_BODY = ('Row {i}: value <area>, *frac(3 ; 4), *sqrt(x), a -> b, '
+                '*alpha.\n'
+                'Math: \\\\sum(i = 1 ; n ; i)\\\\ and *table(a | b; c | d).')
 
-LARGE = _repeat_block(
-    '*define(width = 12)\n<area> = calc(<width> * <width>)',
-    'Row {i}: value <area>, *frac(3 ; 4), *sqrt(x), a -> b, *alpha.\n'
-    'Math: \\\\sum(i = 1 ; n ; i)\\\\ and *table(a | b; c | d).',
-    600,
-)
+MEDIUM = _repeat_block(_CORPUS_HEADER, _CORPUS_BODY, 80)
+
+LARGE = _repeat_block(_CORPUS_HEADER, _CORPUS_BODY, 600)
 
 
 def _write_corpora(directory):
+    """Write the small/medium/large corpora (plus *draw) into *directory*."""
     cases = {'small': SMALL, 'medium': MEDIUM, 'large': LARGE}
     paths = {}
     for name, source in cases.items():
@@ -129,12 +127,20 @@ def _stub_typst():
                 {'compile': staticmethod(lambda *a, **k: None)})()
 
 
+@contextlib.contextmanager
+def _quiet_output():
+    """Suppress stdout/stderr (compiler progress chatter) in the block."""
+    with (contextlib.redirect_stdout(io.StringIO()),
+          contextlib.redirect_stderr(io.StringIO())):
+        yield
+
+
 def _quiet_compile(compile_ezmath, pipeline, src, out):
+    """Translate *src* to *out* with the Typst backend stubbed out."""
     old = pipeline.typst
     pipeline.typst = _stub_typst()
     try:
-        with contextlib.redirect_stdout(io.StringIO()), \
-                contextlib.redirect_stderr(io.StringIO()):
+        with _quiet_output():
             compile_ezmath(str(src), str(out))
     finally:
         pipeline.typst = old
@@ -196,7 +202,6 @@ def _render_once(typ_file, output, fmt, ppi=None, package_path=None):
 
 def measure_render(paths, runs):
     """Typst source -> PDF and SVG, measured separately from translation."""
-    from compiler import pipeline
     from compiler.pipeline import compile_ezmath
     from typst_bundle import vendored_packages_dir
 
@@ -208,9 +213,7 @@ def measure_render(paths, runs):
             continue
         tmp = Path(tempfile.mkdtemp(prefix=f'ezmath-render-{name}-'))
         try:
-            typ = tmp / f'{name}.typ'
-            with contextlib.redirect_stdout(io.StringIO()), \
-                    contextlib.redirect_stderr(io.StringIO()):
+            with _quiet_output():
                 compile_ezmath(str(src), str(tmp / 'out.pdf'))
             # compile_ezmath writes <stem>.typ next to the source copy;
             # render the source we just generated.
@@ -247,8 +250,7 @@ def measure_end_to_end(runs):
             # Unique source keeps the content cache from hiding render cost.
             index[0] += 1
             src.write_text(f'{MEDIUM}// run {index[0]}\n', encoding='utf-8')
-            with contextlib.redirect_stdout(io.StringIO()), \
-                    contextlib.redirect_stderr(io.StringIO()):
+            with _quiet_output():
                 compile_ezmath(str(src), str(tmp / 'out.pdf'))
 
         return _timed(run, runs)
@@ -256,12 +258,23 @@ def measure_end_to_end(runs):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _run_python(code, *extra_args, text=False):
+    """Run *code* in a fresh interpreter; return the CompletedProcess."""
+    return subprocess.run(
+        [sys.executable, *extra_args, '-c', code],
+        capture_output=True, text=text, cwd=REPO_ROOT, env=_env(),
+        check=False,
+    )
+
+
+def _stderr_tail(proc):
+    """Last 2000 chars of *proc*'s stderr, decoded leniently."""
+    return proc.stderr.decode('utf-8', 'replace')[-2000:]
+
+
 def _importtime(target, key):
     """Run ``-X importtime`` and return the top cumulative imports."""
-    proc = subprocess.run(
-        [sys.executable, '-X', 'importtime', '-c', target],
-        capture_output=True, text=True, cwd=REPO_ROOT, env=_env(), check=False,
-    )
+    proc = _run_python(target, '-X', 'importtime', text=True)
     rows = []
     for line in proc.stderr.splitlines():
         match = re.match(r'import time:\s+(\d+) \|\s+(\d+) \|\s*(\S+)', line)
@@ -276,12 +289,9 @@ def measure_startup(runs, skip_editor=False):
     results = {}
     for name, target in IMPORT_TARGETS.items():
         def run(target=target):
-            proc = subprocess.run(
-                [sys.executable, '-c', target], capture_output=True,
-                cwd=REPO_ROOT, env=_env(), check=False,
-            )
+            proc = _run_python(target)
             if proc.returncode != 0:
-                raise RuntimeError(proc.stderr.decode('utf-8', 'replace')[-2000:])
+                raise RuntimeError(_stderr_tail(proc))
 
         results[f'import_{name}'] = _timed(run, runs, warmups=0)
 
@@ -302,12 +312,9 @@ def measure_startup(runs, skip_editor=False):
     )
 
     def construct_run():
-        proc = subprocess.run(
-            [sys.executable, '-c', script], capture_output=True,
-            cwd=REPO_ROOT, env=_env(), check=False,
-        )
+        proc = _run_python(script)
         if proc.returncode != 0:
-            raise RuntimeError(proc.stderr.decode('utf-8', 'replace')[-2000:])
+            raise RuntimeError(_stderr_tail(proc))
 
     results['editor_construct'] = _timed(construct_run, runs, warmups=0)
     return results
@@ -423,13 +430,9 @@ print(json.dumps({'maxrss_mb': peak_mb()}))
 ''' % (str(SRC_DIR), LARGE)
     samples = []
     for _ in range(max(1, runs)):
-        proc = subprocess.run(
-            [sys.executable, '-c', script], capture_output=True,
-            cwd=REPO_ROOT, env=_env(), check=False,
-        )
+        proc = _run_python(script)
         if proc.returncode != 0:
-            return {'peak_rss_large': {
-                'error': proc.stderr.decode('utf-8', 'replace')[-2000:]}}
+            return {'peak_rss_large': {'error': _stderr_tail(proc)}}
         samples.append(json.loads(proc.stdout)['maxrss_mb'])
     return {'peak_rss_large_mb': {
         'median': round(statistics.median(samples), 1),
@@ -444,6 +447,7 @@ print(json.dumps({'maxrss_mb': peak_mb()}))
 # ----------------------------------------------------------------------
 
 def _print_table(results):
+    """Print one median/min/max row per measurement in *results*."""
     rows = []
     for group, values in results.items():
         if not isinstance(values, dict):
@@ -494,7 +498,7 @@ def run(runs=5, profile=False, skip_editor=False):
 
 def main(argv=None):
     """Parse arguments, run the benchmarks and print/save the results."""
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--runs', type=int, default=5,
                         help='timed runs per metric (default: 5)')
     parser.add_argument('--json', metavar='PATH',

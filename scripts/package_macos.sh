@@ -25,6 +25,7 @@ for arg in "$@"; do
   esac
 done
 
+# Print MESSAGE as a GitHub Actions error annotation and exit 1.
 fail() { echo "::error::$*" >&2; exit 1; }
 
 # --- Inputs ----------------------------------------------------------------

@@ -23,6 +23,13 @@ for those.
   markers), and replaced the old `sine.png` asset with a new
   chart used by the level-3 image example.
 
+### Changed (internal)
+- Tidied `scripts/`: removed dead code and unused imports, documented
+  undocumented helpers, deduplicated repeated blocks in the build,
+  release, site and vendor scripts, normalized shebangs, executable
+  bits and quote style, and corrected `scripts/README.md`. Script
+  paths, interfaces and outputs are unchanged.
+
 ## [8.0.3] - 2026-12-10
 
 ### Added

@@ -29,6 +29,7 @@ OUT_DIR = SITE_DIR / 'assets' / 'playground'
 
 
 def _strip_deps(metadata: str) -> str:
+    """Drop ``Requires-Dist`` lines the browser playground cannot satisfy."""
     lines = metadata.splitlines(keepends=True)
     out = []
     for line in lines:
@@ -41,6 +42,7 @@ def _strip_deps(metadata: str) -> str:
 
 
 def main() -> int:
+    """Build a fresh wheel, rewrite its metadata and copy it to the site."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     for old in OUT_DIR.iterdir():
         if old.is_file():
@@ -67,7 +69,6 @@ def main() -> int:
     # standard filename so micropip can identify the distribution.
     dst_wheel = OUT_DIR / src_wheel.name
     with zipfile.ZipFile(src_wheel) as zin:
-        names = zin.namelist()
         with zipfile.ZipFile(dst_wheel, 'w', zipfile.ZIP_DEFLATED) as zout:
             for info in zin.infolist():
                 data = zin.read(info.filename)

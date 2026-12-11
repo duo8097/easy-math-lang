@@ -10,8 +10,8 @@ heuristic guard, not a proof: the allowlist file
 internals that cannot be translated).
 
 Usage:
-    python scripts/audit_i18n.py           # static audit, grouped by file
-    python scripts/audit_i18n.py --runtime # also walk the UI offscreen in vi
+    python3 scripts/audit_i18n.py           # static audit, grouped by file
+    python3 scripts/audit_i18n.py --runtime # also walk the UI offscreen in vi
 
 The same ``find_violations`` function powers the regression test in
 ``tests/test_i18n.py``.
@@ -50,19 +50,6 @@ DIALOG_HELPERS = {
     'getInt', 'getDouble', 'getItem', 'getOpenFileName',
     'getSaveFileName', 'getExistingDirectory',
 }
-# Registry/dataclass fields that end up in the UI (labels, help text,
-# descriptions, titles). Values here must be catalog keys or go
-# through a translator lookup at the UI layer.
-REGISTRY_FIELDS = {
-    'label', 'help', 'description', 'display',
-}
-# Helper constructors in symbol_registry/draw_catalog whose string
-# arguments become UI text (labels, descriptions, titles, help).
-REGISTRY_HELPERS = {
-    '_req', '_opt', '_dialog', '_direct', '_direct_ascii', '_direct_word',
-    '_math_dialog', '_geo_dialog', 'SymbolField', 'Symbol',
-    'CatalogEntry',
-}
 # Short single-word literals that are not sentences (symbols, glyphs).
 MIN_WORDS = 2
 
@@ -80,6 +67,7 @@ def _is_tr_call(node):
 
 
 def _string_value(node):
+    """Literal string of *node* (f-string parts joined), or None."""
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value
     if isinstance(node, ast.JoinedStr):
@@ -94,10 +82,10 @@ def _string_value(node):
 
 
 def _looks_user_visible(text):
-    """Heuristic: at least two English words, or one word + punctuation."""
+    """Heuristic: at least two words (single tokens are not prose)."""
     if not text or not text.strip():
         return False
-    words = [w for w in text.replace('\n', ' ').split() if w.strip()]
+    words = text.replace('\n', ' ').split()
     if len(words) >= MIN_WORDS:
         return True
     # Single long word with spaces/punct handled above; single short
@@ -106,6 +94,7 @@ def _looks_user_visible(text):
 
 
 def _snippet(node, source_lines):
+    """One-line source excerpt for *node* (at most 120 chars)."""
     try:
         segment = ast.get_source_segment(
             '\n'.join(source_lines), node)
@@ -119,7 +108,13 @@ def _snippet(node, source_lines):
         return ''
 
 
+def _violation(file, line, kind, snippet):
+    """Build one violation dict (the shape every finder returns)."""
+    return {'file': file, 'line': line, 'kind': kind, 'snippet': snippet}
+
+
 def load_allowlist(path=ALLOWLIST):
+    """Allowlist entries from *path*; [] when missing or malformed."""
     try:
         data = json.loads(path.read_text(encoding='utf-8'))
     except (OSError, ValueError):
@@ -128,6 +123,7 @@ def load_allowlist(path=ALLOWLIST):
 
 
 def is_allowlisted(violation, allowlist):
+    """True when an allowlist entry for the file matches the snippet."""
     for entry in allowlist:
         if entry.get('file') != violation['file']:
             continue
@@ -170,20 +166,14 @@ def find_violations(editor_dir=EDITOR_DIR):
                     and isinstance(arg.value, ast.Attribute)
                     and arg.value.attr == 'QMessageBox'
                     for arg in node.args):
-                violations.append({
-                    'file': path.name,
-                    'line': node.lineno,
-                    'kind': 'qt-standard-buttons',
-                    'snippet': _snippet(node, lines),
-                })
+                violations.append(_violation(
+                    path.name, node.lineno, 'qt-standard-buttons',
+                    _snippet(node, lines)))
                 continue
             if method in ('getOpenFileName', 'getSaveFileName'):
-                violations.append({
-                    'file': path.name,
-                    'line': node.lineno,
-                    'kind': 'native-file-dialog',
-                    'snippet': _snippet(node, lines),
-                })
+                violations.append(_violation(
+                    path.name, node.lineno, 'native-file-dialog',
+                    _snippet(node, lines)))
                 continue
             # Skip parent/widget arguments: getText(parent, title, ...)
             # and QMessageBox.critical(parent, title, text, ...) put
@@ -200,16 +190,14 @@ def find_violations(editor_dir=EDITOR_DIR):
                     continue
                 if not _looks_user_visible(text):
                     continue
-                violations.append({
-                    'file': path.name,
-                    'line': getattr(arg, 'lineno', node.lineno),
-                    'kind': method,
-                    'snippet': _snippet(arg, lines) or text[:80],
-                })
+                violations.append(_violation(
+                    path.name, getattr(arg, 'lineno', node.lineno), method,
+                    _snippet(arg, lines) or text[:80]))
     return violations
 
 
 def group_by_file(violations):
+    """Group violations by file name, preserving order."""
     grouped = {}
     for violation in violations:
         grouped.setdefault(violation['file'], []).append(violation)
@@ -224,56 +212,56 @@ def registry_coverage(editor_dir=EDITOR_DIR):
     field label/help, draw title/description and shortcut action
     has a catalog entry in both locales.
     """
-    import json as _json
-
     def _load(locale):
+        """Load the <locale>.json catalog from *editor_dir*."""
         path = Path(editor_dir) / 'locales' / f'{locale}.json'
-        return _json.loads(path.read_text(encoding='utf-8'))
+        return json.loads(path.read_text(encoding='utf-8'))
 
     en, vi = _load('en'), _load('vi')
     missing = []
-    sys.path.insert(0, str(ROOT / 'src'))
+    src = str(ROOT / 'src')
+    if src not in sys.path:
+        sys.path.insert(0, src)
     try:
         from editor.symbol_registry import list_symbols
         from editor.draw_catalog import CATALOG
         from editor.help_dialogs import SHORTCUTS
     except Exception as exc:  # pragma: no cover - import failure is a finding
-        return [{'file': 'registry', 'line': 0, 'kind': 'import',
-                 'snippet': str(exc)}]
+        return [_violation('registry', 0, 'import', str(exc))]
     for symbol in list_symbols():
         key = f'symbol.{symbol.name}.description'
         if symbol.description and (key not in en or key not in vi):
-            missing.append({'file': 'symbol_registry.py', 'line': 0,
-                            'kind': 'missing-catalog', 'snippet': key})
+            missing.append(_violation(
+                'symbol_registry.py', 0, 'missing-catalog', key))
         for field in symbol.fields:
             label_key = f'field_labels.{field.label}'
             if field.label and label_key not in en:
                 # Grid 'Row R Col C' labels use grid.row_col instead.
                 if not field.label.startswith('Row '):
-                    missing.append({'file': 'symbol_registry.py', 'line': 0,
-                                    'kind': 'missing-catalog',
-                                    'snippet': label_key})
+                    missing.append(_violation(
+                        'symbol_registry.py', 0, 'missing-catalog',
+                        label_key))
             if field.help:
                 help_key = f'help.{field.help}'
                 if help_key not in en or help_key not in vi:
-                    missing.append({'file': 'symbol_registry.py', 'line': 0,
-                                    'kind': 'missing-catalog',
-                                    'snippet': help_key})
+                    missing.append(_violation(
+                        'symbol_registry.py', 0, 'missing-catalog',
+                        help_key))
     for entry in CATALOG:
         for suffix in ('title', 'description'):
             key = f'draw.{entry.id}.{suffix}'
             if key not in en or key not in vi:
-                missing.append({'file': 'draw_catalog.py', 'line': 0,
-                                'kind': 'missing-catalog', 'snippet': key})
+                missing.append(_violation(
+                    'draw_catalog.py', 0, 'missing-catalog', key))
     for _shortcut, action_key in SHORTCUTS:
         if action_key not in en or action_key not in vi:
-            missing.append({'file': 'help_dialogs.py', 'line': 0,
-                            'kind': 'missing-catalog',
-                            'snippet': action_key})
+            missing.append(_violation(
+                'help_dialogs.py', 0, 'missing-catalog', action_key))
     return missing
 
 
 def main(argv=None):
+    """Run the static audit, print grouped findings, return exit code."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--runtime', action='store_true',
                         help='also walk the UI offscreen with language=vi')

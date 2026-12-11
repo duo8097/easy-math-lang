@@ -44,6 +44,7 @@ import shutil
 import sys
 import tarfile
 import tempfile
+import tomllib
 import urllib.request
 from pathlib import Path
 
@@ -72,15 +73,8 @@ PRUNE_DIRS = {
     "examples",
 }
 
-# Files pruned after extraction (matched against the file name).
-PRUNE_FILES = {
-    # Documentation PDFs are never needed to compile.
-    # (Upstream already excludes them from the published tarball; this
-    # is belt and braces for future versions.)
-}
-
-
 def _sha256(path: Path) -> str:
+    """SHA-256 hex digest of *path*, read in chunks."""
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1 << 16), b""):
@@ -89,6 +83,7 @@ def _sha256(path: Path) -> str:
 
 
 def _download(url: str, dest: Path) -> None:
+    """Download *url* to *dest*, printing the URL first."""
     print(f"downloading {url}")
     with urllib.request.urlopen(url, timeout=60) as response:
         with dest.open("wb") as handle:
@@ -97,8 +92,6 @@ def _download(url: str, dest: Path) -> None:
 
 def _read_manifest(package_dir: Path) -> tuple[str, str]:
     """Return (name, version) from the package's typst.toml."""
-    import tomllib
-
     manifest = package_dir / "typst.toml"
     with manifest.open("rb") as handle:
         data = tomllib.load(handle)
@@ -107,6 +100,7 @@ def _read_manifest(package_dir: Path) -> tuple[str, str]:
 
 
 def _prune(package_dir: Path) -> None:
+    """Remove compile-unneeded dirs and PDFs under *package_dir*."""
     for dirpath, dirnames, filenames in os.walk(package_dir, topdown=True):
         keep = []
         for dirname in dirnames:
@@ -116,7 +110,8 @@ def _prune(package_dir: Path) -> None:
                 keep.append(dirname)
         dirnames[:] = keep
         for filename in filenames:
-            if filename.lower().endswith(".pdf") or filename in PRUNE_FILES:
+            # Documentation PDFs are never needed to compile.
+            if filename.lower().endswith(".pdf"):
                 os.remove(os.path.join(dirpath, filename))
     # Drop directories that are now empty (the tarballs ship an empty
     # gallery/ directory for CeTZ).
@@ -126,6 +121,7 @@ def _prune(package_dir: Path) -> None:
 
 
 def _tree_size(package_dir: Path) -> int:
+    """Total byte size of every file under *package_dir*."""
     total = 0
     for dirpath, _, filenames in os.walk(package_dir):
         for filename in filenames:
@@ -134,16 +130,17 @@ def _tree_size(package_dir: Path) -> int:
 
 
 def _format_size(num_bytes: int) -> str:
+    """Human-readable size: whole bytes, else one-decimal KiB/MiB/GiB."""
     size = float(num_bytes)
     for unit in ("B", "KiB", "MiB", "GiB"):
         if size < 1024 or unit == "GiB":
             return f"{size:.1f} {unit}" if unit != "B" else f"{int(size)} B"
         size /= 1024
-    return f"{num_bytes} B"
 
 
 def _extract_verified(archive: Path, target: Path, name: str, version: str,
                       expected_sha256: str) -> None:
+    """Verify *archive*'s hash, then extract it onto *target* atomically."""
     actual = _sha256(archive)
     if actual != expected_sha256:
         raise SystemExit(
@@ -168,7 +165,15 @@ def _extract_verified(archive: Path, target: Path, name: str, version: str,
         raise
 
 
+def _toml_mismatch(path: Path, name: str, version: str,
+                   manifest_name: str, manifest_version: str) -> str:
+    """Message used when a package's typst.toml disagrees with its pin."""
+    return (f"{path}: typst.toml says {manifest_name} {manifest_version}, "
+            f"expected {name} {version}")
+
+
 def _check_tree() -> list[str]:
+    """Offline problems found in the vendored tree ([] means healthy)."""
     problems = []
     for name, version, _ in PACKAGES:
         package_dir = VENDOR / "preview" / name / version
@@ -181,13 +186,13 @@ def _check_tree() -> list[str]:
             problems.append(f"{package_dir}: cannot read typst.toml: {exc}")
             continue
         if (manifest_name, manifest_version) != (name, version):
-            problems.append(
-                f"{package_dir}: typst.toml says "
-                f"{manifest_name} {manifest_version}, expected {name} {version}")
+            problems.append(_toml_mismatch(
+                package_dir, name, version, manifest_name, manifest_version))
     return problems
 
 
 def main(argv: list[str]) -> int:
+    """Download/refresh the vendored packages, or --check them offline."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
         "--check", action="store_true",
@@ -215,10 +220,8 @@ def main(argv: list[str]) -> int:
             _prune(target)
             manifest_name, manifest_version = _read_manifest(target)
             if (manifest_name, manifest_version) != (name, version):
-                raise SystemExit(
-                    f"{target}: typst.toml says "
-                    f"{manifest_name} {manifest_version}, "
-                    f"expected {name} {version}")
+                raise SystemExit(_toml_mismatch(
+                    target, name, version, manifest_name, manifest_version))
             size = _tree_size(target)
             total += size
             print(f"vendored {name} {version}: {_format_size(size)} "
