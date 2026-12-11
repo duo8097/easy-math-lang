@@ -65,6 +65,11 @@ STAGING = ROOT / "build" / "dist-staging"
 # Final shared bundle directory (contains the exes + one _internal).
 SHARED_DIR = "easy-math-lang"
 
+# PyInstaller --add-data separator and the fcitx5 plugin destination
+# inside PySide6's plugin tree (shared by the CI/system plugin helpers).
+ADD_DATA_SEP = ";" if os.name == "nt" else ":"
+FCITX5_PLUGIN_DEST = "PySide6/Qt/plugins/platforminputcontexts"
+
 # Vendored Typst packages (offline *draw): shipped exactly once, in the
 # editor build — its _internal/ is the shared library directory every
 # executable in the assembled bundle reuses (see _assemble()).
@@ -115,6 +120,7 @@ EDITOR_HIDDEN = [
 
 
 def _system_fcitx5_enabled() -> bool:
+    """True when system-fcitx5 bundling is enabled (env var or Arch)."""
     return (os.environ.get("EASYMATH_BUNDLE_SYSTEM_FCITX5") == "1"
             or Path("/etc/arch-release").exists())
 
@@ -147,9 +153,8 @@ def _system_fcitx5_plugin_adddata() -> list[str]:
     if not linux_ime._check_version_match(system_version, pyside6_version):
         return []
     print(f"Bundling the matching system fcitx5 Qt plugin (Qt {system_version})")
-    sep = ";" if os.name == "nt" else ":"
     return ["--add-data",
-            f"{plugin}{sep}PySide6/Qt/plugins/platforminputcontexts"]
+            f"{plugin}{ADD_DATA_SEP}{FCITX5_PLUGIN_DEST}"]
 
 
 def _executable(name: str) -> str:
@@ -182,12 +187,12 @@ def _ci_fcitx5_plugin_adddata() -> list[str]:
         return []
     print(f"Bundling CI-built fcitx5 Qt plugin into the editor bundle: "
           f"{plugin_path}")
-    sep = ";" if os.name == "nt" else ":"
     return ["--add-data",
-            f"{plugin_path}{sep}PySide6/Qt/plugins/platforminputcontexts"]
+            f"{plugin_path}{ADD_DATA_SEP}{FCITX5_PLUGIN_DEST}"]
 
 
 def _run(cmd: list[str], cache_dir: Path) -> None:
+    """Print and run *cmd* with an isolated PyInstaller cache directory."""
     print("$ " + " ".join(cmd), flush=True)
     # PyInstaller's binary cache is mutable; concurrent targets must not
     # rewrite the same cached DLL/shared library.
@@ -201,7 +206,7 @@ def _build(name: str, import_line: str, full_pyside6: bool,
     # Stable paths and unchanged shim mtimes let PyInstaller reuse Analysis/PYZ.
     generated = ROOT / "build" / "entrypoints" / name
     generated.mkdir(parents=True, exist_ok=True)
-    shim = generated / f"{name.replace('-', '_')}_entry.py"
+    shim = generated / f"{name.replace("-", "_")}_entry.py"
     source = f"{import_line}\nif __name__ == '__main__':\n    main()\n"
     if not shim.exists() or shim.read_text(encoding="utf-8") != source:
         shim.write_text(source, encoding="utf-8")
@@ -263,8 +268,8 @@ def _build(name: str, import_line: str, full_pyside6: bool,
         cmd += ["--exclude-module", module]
 
     if name == "easy-math-editor":
-        for mod in EDITOR_HIDDEN:
-            cmd += ["--hidden-import", mod]
+        for module in EDITOR_HIDDEN:
+            cmd += ["--hidden-import", module]
         if full_pyside6:
             cmd += ["--collect-all", "PySide6"]
         else:
@@ -275,8 +280,7 @@ def _build(name: str, import_line: str, full_pyside6: bool,
             cmd += ["--hidden-import", "PySide6.QtSvg"]
         previews = ROOT / "src" / "editor" / "assets" / "draw_previews"
         if previews.is_dir():
-            sep = ";" if os.name == "nt" else ":"
-            cmd += ["--add-data", f"{previews}{sep}editor/assets/draw_previews"]
+            cmd += ["--add-data", f"{previews}{ADD_DATA_SEP}editor/assets/draw_previews"]
         # Translation catalogs (editor/locales/*.json): bundled as data
         # files under editor/locales/ so the frozen editor resolves
         # them via paths.resource_path('editor', 'locales') exactly
@@ -284,8 +288,7 @@ def _build(name: str, import_line: str, full_pyside6: bool,
         # build fast, like the vendored Typst packages.
         locales = ROOT / "src" / "editor" / "locales"
         if locales.is_dir():
-            sep = ";" if os.name == "nt" else ":"
-            cmd += ["--add-data", f"{locales}{sep}editor/locales"]
+            cmd += ["--add-data", f"{locales}{ADD_DATA_SEP}editor/locales"]
         else:
             raise SystemExit(
                 f"::error::{locales} is missing — the frozen editor "
@@ -294,8 +297,7 @@ def _build(name: str, import_line: str, full_pyside6: bool,
         # UI icons (editor/assets/icons/*.svg, Lucide ISC/MIT).
         ui_icons = ROOT / "src" / "editor" / "assets" / "icons"
         if ui_icons.is_dir():
-            sep = ";" if os.name == "nt" else ":"
-            cmd += ["--add-data", f"{ui_icons}{sep}editor/assets/icons"]
+            cmd += ["--add-data", f"{ui_icons}{ADD_DATA_SEP}editor/assets/icons"]
         else:
             raise SystemExit(
                 f"::error::{ui_icons} is missing — the frozen editor "
@@ -313,14 +315,12 @@ def _build(name: str, import_line: str, full_pyside6: bool,
                 f"::error::{icon_png} is missing — the frozen editor "
                 f"cannot set its window icon. Copy icons/ezmath-256.png "
                 f"there first.")
-        sep = ";" if os.name == "nt" else ":"
-        cmd += ["--add-data", f"{icon_png}{sep}editor/assets"]
+        cmd += ["--add-data", f"{icon_png}{ADD_DATA_SEP}editor/assets"]
         # Default math command table (commands.toml): shipped as package
         # data so the frozen compiler can load its command registry.
         commands_toml = ROOT / "src" / "compiler" / "commands.toml"
         if commands_toml.is_file():
-            sep = ";" if os.name == "nt" else ":"
-            cmd += ["--add-data", f"{commands_toml}{sep}compiler"]
+            cmd += ["--add-data", f"{commands_toml}{ADD_DATA_SEP}compiler"]
         else:
             raise SystemExit(
                 f"::error::{commands_toml} is missing — the frozen "
@@ -328,9 +328,8 @@ def _build(name: str, import_line: str, full_pyside6: bool,
         # Vendored Typst packages: one copy under the shared _internal/,
         # reused by the CLI and the LSP (sys._MEIPASS/typst-packages).
         if VENDOR_TYPST_PACKAGES.is_dir():
-            sep = ";" if os.name == "nt" else ":"
             print(f"Bundling vendored Typst packages: {VENDOR_TYPST_PACKAGES}")
-            cmd += ["--add-data", f"{VENDOR_TYPST_PACKAGES}{sep}typst-packages"]
+            cmd += ["--add-data", f"{VENDOR_TYPST_PACKAGES}{ADD_DATA_SEP}typst-packages"]
         else:
             raise SystemExit(
                 f"::error::{VENDOR_TYPST_PACKAGES} is missing — the frozen "
@@ -375,7 +374,6 @@ def _assemble() -> None:
     shutil.copy2(cli_exe, shared / _executable("easy-math-lang"))
     shutil.copy2(lsp_exe, shared / _executable("easy-math-lsp"))
 
-    editor_dest = shared / _executable("easy-math-editor")
     if editor_app.is_dir():
         # macOS: the editor ships as an .app bundle; its ``Contents/Frameworks``
         # directory is the shared library directory. Helper executables placed
@@ -396,7 +394,7 @@ def _assemble() -> None:
             print(f"::error::missing build output: {editor_exe}",
                   file=sys.stderr)
             raise SystemExit(1)
-        shutil.copy2(editor_exe, editor_dest)
+        shutil.copy2(editor_exe, shared / _executable("easy-math-editor"))
         shutil.copytree(editor_bundle / "_internal", shared / "_internal",
                         dirs_exist_ok=True)
 
@@ -423,6 +421,7 @@ def _alias() -> None:
 
 
 def main(argv: list[str]) -> int:
+    """Parse arguments, build every binary and assemble the shared bundle."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
         "--jobs", type=int,

@@ -32,8 +32,6 @@ Rules:
     / ``git push origin`` commands for you to run yourself.
 """
 
-from __future__ import annotations
-
 import argparse
 import difflib
 import os
@@ -41,6 +39,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -59,7 +58,7 @@ CHANGELOG_UNRELEASED = '## [Unreleased]'
 VERSION_RE = re.compile(r'^\d+\.\d+\.\d+(-rc\.\d+)?$')
 # pacman's pkgver may not contain '-'; the rc suffix is squashed
 # ('7.1.0-rc.1' -> '7.1.0rc1'). installers and tests share this rule.
-_PKUVER_RE = re.compile(r'^(\d+\.\d+\.\d+)(?:-rc\.(\d+))?$')
+_PKGVER_RE = re.compile(r'^(\d+\.\d+\.\d+)(?:-rc\.(\d+))?$')
 
 
 class BumpError(Exception):
@@ -68,7 +67,7 @@ class BumpError(Exception):
 
 def pkgbuild_pkgver(version):
     """Map a semver version to a pacman-safe ``pkgver`` placeholder."""
-    match = _PKUVER_RE.match(normalize_version(version))
+    match = _PKGVER_RE.match(normalize_version(version))
     if not match:
         raise BumpError(f'cannot map {version!r} to a pacman pkgver')
     core, rc = match.group(1), match.group(2)
@@ -77,19 +76,17 @@ def pkgbuild_pkgver(version):
 
 def project_version(root=ROOT):
     """The version declared in ``pyproject.toml``."""
-    import tomllib
-
     with open(root / 'pyproject.toml', 'rb') as handle:
         return tomllib.load(handle)['project']['version']
 
 
-def _sub_count(pattern, text, name):
+def _require_one_match(pattern, text, name):
+    """Raise BumpError unless *pattern* matches *text* exactly once."""
     matches = pattern.findall(text)
     if len(matches) != 1:
         raise BumpError(
             f'{name}: expected exactly one match, found {len(matches)} '
             f'(anchor missing or duplicated?)')
-    return matches[0]
 
 
 # ----------------------------------------------------------------------
@@ -97,37 +94,39 @@ def _sub_count(pattern, text, name):
 # ----------------------------------------------------------------------
 
 def edit_pyproject(text, old_version, new_version):
+    """Replace the ``[project] version`` line in pyproject.toml *text*."""
     pattern = re.compile(r'(?m)^version = "[^"]+"$')
-    _sub_count(pattern, text, 'pyproject.toml [project] version')
+    _require_one_match(pattern, text, 'pyproject.toml [project] version')
     return pattern.sub(f'version = "{new_version}"', text, count=1)
 
 
 def edit_update_py(text, old_version, new_version):
+    """Replace ``FALLBACK_VERSION`` in src/compiler/update.py *text*."""
     pattern = re.compile(r"(?m)^FALLBACK_VERSION = '[^']*'$")
-    _sub_count(pattern, text, 'src/compiler/update.py FALLBACK_VERSION')
+    _require_one_match(pattern, text, 'src/compiler/update.py FALLBACK_VERSION')
     return pattern.sub(f"FALLBACK_VERSION = '{new_version}'", text, count=1)
 
 
 def edit_pkgbuild(text, old_version, new_version):
+    """Replace ``pkgver=`` in installer/PKGBUILD *text* (pacman-safe)."""
     pattern = re.compile(r'(?m)^pkgver=[^\s]+$')
-    _sub_count(pattern, text, 'installer/PKGBUILD pkgver')
+    _require_one_match(pattern, text, 'installer/PKGBUILD pkgver')
     return pattern.sub(f'pkgver={pkgbuild_pkgver(new_version)}', text, count=1)
 
 
 def edit_bug_report(text, old_version, new_version):
+    """Replace the version ``placeholder:`` in the bug-report template."""
     pattern = re.compile(r'(?m)^(\s*)placeholder: "[^"]*"$')
-    _sub_count(pattern, text, '.github/ISSUE_TEMPLATE/bug_report.yml placeholder')
+    _require_one_match(pattern, text, '.github/ISSUE_TEMPLATE/bug_report.yml placeholder')
     return pattern.sub(lambda m: f'{m.group(1)}placeholder: "{new_version}"',
                        text, count=1)
 
 
 LITERAL_FILES = [
-    ('pyproject.toml', edit_pyproject, 'pyproject.toml [project] version'),
-    ('src/compiler/update.py', edit_update_py,
-     'src/compiler/update.py FALLBACK_VERSION'),
-    ('installer/PKGBUILD', edit_pkgbuild, 'installer/PKGBUILD pkgver'),
-    ('.github/ISSUE_TEMPLATE/bug_report.yml', edit_bug_report,
-     '.github/ISSUE_TEMPLATE/bug_report.yml placeholder'),
+    ('pyproject.toml', edit_pyproject),
+    ('src/compiler/update.py', edit_update_py),
+    ('installer/PKGBUILD', edit_pkgbuild),
+    ('.github/ISSUE_TEMPLATE/bug_report.yml', edit_bug_report),
 ]
 
 CHANGELOG = 'CHANGELOG.md'
@@ -136,10 +135,6 @@ CHANGELOG = 'CHANGELOG.md'
 # ----------------------------------------------------------------------
 # CHANGELOG
 # ----------------------------------------------------------------------
-
-def _split_lines_keepends(text):
-    return text.splitlines(keepends=True)
-
 
 def _section_bounds(lines, start_index):
     """(start, end) line indices of the section starting at *start_index*."""
@@ -152,6 +147,7 @@ def _section_bounds(lines, start_index):
 
 
 def _entry_body(lines, start, end):
+    """Section body lines between *start* and *end*, blank edges trimmed."""
     body = [line.rstrip('\n') for line in lines[start + 1:end]]
     while body and not body[0].strip():
         body.pop(0)
@@ -162,7 +158,7 @@ def _entry_body(lines, start, end):
 
 def edit_changelog(text, old_version, new_version, date, force):
     """Rename [Unreleased] -> [NEW] - DATE; insert fresh [Unreleased]."""
-    lines = _split_lines_keepends(text)
+    lines = text.splitlines(keepends=True)
     unrel = [i for i, line in enumerate(lines)
              if line.rstrip('\n') == CHANGELOG_UNRELEASED]
     if len(unrel) != 1:
@@ -187,7 +183,7 @@ def edit_changelog(text, old_version, new_version, date, force):
     link_pattern = re.compile(
         r'(?m)^\[Unreleased\]: ' + re.escape(RELEASE_URL)
         + r'/compare/v[^\s]+\.\.\.HEAD$')
-    _sub_count(link_pattern, text, 'CHANGELOG.md [Unreleased] compare link')
+    _require_one_match(link_pattern, text, 'CHANGELOG.md [Unreleased] compare link')
     text = link_pattern.sub(
         f'[Unreleased]: {RELEASE_URL}/compare/v{new_version}...HEAD\n'
         f'[{new_version}]: {RELEASE_URL}/compare/v{old_version}...v{new_version}',
@@ -200,11 +196,20 @@ def edit_changelog(text, old_version, new_version, date, force):
 # ----------------------------------------------------------------------
 
 class FileEdit:
-    def __init__(self, relpath, old, new, label):
+    """One computed file rewrite: *relpath* with its old and new texts."""
+
+    def __init__(self, relpath, old, new):
         self.relpath = relpath
         self.old = old
         self.new = new
-        self.label = label
+
+
+def _read_text_or_raise(root, relpath):
+    """Read *relpath* under *root* as UTF-8, raising BumpError on failure."""
+    try:
+        return (root / relpath).read_text(encoding='utf-8')
+    except OSError as exc:
+        raise BumpError(f'cannot read {relpath}: {exc}') from exc
 
 
 def compute_edits(root, new_version, date, no_changelog=False, force=False):
@@ -212,39 +217,28 @@ def compute_edits(root, new_version, date, no_changelog=False, force=False):
     old_version = project_version(root)
     edits = []
 
-    for relpath, edit_fn, label in LITERAL_FILES:
-        path = root / relpath
-        try:
-            old_text = path.read_text(encoding='utf-8')
-        except OSError as exc:
-            raise BumpError(f'cannot read {relpath}: {exc}') from exc
+    for relpath, edit_fn in LITERAL_FILES:
+        old_text = _read_text_or_raise(root, relpath)
         new_text = edit_fn(old_text, old_version, new_version)
-        edits.append(FileEdit(relpath, old_text, new_text, label))
+        edits.append(FileEdit(relpath, old_text, new_text))
 
     if not no_changelog:
-        changelog_path = root / CHANGELOG
-        try:
-            changelog_old = changelog_path.read_text(encoding='utf-8')
-        except OSError as exc:
-            raise BumpError(f'cannot read {CHANGELOG}: {exc}') from exc
+        changelog_old = _read_text_or_raise(root, CHANGELOG)
         changelog_new = edit_changelog(changelog_old, old_version,
                                        new_version, date, force)
-        edits.append(FileEdit(CHANGELOG, changelog_old, changelog_new,
-                              'CHANGELOG.md'))
+        edits.append(FileEdit(CHANGELOG, changelog_old, changelog_new))
     return edits
 
 
 def find_version_mismatches(root):
     """Return a list of (relpath, label, found) where relpath disagrees
     with pyproject.toml. Used by --check, tests and the tag guard."""
-    import tomllib
-
     mismatches = []
-    with open(root / 'pyproject.toml', 'rb') as handle:
-        version = tomllib.load(handle)['project']['version']
+    version = project_version(root)
     pkgver = pkgbuild_pkgver(version)
 
     def _check(relpath, pattern, label, expect=None):
+        """Record a mismatch when *relpath* disagrees with *version*."""
         path = root / relpath
         try:
             text = path.read_text(encoding='utf-8')
@@ -292,7 +286,8 @@ def find_version_mismatches(root):
         if not re.search(r'(?m)^## \[' + re.escape(version) + r'\] - \d{4}-\d{2}-\d{2}$', cl):
             mismatches.append((CHANGELOG, 'CHANGELOG.md released section',
                                'missing or wrong version heading'))
-        if not re.search(r'(?m)^\[Unreleased\]: .*compare/v' + re.escape(version) + r'\.\.\.HEAD$', cl):
+        if not re.search(r'(?m)^\[Unreleased\]: .*compare/v'
+                         + re.escape(version) + r'\.\.\.HEAD$', cl):
             mismatches.append((CHANGELOG, 'CHANGELOG.md [Unreleased] link',
                                'missing or stale compare target'))
 
@@ -316,6 +311,7 @@ def _atomic_write_file(path, text):
 
 
 def _mkstemp_in(directory):
+    """Create a temp file in *directory*; return (fd, path) like mkstemp."""
     import tempfile
 
     os.makedirs(directory, exist_ok=True)
@@ -333,23 +329,23 @@ def write_edits(root, edits):
             _atomic_write_file(path, edit.new)
             written.append(edit.relpath)
     except BaseException:
-        for relpath, old in snapshots.items():
-            try:
-                _atomic_write_file(root / relpath, old)
-            except OSError:
-                pass  # best effort; report below
+        _restore_files(root, snapshots)
         raise BumpError('a write failed — all files were restored') from None
     return written
+
+
+def _read_bytes_or_none(path):
+    """Bytes of *path*, or None when it cannot be read."""
+    try:
+        return path.read_bytes()
+    except OSError:
+        return None
 
 
 def run_uv_lock(root, uv_runner=None, uv_lock_name='uv'):
     """Refresh uv.lock via ``uv lock``; never hand-edit the file."""
     lock_path = root / 'uv.lock'
-    before = None
-    try:
-        before = lock_path.read_bytes()
-    except OSError:
-        before = None
+    before = _read_bytes_or_none(lock_path)
     if uv_runner is not None:
         result = uv_runner([uv_lock_name, 'lock'], cwd=str(root))
         if result != 0:
@@ -387,6 +383,7 @@ def _restore_files(root, snapshots):
 
 
 def unified_diff(edits):
+    """Unified diff text of every edit, a/ b/ prefixed by relpath."""
     out = []
     for edit in edits:
         old_lines = edit.old.splitlines(keepends=True)
@@ -398,6 +395,7 @@ def unified_diff(edits):
 
 
 def validate_target(current, target, force):
+    """Return *target* when valid and (unless *force*) newer than *current*."""
     if not VERSION_RE.match(target):
         raise BumpError(
             f'invalid version {target!r} (expected X.Y.Z or X.Y.Z-rc.N)')
@@ -432,6 +430,7 @@ def resolve_target(current, spec, force):
 
 
 def build_parser():
+    """Build the command-line argument parser."""
     parser = argparse.ArgumentParser(
         prog='bump_version.py',
         description='Bump the project version everywhere in one command.')
@@ -456,10 +455,13 @@ def build_parser():
 
 
 def main(argv=None, *, root=None, uv_runner=None, out=print, err=None):
+    """Bump the version everywhere; return the process exit code."""
     root_path = Path(root) if root is not None else ROOT
     err = err or (lambda msg: print(msg, file=sys.stderr))
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    import datetime
 
     date = args.date
     if date is not None:
@@ -467,15 +469,11 @@ def main(argv=None, *, root=None, uv_runner=None, out=print, err=None):
             err(f'error: --date must be YYYY-MM-DD (got {date!r})')
             return 2
         try:
-            import datetime
-
             datetime.date.fromisoformat(date)
         except ValueError:
             err(f'error: --date is not a real date (got {date!r})')
             return 2
     else:
-        import datetime
-
         date = datetime.date.today().isoformat()
 
     try:
@@ -497,10 +495,7 @@ def main(argv=None, *, root=None, uv_runner=None, out=print, err=None):
     try:
         snapshots = {edit.relpath: edit.old for edit in edits}
         uv_lock_path = root_path / 'uv.lock'
-        try:
-            uv_before = uv_lock_path.read_bytes()
-        except OSError:
-            uv_before = None
+        uv_before = _read_bytes_or_none(uv_lock_path)
         written = write_edits(root_path, edits)
         run_uv_lock(root_path, uv_runner=uv_runner)
     except BumpError as exc:
@@ -527,12 +522,10 @@ def main(argv=None, *, root=None, uv_runner=None, out=print, err=None):
             return 1
         out(f'Committed chore(release): v{new_version} (not pushed, no tag)')
         out('To publish, run:')
-        out(f'  git tag -a v{new_version} -m "Easy Math Lang v{new_version}"')
-        out(f'  git push origin v{new_version}')
     else:
         out('Review the diff, then commit, then tag (no tag was created):')
-        out(f'  git tag -a v{new_version} -m "Easy Math Lang v{new_version}"')
-        out(f'  git push origin v{new_version}')
+    out(f'  git tag -a v{new_version} -m "Easy Math Lang v{new_version}"')
+    out(f'  git push origin v{new_version}')
     return 0
 
 
