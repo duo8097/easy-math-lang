@@ -64,7 +64,8 @@ WINDOW_HEIGHT = 800
 SCALE_FACTOR = 2
 
 # The document shown in the editor screenshots: a real example file.
-EDITOR_EXAMPLE = REPO_ROOT / 'examples' / 'example_2.ezmath'
+EDITOR_EXAMPLE = (REPO_ROOT / 'examples' / '03-advanced'
+                  / '04-proof-with-a-figure.ezmath')
 
 # The app icon, copied verbatim from the repository.
 ICON_SOURCE = REPO_ROOT / 'icons' / 'ezmath-icon.png'

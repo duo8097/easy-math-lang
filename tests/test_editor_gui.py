@@ -385,7 +385,7 @@ def test_zoom_in_out_reset_and_clamp(window):
 def test_placeholder_guides_new_users(window):
     placeholder = window.editor.placeholderText()
     assert placeholder != ''
-    assert 'example.ezmath' in placeholder
+    assert '01-hello-math.ezmath' in placeholder
 
 
 def test_tab_width_is_four_spaces(window):

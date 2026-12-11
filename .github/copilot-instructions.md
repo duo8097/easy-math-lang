@@ -299,7 +299,7 @@ uv sync
 uv run pytest tests/ --ignore=tests/test_packaged_build.py -v
 
 # Compile examples
-uv run easy-math-lang examples/example.ezmath
+uv run easy-math-lang examples/01-beginner/01-hello-math.ezmath
 
 # Run LSP server
 uv run easy-math-lsp
@@ -311,7 +311,7 @@ uv run easy-math-editor
 uv run python scripts/build_binaries.py
 
 # Test with strict mode (CI)
-uv run easy-math-lang --strict examples/example.ezmath
+uv run easy-math-lang --strict examples/01-beginner/01-hello-math.ezmath
 ```
 
 ### Important Files to Reference

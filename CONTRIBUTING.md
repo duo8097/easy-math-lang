@@ -29,7 +29,7 @@ uv sync
 included). Sanity check:
 
 ```
-uv run easy-math-lang examples/example.ezmath    # writes examples/example.pdf
+uv run easy-math-lang examples/01-beginner/01-hello-math.ezmath    # writes the matching PDF beside it
 uv run pytest tests/ -v                          # full test suite
 uv run easy-math-editor                          # desktop editor (optional)
 ```

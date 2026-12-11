@@ -31,8 +31,8 @@ trap 'rm -rf "$TMP"' EXIT
 echo "== compiler version =="
 "$BIN/easy-math-lang" --version
 
-echo "== PDF: examples/example.ezmath =="
-"$BIN/easy-math-lang" examples/example.ezmath "$TMP/smoke.pdf"
+echo "== PDF: examples/01-beginner/01-hello-math.ezmath =="
+"$BIN/easy-math-lang" examples/01-beginner/01-hello-math.ezmath "$TMP/smoke.pdf"
 [ -s "$TMP/smoke.pdf" ] || fail "compiler produced an empty PDF"
 
 # PNG/SVG with several pages land as stem-1.ext, stem-2.ext, ... — accept
@@ -49,15 +49,15 @@ assert_files() {
 }
 
 echo "== PNG export =="
-"$BIN/easy-math-lang" --format png examples/example.ezmath -o "$TMP/smoke.png"
+"$BIN/easy-math-lang" --format png examples/01-beginner/01-hello-math.ezmath -o "$TMP/smoke.png"
 assert_files "$TMP/smoke.png"
 
 echo "== SVG export =="
-"$BIN/easy-math-lang" --format svg examples/example.ezmath -o "$TMP/smoke.svg"
+"$BIN/easy-math-lang" --format svg examples/01-beginner/01-hello-math.ezmath -o "$TMP/smoke.svg"
 assert_files "$TMP/smoke.svg"
 
 echo "== HTML export =="
-"$BIN/easy-math-lang" --format html examples/example.ezmath -o "$TMP/smoke.html"
+"$BIN/easy-math-lang" --format html examples/01-beginner/01-hello-math.ezmath -o "$TMP/smoke.html"
 [ -s "$TMP/smoke.html" ] || fail "compiler produced an empty HTML file"
 
 echo "== *draw offline (vendored CeTZ bundle, no network) =="

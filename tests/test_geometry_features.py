@@ -621,10 +621,12 @@ def _draw_blocks_in(text):
 
 
 def test_examples_file_blocks_compile():
-    """Every *draw block in examples/draw_test.ezmath (including the
+    """Every *draw block in
+    examples/03-advanced/01-constrained-draw.ezmath (including the
     equal-angle one) solves and generates Typst without diagnostics."""
     path = os.path.join(
-        os.path.dirname(__file__), '..', 'examples', 'draw_test.ezmath')
+        os.path.dirname(__file__), '..', 'examples', '03-advanced',
+        '01-constrained-draw.ezmath')
     with open(path, encoding='utf-8') as handle:
         blocks = _draw_blocks_in(handle.read())
     assert len(blocks) == 4
@@ -800,27 +802,26 @@ def test_gallery_auto_examples_satisfy_constraints(entry_id, check):
 def test_example_files_auto_examples_satisfy_constraints():
     """The example files' solver-placed points satisfy their constraints."""
     exdir = os.path.join(os.path.dirname(__file__), '..', 'examples')
-    with open(os.path.join(exdir, 'draw_test.ezmath'), encoding='utf-8') as h:
+    with open(os.path.join(exdir, '03-advanced',
+               '01-constrained-draw.ezmath'), encoding='utf-8') as h:
         blocks = {i: b for i, b in enumerate(_draw_blocks_in(h.read()))}
     assert len(blocks) == 4
     P = _pts(_solve(blocks[0]))
     _check_right_triangle(P)                    # right triangle at A
     _check_isosceles(_pts(_solve(blocks[1])), 'D', 'E', 'F')
-    _check_tangent(_pts(_solve(blocks[2])), 'O', 'P', 'Q')
-    _check_equal_angles(_pts(_solve(blocks[3])), 'A', 'B', 'C', 'D', 'E', 'F')
-
-    # example_3.ezmath: right triangle clone + the pinned on-circle demo.
-    with open(os.path.join(exdir, 'example_3.ezmath'), encoding='utf-8') as h:
-        ex3 = _draw_blocks_in(h.read())
-    _check_right_triangle(_pts(_solve(ex3[0])))
-    P = _pts(_solve(ex3[1]))
+    P = _pts(_solve(blocks[2]))
+    _check_tangent(P, 'O', 'P', 'Q')
     assert P['P'] == (3.0, 0.0)                 # pinned points never move
     assert abs(_dist(P['O'], P['P']) - 3) <= LEN_TOL
+    _check_equal_angles(_pts(_solve(blocks[3])), 'A', 'B', 'C', 'D', 'E', 'F')
 
-    # example_2.ezmath: D, E, F are solver-placed on the cevians.
-    with open(os.path.join(exdir, 'example_2.ezmath'), encoding='utf-8') as h:
-        ex2 = _draw_blocks_in(h.read())
-    P = _pts(_solve(ex2[0]))
+    # 04-proof-with-a-figure.ezmath: D, E, F are solver-placed on
+    # the cevians through M.
+    with open(os.path.join(exdir, '03-advanced',
+               '04-proof-with-a-figure.ezmath'), encoding='utf-8') as h:
+        proof = _draw_blocks_in(h.read())
+    assert len(proof) == 1
+    P = _pts(_solve(proof[0]))
     assert _dist_to_line(P['D'], P['A'], P['M']) <= LEN_TOL
     assert _dist_to_line(P['D'], P['B'], P['C']) <= LEN_TOL
     assert _dist_to_line(P['E'], P['B'], P['M']) <= LEN_TOL
@@ -879,11 +880,18 @@ def test_draw_examples_not_underconstrained():
     collapses to A-C ~0.3 apart, which this catches)."""
     root = os.path.join(os.path.dirname(__file__), '..')
     bodies = []
-    for name in ('draw_test.ezmath', 'example_2.ezmath', 'example_3.ezmath',
-                 'construction_points.ezmath'):
-        with open(os.path.join(root, 'examples', name),
-                  encoding='utf-8') as h:
-            bodies.extend((name, b) for b in _draw_blocks_in(h.read()))
+    # Every *draw block in every example file, whatever level it
+    # lives under (examples/ is organised by level since the
+    # by-level reorganisation).
+    examples_root = os.path.join(root, 'examples')
+    for dirpath, _dirnames, filenames in os.walk(examples_root):
+        for filename in sorted(filenames):
+            if not filename.endswith('.ezmath'):
+                continue
+            path = os.path.join(dirpath, filename)
+            name = os.path.relpath(path, root)
+            with open(path, encoding='utf-8') as h:
+                bodies.extend((name, b) for b in _draw_blocks_in(h.read()))
     for entry in CATALOG:
         bodies.append((f'catalog:{entry.id}',
                        _body_of(entry.example)))
@@ -923,7 +931,8 @@ def test_solving_is_deterministic():
         _catalog_body('perp'),
         _catalog_body('on-circle'),
         _draw_blocks_in(open(os.path.join(
-            os.path.dirname(__file__), '..', 'examples', 'draw_test.ezmath'),
+            os.path.dirname(__file__), '..', 'examples', '03-advanced',
+            '01-constrained-draw.ezmath'),
             encoding='utf-8').read())[2],
     ]
     for body in bodies:

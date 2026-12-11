@@ -125,7 +125,7 @@
   "palette.export_svg": "Tệp: Xuất thành hình SVG",
   "palette.export_html": "Tệp: Xuất thành HTML",
   "palette.export_typ": "Tệp: Xuất thành mã Typst",
-  "editor.placeholder": "Bắt đầu gõ Easy-Math-Lang tại đây…\n\n<width> = 5\n<area> = calc(<width> * 2)\nDiện tích: <area>\n\nMẹo: Trợ giúp → Ví dụ, hoặc dùng thanh ký hiệu phía trên. Tệp → Mở → examples/example.ezmath",
+  "editor.placeholder": "Bắt đầu gõ Easy-Math-Lang tại đây…\n\n<width> = 5\n<area> = calc(<width> * 2)\nDiện tích: <area>\n\nMẹo: Trợ giúp → Ví dụ, hoặc dùng thanh ký hiệu phía trên. Tệp → Mở → examples/01-beginner/01-hello-math.ezmath",
   "find.placeholder": "Tìm",
   "find.prev_tip": "Kết quả trước (Shift+F3)",
   "find.next_tip": "Kết quả tiếp (F3 / Enter)",

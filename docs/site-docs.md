@@ -32,7 +32,7 @@ QT_QPA_PLATFORM=offscreen python3 scripts/make_site_screenshots.py
 The script
 
 - opens the real editor (`MainWindow`, like the offscreen GUI tests do)
-  with `examples/example_2.ezmath` loaded and grabs it in English and
+  with `examples/03-advanced/04-proof-with-a-figure.ezmath` loaded and grabs it in English and
   Vietnamese, light and dark, plus the welcome banner and the `*draw`
   gallery;
 - compiles the four built-in examples of `src/editor/help_dialogs.py`

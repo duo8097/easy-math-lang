@@ -125,7 +125,7 @@
   "palette.export_svg": "File: Export as SVG Image",
   "palette.export_html": "File: Export as HTML",
   "palette.export_typ": "File: Export as Typst Source",
-  "editor.placeholder": "Start typing Easy-Math-Lang here…\n\n<width> = 5\n<area> = calc(<width> * 2)\nArea: <area>\n\nTip: Help → Examples, or the symbol bar above. File → Open → examples/example.ezmath",
+  "editor.placeholder": "Start typing Easy-Math-Lang here…\n\n<width> = 5\n<area> = calc(<width> * 2)\nArea: <area>\n\nTip: Help → Examples, or the symbol bar above. File → Open → examples/01-beginner/01-hello-math.ezmath",
   "find.placeholder": "Find",
   "find.prev_tip": "Previous match (Shift+F3)",
   "find.next_tip": "Next match (F3 / Enter)",

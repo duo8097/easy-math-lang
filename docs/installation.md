@@ -309,8 +309,10 @@ You will see your finished document appear:
 `--save-build-artifacts` to keep it for debugging.)
 
 > **Want to try immediately?** The `examples/` folder already contains finished
-> documents. Run `uv run easy-math-lang examples/example.ezmath` and open
-> `examples/example.pdf`.
+> documents, organized by level under `examples/01-beginner/`,
+> `examples/02-intermediate/` and `examples/03-advanced/`. Run
+> `uv run easy-math-lang examples/01-beginner/01-hello-math.ezmath` and open
+> `examples/01-beginner/01-hello-math.pdf`.
 
 > **Want autocompletion and error checking in your editor?** See the
 > [Language server](lsp.md) guide.

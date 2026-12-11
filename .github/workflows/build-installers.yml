@@ -322,8 +322,8 @@ jobs:
           sudo dpkg -i dist/EasyMathLang-Debian-amd64.deb
           easy-math-lang --version
           mkdir -p /tmp/smoke
-          cp examples/example.ezmath /tmp/smoke/
-          (cd /tmp/smoke && easy-math-lang example.ezmath smoke.pdf)
+          cp examples/01-beginner/01-hello-math.ezmath /tmp/smoke/
+          (cd /tmp/smoke && easy-math-lang 01-hello-math.ezmath smoke.pdf)
           test -f /tmp/smoke/smoke.pdf
           # The vendored Typst packages for offline *draw must be
           # installed and served without any network access.
@@ -420,8 +420,8 @@ jobs:
           dnf install -y ./dist/EasyMathLang-Fedora-amd64.rpm
           easy-math-lang --version
           mkdir -p /tmp/smoke
-          cp examples/example.ezmath /tmp/smoke/
-          (cd /tmp/smoke && easy-math-lang example.ezmath smoke.pdf)
+          cp examples/01-beginner/01-hello-math.ezmath /tmp/smoke/
+          (cd /tmp/smoke && easy-math-lang 01-hello-math.ezmath smoke.pdf)
           test -f /tmp/smoke/smoke.pdf
           # The vendored Typst packages for offline *draw must be
           # installed and served without any network access.

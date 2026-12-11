@@ -351,7 +351,7 @@ usr/
   (`rpm` alone hard-fails instead; CI builds the `.deb` on Ubuntu and
   the `.rpm` in the Fedora container).
 - CI smoke-tests the installed `.deb` (`dpkg -i`, `--version`, compile
-  of `examples/example.ezmath`) and both packages (`dnf install` in the
+  of `examples/01-beginner/01-hello-math.ezmath`) and both packages (`dnf install` in the
   Fedora container), plus the offline `*draw` check with a dead proxy.
   Static checks live in `tests/test_linux_packaging.py` and
   `tests/test_linux_build_script.py`.

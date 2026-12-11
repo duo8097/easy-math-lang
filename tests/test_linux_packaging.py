@@ -189,7 +189,7 @@ def test_workflow_guards_tag_matches_pyproject(workflow_text):
 def test_workflow_smokes_installed_deb(workflow_text):
     assert "dpkg -i" in workflow_text
     assert "easy-math-lang --version" in workflow_text
-    assert "example.ezmath" in workflow_text
+    assert "01-hello-math.ezmath" in workflow_text
 
 
 def test_workflow_inspects_rpm(workflow_text):

@@ -320,7 +320,7 @@ def test_smoke_script_exists_and_is_bash():
 def test_smoke_script_covers_compiler_exports_lsp_editor():
     with open(SMOKE, encoding="utf-8") as h:
         text = h.read()
-    assert "examples/example.ezmath" in text
+    assert "examples/01-beginner/01-hello-math.ezmath" in text
     assert "--format" in text
     for token in ("png", "svg", "html"):
         assert token in text

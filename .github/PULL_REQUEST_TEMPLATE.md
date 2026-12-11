@@ -9,7 +9,7 @@ Fixes #
 ## How was it tested?
 
 <!-- e.g. "uv run pytest tests/ -v" plus any manual checks
-     (compiled examples/example.ezmath, ran the editor, ...). -->
+     (compiled examples/01-beginner/01-hello-math.ezmath, ran the editor, ...). -->
 
 ## Checklist
 
