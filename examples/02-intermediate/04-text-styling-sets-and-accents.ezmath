@@ -1,0 +1,69 @@
+// Text styling, number sets and small accents above letters.
+//
+// What this file teaches: *bold/*italic/*underline (and the short
+// *b/*i/*u), the number-set symbols, *set notation, accents like
+// *hat(x), and spacing words.
+// What to look at in the PDF: the checklist at the top uses all
+// three styles the way you would in real notes.
+//
+// Lines starting with // are notes for you, not PDF text.
+
+## 1. Make the important parts stand out
+
+// In a checklist: bold for the key idea, italic for tone, and
+// underline for the word you must learn.
+*bold(Important ideas) stand out, *italic(emphasis) adds tone,
+and *underline(key terms) mark vocabulary.
+
+// Short one-letter forms work too: *b, *i and *u.
+Short forms: *b(bold), *i(italic), *u(underline).
+
+// Styles nest: bold on the outside, italic inside.
+Nesting works: *bold(outer *italic(inner) outer).
+
+// Variables and calculations still work inside styling:
+<n> = 3
+*bold(answer is calc(<n> * 2))
+
+// Math commands work inside too:
+Math works inside too: *bold(*frac(1 ; 2)).
+
+## 2. Number sets: name the kind of numbers
+
+// Real, natural, integer, rational and complex numbers each
+// have a one-letter symbol.
+Real numbers: *RR, naturals: *NN, integers: *ZZ, rationals: *QQ, complex: *CC.
+
+// The long word forms print the same symbols:
+Long forms: *reals *naturals *integers *rationals *complex.
+
+// Saying where a solution lives, in inline math:
+The solution is \ x *isin *RR \.
+
+// Four of the sets in one matrix:
+*matrix(*NN ; *ZZ | *QQ ; *CC)
+
+## 3. Sets: braces with a condition, or a list
+
+// Builder notation: "x such that x > 0"...
+Builder notation: *set(x ; x > 0)
+
+// ...a plain list of members...
+Listing notation: *set(1 ; 2 ; 3)
+
+// ...and a two-member list, which uses commas on purpose:
+Two elements use commas: *set(a, b)
+
+## 4. Accents and overlines
+
+// Hats, bars, tildes and dots sit above a letter:
+// x-hat, y-bar, z-tilde and w-dot.
+*hat(x) + *bar(y) + *tilde(z) + *dot(w)
+
+// An overline over two letters usually names a segment:
+Segment AB: *overline(AB)
+
+## 5. Breathing room between symbols
+
+// Spacing words widen the gap between symbols:
+a *quad b *qquad c *thin d *med e

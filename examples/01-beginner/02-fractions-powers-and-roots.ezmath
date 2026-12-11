@@ -1,0 +1,65 @@
+// Fractions, powers and roots — the shapes you use every day.
+//
+// What this file teaches: *frac, *pow, *root and friends, each in a
+// small everyday problem (sharing pizza, a garden diagonal).
+// What to look at in the PDF: the diagonal near the bottom —
+// Pythagoras with the garden numbers from the first file.
+//
+// Lines starting with // are notes for you, not PDF text.
+
+## 1. Fractions: sharing things fairly
+
+// *frac(top ; bottom) writes a real fraction. Sharing a pizza:
+// *frac(2 ; 3) for you, *frac(1 ; 3) left over.
+Sharing a pizza: *frac(2 ; 3) of it, with *frac(x + 1 ; x - 1) still to come.
+
+// The long spelling *fraction and the comma form mean the same:
+With letters: *frac(a + b ; c + d), also written *fraction(4 ; 5) and *frac(2, 3).
+
+## 2. Powers: a number times itself
+
+// *pow(base ; exponent) raises a number to a power. The long
+// spelling is *power.
+2 to the power 3 is *pow(2 ; 3), x squared is *pow(x ; 2), also *power(x ; 2).
+
+// Angles use a power too: *pow(A ; *degree) prints A with the
+// little degree circle. Section 3 of the next file has more.
+A right angle: *pow(90 ; *degree), also written 90 *degree in running text.
+
+## 3. Roots: the way back from a power
+
+// *root(2 ; value) is a square root, *root(3 ; value) a cube
+// root, and any other index works too.
+Cube root: *root(3 ; x + 1). Square root: *root(2 ; x). Any root: *root(n ; x + 1).
+
+// Short forms for the two roots you will use most:
+Square root short form: *sqrt(16). Cube root short form: *cbrt(27).
+Spelled-out aliases: *squareroot(9) and *cuberoot(8).
+
+## 4. The garden diagonal (Pythagoras)
+
+// Diagonal² = length² + width², so the diagonal is the square
+// root of the sum of the squares. Same garden as file 01:
+<width> = 12
+<height> = 5
+
+Diagonal of the garden: *root(2 ; *pow(<width> ; 2) + *pow(<height> ; 2)) m
+
+// Commands nest (section 6 has more): the square root of x squared:
+The square root of *pow(x ; 2) is *sqrt(*pow(x ; 2)).
+
+## 5. Small corner numbers, and distance from zero
+
+// A small number after an underscore sits below the letter:
+// the first item in a list is A_1, the second A_2, and so on.
+Items in order: A_1, A_2, x_1, x_n, and a_ij for row i, column j.
+
+// *abs(...) is the distance from zero, so it is never negative.
+// The long spelling is *absolute.
+Distances: *abs(x + 1), *abs(x - 5) (how far x is from 5), *abs(a - b), and *absolute(x - 2).
+
+## 6. Commands inside commands
+
+// Commands nest: the inner one is worked out first, then the outer.
+Half squared: *pow(*frac(1 ; 2) ; 2). Absolute value of a fraction: *abs(*frac(a ; b)).
+Nested root: *frac(*sqrt(4) ; *pow(2 ; 3)).

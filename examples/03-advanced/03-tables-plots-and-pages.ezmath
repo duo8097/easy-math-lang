@@ -1,0 +1,56 @@
+// Tables, plots and document structure — putting a whole page
+// together like a finished worksheet.
+//
+// What this file teaches: *doc_title, *doc_font, *table, *plot,
+// Typst-style = headings, and *newpage.
+// What to look at in the PDF: the three plots (note the break
+// in 1/x at x = 0), and the fresh page at the end, after the
+// page-break command. Each *plot is drawn from its formula
+// during the build and embedded in the PDF.
+//
+// Lines starting with // are notes for you, not PDF text.
+
+*doc_title(Tables, plots and pages)
+*doc_font(DejaVu Sans ; 11pt)
+
+# A class table
+
+// A table in one line: | between rows, ; between cells.
+*table(Name ; Age | Alice ; 20 | Bob ; 22)
+
+// The same table written one row per line — easier to read
+// when there are more rows:
+*table(
+    Name ; Age
+    Alice ; 20
+    Bob ; 22
+)
+
+// A results table using the level 2 commands:
+*table(Item ; Answer | Sum ; *sum(i = 1 ; n ; i) | Integral ; *int(0 ; 1 ; x^2))
+
+= Typst-style headings
+
+// Headings can also start with = and == (one or two equals
+// signs), the Typst way, instead of # and ##:
+== A second-level heading
+
+- Headings and lists still mix freely
+1. Numbered steps work too
+
+## Plots from formulas
+
+// A parabola, a sine wave, and 1/x (note the break at x = 0):
+*plot(x^2 ; -5 ; 5)
+*plot(sin(x) ; -10 ; 10)
+*plot(1/x ; -10 ; 10)
+
+// *newpage starts a fresh page. Everything after it starts
+// on a fresh page:
+*newpage
+
+# Page two
+
+This page exists only because of the page-break command above
+it. Remove that line, recompile, and this text flows straight
+on from the plots page.

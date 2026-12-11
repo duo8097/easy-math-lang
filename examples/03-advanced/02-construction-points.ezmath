@@ -1,0 +1,93 @@
+// Construction points: points the program builds from other
+// points, step by step, so they are always exact.
+//
+// What this file teaches: writing a constructor on the right of
+// *point(NAME = ...) — *point(M = midpoint(A ; B)) and friends.
+// What to look at in the PDF: H in figure 2 is where the two
+// altitudes cross; M and G in figure 1 are computed, not placed.
+//
+// Lines starting with // are notes for you, not PDF text.
+
+## 1. Midpoint and centroid of a triangle
+
+// Figure 1: M is the midpoint of AB (halfway along the side),
+// and G is the centroid — the center of mass of the triangle.
+// Both are built from the pinned corners, so they follow if
+// you move a corner. The line C to M is a median. Point names
+// are labeled automatically; the word "midpoint" next to M is
+// a custom label added with *label(M ; midpoint).
+
+// M = midpoint(A ; B), G = centroid(A ; B ; C).
+*draw(
+    *point(A = 0, 0)
+    *point(B = 6, 0)
+    *point(C = 2, 4)
+
+    *point(M = midpoint(A ; B))
+    *point(G = centroid(A ; B ; C))
+
+    *triangle(A ; B ; C)
+    *line(C ; M)
+    *label(M ; midpoint)
+)
+
+## 2. Orthocenter, built foot by foot
+
+// Figure 2: the classic construction. Ha is the foot of the
+// altitude from A (drop a perpendicular to BC, Ha is where it
+// lands), Hb is the same for B, and H is where the two altitude
+// lines cross — the orthocenter of the triangle.
+
+// Ha and Hb are feet; H is their intersection.
+*draw(
+    *point(A = 0, 0)
+    *point(B = 6, 0)
+    *point(C = 2, 5)
+
+    *point(Ha = foot(A ; line(B ; C)))
+    *point(Hb = foot(B ; line(A ; C)))
+    *point(H = intersect(line(A ; Ha) ; line(B ; Hb)))
+
+    *triangle(A ; B ; C)
+    *line(A ; Ha)
+    *line(B ; Hb)
+)
+
+// The one-line spelling *point(H = orthocenter(A ; B ; C)) means
+// exactly the same point H — the foot-by-foot version above just
+// shows where it comes from.
+
+## 3. Circumcenter: the center of the circumscribed circle
+
+// Figure 3: O is the circumcenter — the center of the circle
+// through all three corners. The circle is drawn with
+// *circle(O ; A) (centered at O, passing through A), and
+// O is the midpoint of the hypotenuse BC.
+
+// O = circumcenter(A ; B ; C), the circle through A, B and C.
+*draw(
+    *point(A = 0, 0)
+    *point(B = 4, 0)
+    *point(C = 0, 3)
+
+    *point(O = circumcenter(A ; B ; C))
+
+    *triangle(A ; B ; C)
+    *circle(O ; A)
+)
+
+## 4. Other constructors you can use the same way
+
+// The same write-it-on-the-right-of-= trick works for all of
+// these. They are printed literally with *p(...) so you can see
+// the exact spelling without the compiler acting on them:
+- *p(point(R = reflect(P ; line(A ; B)))) — P mirrored across line AB
+- *p(point(R = reflect(P ; O))) — P mirrored through point O
+- *p(point(I = incenter(A ; B ; C))) — center of the inscribed circle
+- *p(point(H = orthocenter(A ; B ; C))) — the point built in figure 2, in one line
+
+// Constructors can nest inside each other, for example a
+// midpoint of a midpoint:
+- *p(point(M = midpoint(A ; midpoint(B ; C))))
+
+Full list with explanations: docs/geometry.md, "Construction points".

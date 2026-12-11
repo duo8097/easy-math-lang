@@ -1,0 +1,61 @@
+// Your first *draw figure: a triangle with labels and one angle.
+//
+// What this file teaches: pinning points with exact coordinates,
+// drawing a triangle (points are labeled with their names
+// automatically), showing one measured angle, and drawing an
+// arc of a circle.
+// What to look at in the PDF: the arc at B sits between sides BA
+// and BC, and its number is measured by the program — it is not
+// typed by hand, so it always matches the picture.
+//
+// Lines starting with // are notes for you, not PDF text.
+
+## 1. A triangle with exact coordinates
+
+// Figure 1: triangle ABC. All three corners are pinned with
+// coordinates because this file is about coordinates: A at the
+// origin, B 4 units right, C straight above A. Angles: the
+// corner at A is a right angle, and *angle-value at B prints
+// the measured size (about 37°) instead of a typed guess.
+
+// A=(0,0), B=(4,0), C=(0,3): a 3-4-5 right triangle at A.
+*draw(
+    *point(A = 0, 0)
+    *point(B = 4, 0)
+    *point(C = 0, 3)
+
+    *triangle(A ; B ; C)
+    *right-angle(B ; A ; C)
+    *angle-value(A ; B ; C)
+    *length(A ; B) = 4
+    *length(A ; C) = 3
+)
+
+The small square at A means the angle there is exactly 90°.
+The number at B is measured from the picture, so it is right
+whatever coordinates you choose.
+
+// Tip: *angle(A ; B ; C) draws the same arc without a number;
+// *angle-value(A ; B ; C) adds the measured number on the arc.
+
+## 2. An arc of a circle
+
+// Figure 2: a quarter circle. Here coordinates are the lesson
+// again: O is the center, A is 3 units right of O, B is 3 units
+// up, so *arc(O ; A ; B) draws a quarter of the circle centered
+// at O from A counterclockwise to B.
+
+// Quarter circle: center O, radius 3, from A up to B.
+*draw(
+    *point(O = 0, 0)
+    *point(A = 3, 0)
+    *point(B = 0, 3)
+
+    *circle(O ; 3)
+    *arc(O ; A ; B)
+    *line(O ; A)
+    *line(O ; B)
+)
+
+// Next level: stop pinning every point, and describe figures
+// with rules instead — see level 3, file 01.

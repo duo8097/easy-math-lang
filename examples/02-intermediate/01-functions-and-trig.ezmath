@@ -1,0 +1,45 @@
+// Functions and trigonometry — naming the machines that turn
+// numbers into other numbers.
+//
+// What this file teaches: function names like *sin(x) with one
+// argument, the extra trig names, inverse and hyperbolic names,
+// and the two logarithms.
+// What to look at in the PDF: section 2 collects every trig name
+// in one place, so you can find the spelling you need.
+//
+// Lines starting with // are notes for you, not PDF text.
+
+## 1. A function takes one input
+
+// A function name followed by (x) — no star needed for the
+// variable. The three you meet first in school:
+*sin(x), *cos(x), *tan(x)
+
+// Inside an argument, write the degree circle with *pow —
+// the sine of 30 degrees is:
+*sin(*pow(30 ; *degree)), and half of pi: *sin(*frac(pi ; 2)).
+
+## 2. The less common trig names
+
+// Same shape, one argument each: cotangent, secant, cosecant.
+*cot(x), *sec(x), *csc(x)
+
+// The inverse ones undo sin, cos and tan:
+*arcsin(x), *arccos(x), *arctan(x)
+
+// Hyperbolic functions behave a little like exponentials:
+*sinh(x), *cosh(x), *tanh(x), *coth(x)
+
+// calc() can evaluate the everyday ones and print the number:
+calc(sin(0)) and calc(cos(0)) and calc(tan(0)).
+
+## 3. Logarithms: undoing powers
+
+// *log(x) is base 10, *ln(x) is the natural (base e) logarithm:
+*log(10) and *ln(2.718), also *log(x + 1) and *ln(a + b).
+
+// calc() knows ln too:
+calc(ln(1)) and calc(log(100)).
+
+// A named function in a sentence, written with commands:
+f(x) = *pow(x ; 2) + 1, for example f(2) = *pow(2 ; 2) + 1 = 5.

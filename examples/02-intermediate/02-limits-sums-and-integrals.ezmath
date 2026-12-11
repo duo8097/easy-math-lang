@@ -1,0 +1,65 @@
+// Limits, sums, products, integrals and derivatives — the
+// calculus patterns, one at a time.
+//
+// What this file teaches: *sum, *prod, *lim, *int, *oint, *diff
+// and *pdiff, each in a short realistic problem.
+// What to look at in the PDF: the definite integral in section 3
+// is the area under x^2 from 0 to 1.
+//
+// Lines starting with // are notes for you, not PDF text.
+
+## 1. Adding up and multiplying a pattern
+
+// *sum(...) adds a pattern: i runs from 1 to n. *prod(...) does
+// the same pattern by multiplying instead of adding.
+The sum 1 + 2 + ... + n written short: *sum(i = 1 ; n ; i), with squares: *sum(i = 1 ; n ; i^2).
+The same pattern starting at 0: *sum(k = 0 ; n ; k + 1). Long spelling: *summation(i = 1 ; n ; i).
+
+Products: *prod(i = 1 ; n ; i), *prod(i = 1 ; n ; i^2) and *prod(k = 1 ; n ; k + 1). Long spelling: *product(k = 1 ; n ; k + 1).
+
+## 2. Limits: what a value approaches
+
+// A limit asks "what value does this approach as x gets close
+// to 0?" You do not need the theory yet — this is the shape.
+*lim(x -> 0 ; sin(x) / x), *lim(x -> infinity ; 1 / x) and *lim(n -> infinity ; 1 / n).
+
+// The long spelling *limit means the same:
+*limit(n -> infinity ; 1 / n)
+
+// Constants that show up here (also in level 1, file 03):
+Pi: *pi, infinity: *infinity. Short form: *infty.
+
+## 3. Integrals: adding up tiny pieces
+
+// An integral adds up tiny pieces. Start with the indefinite
+// form, which has no limits:
+Indefinite: *int(x^2)
+
+// Adding the variable at the end writes the little "dx" too:
+With differential: *int(x^2 ; x)
+
+// Limits 0 and 1 mean "from x = 0 to x = 1" — the area under
+// the curve from 0 to 1:
+Definite: *int(0 ; 1 ; x^2)
+
+// With the differential, and the long spelling *integral:
+Definite with differential: *int(0 ; 1 ; x^2 ; x), also *integral(0 ; 1 ; x^2)
+
+// A contour integral goes around a closed path instead of along x:
+Contour: *oint(C ; F ; l)
+
+// Variables work inside the limits too — with <a> = 2 below,
+// the integral runs from 0 to 2:
+<a> = 2
+*int(0 ; <a> ; x^2)
+
+## 4. Derivatives: how fast something changes
+
+// The first derivative of x^2 with respect to x:
+First derivative: *diff(x^2 ; x)
+
+// The second derivative (diff again, with a 2 at the end):
+Second derivative: *diff(x^2 ; x ; 2)
+
+// A partial derivative, for functions of several variables:
+Partial derivative: *pdiff(f ; x)

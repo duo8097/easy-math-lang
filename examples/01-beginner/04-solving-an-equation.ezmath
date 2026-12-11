@@ -1,0 +1,74 @@
+// Solving an equation step by step, with calc(...) doing the sums.
+//
+// What this file teaches: calculating in stages, the difference
+// between a *define (copies text) and a variable you calculate,
+// grouping several variables silently, and printing text exactly
+// as typed with *p(...).
+// What to look at in the PDF: the staged calculation in section 1
+// — each line uses the answer from the line before it.
+//
+// Lines starting with // are notes for you, not PDF text.
+
+## 1. Calculate, step by step
+
+// calc(...) does real arithmetic. Change <a> or <b> and every
+// answer below follows along.
+<a> = 10
+<b> = 20
+<c> = calc(<a> + <b>)
+<d> = calc(<c> * 2)
+<e> = calc(<d> - 5)
+
+First <a> + <b> = <c>, then <c> . 2 = <d>, then <d> - 5 = <e>.
+
+// Fractions can be checked the same way — try x = 1 in the
+// equation below:
+
+Solve: *frac(x ; 2) + *frac(1 ; 3) = *frac(5 ; 6), so x = 1 works.
+
+// calc also understands sqrt, sin and pi, and prints the number:
+calc(sqrt(16)) and calc(sin(0)) and calc(2 * pi).
+
+## 2. A *define copies text — it does not calculate
+
+// *define stores words exactly as written. So <product> below
+// prints "10 * 20", not 200. Use calc() when you want the answer.
+<x> = 10
+<y> = 20
+*define(product = <x> * <y>)
+
+Value of product: <product>. Calculated instead: calc(<x> * <y>).
+
+// A *define is also handy for words you repeat:
+*define(school = Elm Street School)
+
+The school is <school>.
+
+## 3. Several variables at once, silently
+
+// *( ... ) groups assignments and prints nothing. Each name
+// still works below. let and var are friendly spellings that
+// define one variable, exactly like <name> = ... :
+*(
+    <width> = 5
+    <height> = 3
+    <area> = <width> * <height>
+)
+let <m> = 10
+var n = 20
+<total> = calc(<m> + <n> * 2)
+
+The rectangle is <width> cm wide and <height> cm tall.
+Its area as text: <width> * <height>; worked out: calc(<area>) cm².
+And <m> + <n> . 2 = <total> (let/var defined <m> and <n>).
+
+## 4. Print text exactly as written
+
+// Sometimes text looks like a command but you want it printed
+// exactly as typed. Wrap it in *p(...) to switch commands off.
+*p(sin(x))
+*p(frac(2; 3))
+*p(sum(i = 1; n; i))
+
+// End of level 1. You can now write text, name numbers, calculate,
+// and use fractions, powers, roots and everyday symbols.

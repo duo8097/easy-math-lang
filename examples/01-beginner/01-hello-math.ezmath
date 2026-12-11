@@ -1,0 +1,64 @@
+// Hello, math — your first easy-math-lang document.
+//
+// What this file teaches: plain text with headings and lists, naming
+// numbers, and letting calc(...) do the arithmetic for you.
+// What to look at in the PDF: the garden rectangle near the top —
+// change <width> or <height> below, recompile, and every answer
+// after it changes too.
+//
+// Lines starting with // are notes for you. They never appear in
+// the PDF, so add your own while you experiment.
+
+# My first math document
+
+// From now on, a typed * between numbers shows as a dot in the PDF,
+// the way multiplication is often written by hand: 12 . 5
+*define(write_type.multiplication = .)
+
+## 1. Give numbers names, then reuse them
+
+// <width> = 12 stores 12 under the name width. Storing a number
+// does not print anything — it only appears where you use <width>.
+<width> = 12
+<height> = 5
+<area> = calc(<width> * <height>)
+
+A rectangular garden is <width> m long and <height> m wide.
+Its area is <width> . <height> = <area> m².
+
+// A big number can keep its spaces, which makes it easier to read.
+*define(population = 100 000 000)
+
+The town nearby has <population> people.
+
+## 2. A little math inside a sentence
+
+// Wrap words in \ ... \ to switch on math fonts for just that
+// stretch: \ x = 2 \ prints as a proper little equation.
+The answer we are looking for is \ x = 2 \.
+
+Pythagoras in one line: \ a^2 + b^2 = c^2 \.
+
+// A typed * between numbers now prints as a dot (see the setting
+// at the top): 12 * 5 = 60
+
+## 3. Headings and lists organize a page
+
+// # is a heading, ## a smaller heading, ### smaller still.
+// Lines starting with - or + are list items; 1. starts a
+// numbered list.
+
+Shopping for the garden:
+
+- 2 bags of seed
+- 1 roll of fence
++ measuring tape
+
+Steps to measure the garden:
+
+1. Walk the long side: <width> m.
+2. Walk the short side: <height> m.
+3. Multiply: <width> * <height> = <area> m².
+
+// That is the whole idea of this file: name a number once, then
+// reuse the name everywhere. Next file: fractions, powers and roots.

@@ -1,0 +1,74 @@
+// Matrices, vectors, determinants, cases and aligned equations.
+//
+// What this file teaches: *vec, *matrix/*mat, *det, *cases for
+// systems and piecewise rules, *align, and *binom for counting.
+// What to look at in the PDF: the system in section 3 worked
+// out in section 4 — the answers are x = 1 and y = 2, aligned
+// at the equals signs.
+//
+// Lines starting with // are notes for you, not PDF text.
+
+## 1. Vectors: a direction with a length
+
+// A vector is a direction: 3 steps east, 4 steps north.
+Vector: *vec(3 ; 4), and a longer one *vec(-2 ; 5).
+
+// Its length uses Pythagoras, like the garden diagonal:
+Length of *vec(3 ; 4): *root(2 ; *pow(3 ; 2) + *pow(4 ; 2)) = 5.
+
+// Variables and calc() work inside a vector too:
+<w> = 12
+<h> = 5
+A vector from the garden numbers: *vec(<w> ; calc(<h> + 1))
+
+## 2. Matrices and determinants
+
+// Numbers in rows and columns, with the short *mat spelling:
+*matrix(1 ; 2 | 3 ; 4) and *mat(a ; b | c ; d)
+
+// A determinant from four numbers in two rows, with bars:
+*det(1 ; 2 | 3 ; 4)
+
+// Or pass a whole matrix to *det:
+*det(*matrix(2 ; 5 | 1 ; 3))
+
+## 3. Solving a system with cases
+
+// Two equations at once, written in one line:
+*cases(x + y = 3 | x - y = 1)
+
+// The same system, one equation per line — easier to read:
+*cases(
+    x + y = 3
+    x - y = 1
+)
+
+// A piecewise function: the rule changes at x = 0. It is x when
+// x > 0, and 0 otherwise:
+*cases(x ; x > 0 | 0 ; x <= 0)
+
+// Written one row per line:
+*cases(
+    x ; x > 0
+    0 ; x <= 0
+)
+
+## 4. Aligned equations
+
+// Line the equals signs up, with *align. One line form:
+*align(x + y = 3 | x - y = 1)
+
+// One equation per line form:
+*align(
+    x = 1
+    y = 2
+)
+
+## 5. Counting choices: binomials
+
+// The binomial coefficient counts choices: choose k items from n.
+Binomial in general: *binom(n ; k). With numbers: *binom(5 ; 2) = 10.
+
+// calc() works inside *binom arguments too:
+<a> = 2
+*binom(calc(<a> + 1) ; 2)

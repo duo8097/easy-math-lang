@@ -1,0 +1,73 @@
+// Putting a picture in your document, plus a symbol reference
+// page for the less common star-words.
+//
+// What this file teaches: *image with a relative path and a
+// width, and where to look up a symbol you rarely use.
+// What to look at in the PDF: the temperature chart below the
+// weather note. The chart file, daytime-temperature.png, sits
+// in this same folder next to this document.
+//
+// Lines starting with // are notes for you, not PDF text.
+
+## 1. A weather note with a picture
+
+// The chart was drawn once (a small script) and saved as
+// daytime-temperature.png beside this file. *image loads it
+// at 70% of the page width. The path is relative to this
+// .ezmath file, so the folder can be moved as a whole.
+
+It was 3 °C at four in the morning and warmed to 20 °C by
+eight in the evening. The chart below shows the whole day.
+
+*image(daytime-temperature.png ; 70%)
+
+// Without a width, *image(pic.png) keeps the natural size.
+// Widths can be a percentage (70%), a length (6cm), or a bare
+// number meaning percent. Variables and calc() work too.
+
+## 2. Symbol reference — the less common star-words
+
+// Levels 1 and 2 already covered the everyday symbols. This
+// page is a lookup list, not homework: each line is one family
+// of symbol keywords. Copy the spelling you need.
+
+// Comparisons and relations:
+*le *leq *ge *geq *ne *neq *equiv
+*sim *simeq *asymp *doteq *ll *gg
+*prec *succ *preceq *succeq *approx *cong
+*pm *mp *prop *propto *mid *ni
+
+// Operations and shapes in text:
+*times *xx *cdot *div *oplus *otimes
+*circ *bullet *star *dagger
+*cap *cup *setminus *sqrt *surd *cbrt
+
+// Geometry symbols in text:
+*deg *degree *angle *triangle *square *diamond
+*parallel *perp *top *bot *vdash *dashv *bowtie *prime
+
+// Sets and "for all" — the rest of the family follows below.
+In a sentence: *forall x, x *isin *RR; *exists y such that y *notin *QQ.
+*infty *forall *exists *notin *isin
+*subset *superset *subseteq *superseteq
+*union *intersect *intersection *emptyset *empty
+
+// Logic words:
+*land *lor *lnot *therefore *because
+
+// Arrows:
+*to *rightarrow *gets *leftarrow
+*implies *Rightarrow *impliedby *Leftarrow
+*leftrightarrow *iff
+*uparrow *downarrow *updownarrow *mapsto
+
+// Dots and brackets:
+*ldots *cdots *vdots *ddots
+*langle *rangle *lfloor *rfloor *lceil *rceil
+
+// Odds and ends:
+*partial *nabla *aleph *hbar *ell *Re *Im *wp
+
+// End of the examples. You started at level 1 with a named
+// rectangle; you can now write documents with figures, proofs,
+// tables, plots and pictures. The guides in docs/ go deeper.
