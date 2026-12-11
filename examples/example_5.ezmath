@@ -1,71 +1,71 @@
-// Math workout: one document exercising every compiler feature.
-// It must compile with zero errors (check the final status line).
+// Math workout: a practice page with one small problem per idea.
+//
+// This file intentionally uses almost every everyday command, but
+// each section below is a single mini-task you can read on its own.
+// Lines starting with // are notes for you — they never appear
+// in the PDF.
 *doc_title(Math Workout)
 
-# Variables and calc
+# Warm-up: names and calc
 
+// A rectangle 12 cm by 5 cm, and its area, worked out by calc():
 <w> = 12
 <h> = 5
 <area> = calc(<w> * <h>)
 A rectangle is <w> cm wide and <h> cm tall. Area: <w> . <h> = <area> cm².
 
+// Decimals and thousands separators work inside calc() too:
 <half> = 3.5
 Double of <half> is calc(<half> * 2).
 Thousands still work: calc(100,000 + 1).
 
-# Fractions, roots, powers
+# Fractions, roots and powers
 
-*frac(2 ; 3)
-*frac(x + 1 ; x - 1)
-*pow(x ; 2)
-*pow(x + 1 ; n)
-*root(2 ; x)
-*root(3 ; x + 1)
-*cbrt(27)
-*sqrt(16)
-*abs(x - 5)
+// Sharing and splitting, then the same shapes with letters:
+*frac(2 ; 3) and *frac(x + 1 ; x - 1)
+
+// Powers, roots, and going back again with absolute value:
+*pow(x ; 2) and *pow(x + 1 ; n). Roots: *root(2 ; x) and *root(3 ; x + 1).
+Short forms: *cbrt(27) and *sqrt(16), with distance *abs(x - 5).
 
 Nested: *frac(*sqrt(4) ; *pow(2 ; 3))
 
 # Trigonometry and logarithms
 
-*sin(x)
-*cos(x)
-*tan(x)
-*cot(x)
-*sec(x)
-*csc(x)
-*arcsin(x)
-*arccos(x)
-*arctan(x)
-*sinh(x)
-*cosh(x)
-*tanh(x)
-*coth(x)
-*log(10)
-*ln(2.718)
+// The basic angle functions, then the less common ones. Every
+// name takes one argument, like *sin(x):
+*sin(x), *cos(x), *tan(x), *cot(x), *sec(x), *csc(x)
 
-# Sums, products, limits
+Inverse and hyperbolic names, same shape:
+*arcsin(x), *arccos(x), *arctan(x), *sinh(x), *cosh(x), *tanh(x), *coth(x)
 
-*sum(i = 1 ; n ; i)
-*prod(i = 1 ; n ; i)
-*lim(x -> 0 ; sin(x) / x)
+// Logarithms: base-10 and natural:
+*log(10) and *ln(2.718)
+
+# Sums, products and limits
+
+// Adding a pattern, multiplying a pattern, and approaching a value:
+*sum(i = 1 ; n ; i), *prod(i = 1 ; n ; i), *lim(x -> 0 ; sin(x) / x)
 
 # Integrals
 
-*int(x^2)
-*int(x^2 ; x)
-*int(0 ; 1 ; x^2)
-*int(0 ; 1 ; x^2 ; x)
-*oint(C ; F ; l)
-*integral(0 ; 1 ; x^2)
+// Adding up tiny pieces, with and without limits and the little dx:
+*int(x^2) and *int(x^2 ; x)
+
+*int(0 ; 1 ; x^2) and *int(0 ; 1 ; x^2 ; x)
+
+// Around a closed path, and the long spelling of the same command:
+*oint(C ; F ; l) and *integral(0 ; 1 ; x^2)
 
 # Piecewise functions and equation systems
 
+// Two equations at once (the answer is x = 2, y = 1):
 *cases(x + y = 3 | x - y = 1)
 
+// A function whose rule changes at x = 0, in one line...
 *cases(x ; x > 0 | 0 ; x <= 0)
 
+// ...and written one row per line:
 *cases(
     x ; x > 0
     0 ; x <= 0
@@ -73,41 +73,50 @@ Nested: *frac(*sqrt(4) ; *pow(2 ; 3))
 
 # Vectors and binomials
 
-*vec(3 ; 4)
-*vec(-2 ; 5)
-*vec(<w> ; calc(<h> + 1))
-*binom(n ; k)
-*binom(5 ; 2)
+// Directions, then counting choices. The third vector reuses the
+// rectangle numbers <w> and <h> from the warm-up:
+*vec(3 ; 4), *vec(-2 ; 5) and *vec(<w> ; calc(<h> + 1))
+
+Binomial coefficients: *binom(n ; k) in general, *binom(5 ; 2) with numbers.
 
 # Matrices and tables
 
-*matrix(1 ; 2 | 3 ; 4)
-*mat(a ; b | c ; d)
+// Numbers in rows and columns, with the short *mat spelling:
+*matrix(1 ; 2 | 3 ; 4) and *mat(a ; b | c ; d)
 
+// A small table of names and ages:
 *table(Name ; Age | Alice ; 20 | Bob ; 22)
 
 # Inline math and subscripts
 
+// Backslash pairs switch on math fonts inside a sentence:
 The solution is \ x = 2 \.
 
 Discriminant: \ b^2 - 4ac \
 
+// Small corner numbers and letters, plus a vector in text:
 Corners A_1 and x_n, vector *vec(3 ; 4).
 
 # Spacing and symbols
 
+// Extra breathing room between symbols:
 a *quad b *qquad c *thin d *med e
 
+Greek letters and the two big constants:
 *alpha *beta *gamma *pi *infinity
 
+// Keyboard shortcuts inside a sentence:
 If x >= 0 and x <= 10 then x != 5 => done.
 
 # Plots
 
+// A parabola and a sine wave, drawn from their formulas:
 *plot(x^2 ; -5 ; 5)
 *plot(sin(x) ; -10 ; 10)
 
 # Everything combined
 
+// The final workout: an integral from 0 to <k>, divided by a
+// binomial coefficient — every idea above in one expression.
 <k> = 3
 *frac(*int(0 ; <k> ; x^2) ; *binom(calc(<k> + 1) ; 2))

@@ -1,52 +1,69 @@
-// New math commands: integrals, cases, vectors, binomials, trig
-*doc_title(New Math Commands)
+// Integrals, systems, vectors and extra trig names — a tour of the
+// newer math commands, one small idea at a time.
+//
+// Read from top to bottom: each section shows a command in a short
+// made-up problem first, then its other forms. Lines starting with
+// // are notes for you — they never appear in the PDF.
+*doc_title(Integrals, systems and vectors)
 
-# Integrals
+# Vectors and binomials
 
-Indefinite: *int(x^2)
+// A vector is a direction with a length: 3 steps east, 4 steps north.
+Vector: *vec(3 ; 4)
 
-With differential: *int(x^2 ; x)
+// The binomial coefficient counts choices: choose k items from n.
+Binomial: *binom(n ; k)
 
-Definite: *int(0 ; 1 ; x^2)
+# Solving a system with cases
 
-Definite with differential: *int(0 ; 1 ; x^2 ; x)
-
-Contour: *oint(C ; F ; l)
-
-# Piecewise and systems
-
+// Two equations at once. The answer is x = 2 and y = 1.
 *cases(x + y = 3 | x - y = 1)
 
+// The same system, one equation per line — easier to read.
 *cases(
     x + y = 3
     x - y = 1
 )
 
-Piecewise function:
+// A piecewise function: the rule changes at x = 0.
+Piecewise function: it is x when x > 0, and 0 otherwise.
 
 *cases(x ; x > 0 | 0 ; x <= 0)
 
-# Vectors and binomials
+# Integrals
 
-Vector: *vec(3 ; 4)
+// An integral adds up tiny pieces. Start with the indefinite form,
+// which has no limits:
+Indefinite: *int(x^2)
 
-Binomial: *binom(n ; k)
+// Adding the variable at the end writes the little "dx" too:
+With differential: *int(x^2 ; x)
 
-# Trigonometry and hyperbolics
+// Limits 0 and 1 mean "from x = 0 to x = 1" — the area under the curve:
+Definite: *int(0 ; 1 ; x^2)
 
-*cot(x)
-*sec(x)
-*csc(x)
-*arcsin(x)
-*arccos(x)
-*arctan(x)
-*sinh(x)
-*cosh(x)
-*tanh(x)
-*coth(x)
+Definite with differential: *int(0 ; 1 ; x^2 ; x)
+
+// A contour integral goes around a closed path instead of along x:
+Contour: *oint(C ; F ; l)
+
+# More trigonometry names
+
+// These all work exactly like *sin(x) and *cos(x) — one argument.
+// They are collected here so the full set is in one place.
+*cot(x), *sec(x), *csc(x)
+
+The inverse ones undo sin, cos and tan:
+*arcsin(x), *arccos(x), *arctan(x)
+
+// Hyperbolic functions behave a little like exponentials:
+*sinh(x), *cosh(x), *tanh(x), *coth(x)
 
 # Nesting, variables and calc
 
+// Commands nest inside each other, and variables and calc() work
+// in every argument — here <a> is 2, so the limits and counts
+// below all follow from that one stored number.
 <a> = 2
 *frac(*int(0 ; 1 ; x) ; 2)
 *int(0 ; <a> ; x^2)
