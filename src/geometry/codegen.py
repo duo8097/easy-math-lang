@@ -525,7 +525,7 @@ def _generate_command(lines, solver, cmd, args, xmin, ymin, xmax, ymax,
         stop = a1 + sweep
         lines.append(
             f'  arc(({ox:.3f}, {oy:.3f}), start: {a1:.2f}deg, '
-            f'stop: {stop:.2f}deg, radius: {_fmt_radius(r)})'
+            f'stop: {stop:.2f}deg, radius: {_fmt_radius(r)}, anchor: "origin")'
         )
 
     elif cmd == 'angle':
@@ -555,13 +555,13 @@ def _generate_command(lines, solver, cmd, args, xmin, ymin, xmax, ymax,
         if sweep < 0.5 or sweep > 359.5:
             lines.append(f'  // [GeometryWarning] *angle({A} ; {B} ; {C}) is ~0°/180°/360° — no arc drawn')
         else:
-            # CeTZ arc(pos, ...) centers on pos: the marker belongs at the
+            # CeTZ arc(pos, ...) puts the arc START at pos unless anchor: "origin" (circle centre) is given: the marker belongs at the
             # vertex B, not offset along the arm. stop may exceed 360
             # (e.g. start 350 + sweep 90 = 440): CeTZ needs that to keep
             # the counterclockwise sweep — do NOT wrap with % 360.
             lines.append(
                 f'  arc(({bx:.3f}, {by:.3f}), start: {a1:.2f}deg, '
-                f'stop: {a1 + sweep:.2f}deg, radius: 0.400)'
+                f'stop: {a1 + sweep:.2f}deg, radius: 0.400, anchor: "origin")'
             )
         if len(args) == 4 and args[3].strip():
             mid = _math.radians(a1 + sweep / 2.0)
@@ -637,7 +637,7 @@ def _generate_command(lines, solver, cmd, args, xmin, ymin, xmax, ymax,
             # stop may exceed 360 to preserve CCW sweep (see above).
             lines.append(
                 f'  arc(({bx:.3f}, {by:.3f}), start: {a1:.2f}deg, '
-                f'stop: {a1 + sweep:.2f}deg, radius: 0.300)'
+                f'stop: {a1 + sweep:.2f}deg, radius: 0.300, anchor: "origin")'
             )
         shown = _safe_text(_unquote(annot)) if annot else f'{_fmt_num(deg)}°'
         mid = _math.radians(a1 + sweep / 2.0)
@@ -716,12 +716,12 @@ def _generate_command(lines, solver, cmd, args, xmin, ymin, xmax, ymax,
                     f'  // [GeometryWarning] *equal-angle: angle {X}{Y}{Z} is '
                     f'~0°/180°/360° — no arc drawn')
                 continue
-            # CeTZ arc(pos, ...) centers on pos: the marker belongs at the
+            # CeTZ arc(pos, ...) puts the arc START at pos unless anchor: "origin" (circle centre) is given: the marker belongs at the
             # vertex. stop may exceed 360 (e.g. start 350 + sweep 90) to
             # keep the counterclockwise sweep — do NOT wrap with % 360.
             lines.append(
                 f'  arc(({yx:.3f}, {yy:.3f}), start: {a1:.2f}deg, '
-                f'stop: {a1 + sweep:.2f}deg, radius: {radius:.3f})'
+                f'stop: {a1 + sweep:.2f}deg, radius: {radius:.3f}, anchor: "origin")'
             )
             # One radial tick across the arc — the equality mark (both
             # angles carry the identical arc + tick).
