@@ -34,7 +34,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = REPO_ROOT / 'src'
-DRAW_EXAMPLE = REPO_ROOT / 'examples' / 'draw_test.ezmath'
+DRAW_EXAMPLE = (REPO_ROOT / 'examples' / '03-advanced'
+                / '01-constrained-draw.ezmath')
 PROFILE_PATH = Path(tempfile.gettempdir()) / 'ezmath-bench.prof'
 IMPORT_TARGETS = {
     'cli': 'import compiler.pipeline',

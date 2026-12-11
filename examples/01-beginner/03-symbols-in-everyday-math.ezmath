@@ -1,0 +1,71 @@
+// Symbols you write on the keyboard, and Greek letters.
+//
+// What this file teaches: the tiny shortcuts that turn typed text
+// like <= and -> into real math symbols, plus the Greek letters
+// and constants you meet in class.
+// What to look at in the PDF: nothing is a picture here — the
+// point is that every symbol below started as plain keyboard text.
+//
+// Lines starting with // are notes for you, not PDF text.
+
+## 1. Comparing numbers and sizes
+
+// You can type symbols with the keyboard and they turn into proper
+// math symbols, even inside a sentence.
+Check: x >= 10 and x <= 20, with a != b.
+// Longer spellings mean the same thing:
+Also: a !== b, a === b, and much smaller a << b, much bigger a >> b.
+// Typing == gives a single equals sign, not two:
+a == b
+
+## 2. Arrows and "implies" in words
+
+// Arrows show where things go, and "implies" between statements.
+If x => y then y => z.
+A <=> B means A and B always match.
+// <=>, <== and ==> are the backward and long forms:
+a <== b, a ==> b, a <-> b, and a function f |-> y.
+// Arrows pointing at a value, and the other way:
+As x -> 0 the value gets closer, and x <- 1 points the other way.
+
+## 3. The remaining everyday shortcuts
+
+// Logic signs while typing a proof sketch:
+p && q, p || q, hence h |- c ("h proves c") and c -| h.
+// Plus-or-minus, approximately, and trailing dots:
+a +- b, a -+ b, a ~= b, a ~=~ b
+...and so on, written with three dots.
+
+// Typing two stars in a row gives the multiplication dot:
+2 ** 3
+
+## 4. Greek letters: angles, sides and unknowns
+
+// Each Greek letter is a star-word: *alpha, *beta, *gamma, ...
+// Angles in a triangle are usually *alpha, *beta and *gamma.
+The three angles: *alpha *beta *gamma, with sides a, b, c.
+
+// The rest of the lowercase alphabet, ready when you need it:
+*delta *epsilon *zeta *eta *theta *iota *kappa *lambda *mu *nu
+*xi *omicron *pi *rho *sigma *tau *upsilon *phi *chi *psi *omega
+
+// Capitals that give different letters (the full set is in the
+// advanced symbol reference, file 05 of level 3):
+The big ones: *Gamma *Delta *Theta *Lambda *Xi *Pi *Sigma *Upsilon *Phi *Psi *Omega
+
+## 5. Constants and degrees
+
+// Pi, and infinity in its short and long spellings:
+Pi: *pi, infinity: *infinity, also written *infty.
+
+// The small circle for degrees, short and long form:
+*deg *degree — a right angle is 90 *degree. The power form works too: *pow(90 ; *degree).
+
+// A little multiplication and division vocabulary:
+3 *times 4, 3 *cdot 4, 10 *div 2, and *pm 5 means plus-or-minus 5 (*pm, *mp).
+
+## 6. Talking about shapes in words
+
+// Star-words also print the small shape symbols in running text:
+*angle *triangle *square *diamond, and *parallel lines, *perp for perpendicular.
+A prime mark: f*prime, and the circle *circ, a *bullet point, a *star.

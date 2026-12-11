@@ -13,12 +13,15 @@ for those.
 ## [Unreleased]
 
 ### Changed
-- Rewrote every file in `examples/` for beginners: plain-English
-  comments, small sections in simple-to-hard order, and short
-  realistic problems instead of bare command dumps. Recompiled all
-  example PDFs (including the fixed angle/arc markers);
-  `examples/construction_points.ezmath` is still compiled-checked
-  but intentionally ships without a PDF.
+- Reorganized `examples/` by level (`01-beginner/`,
+  `02-intermediate/`, `03-advanced/`) with descriptive file names,
+  replacing the old flat `example*.ezmath` files: a complete
+  beginner now starts at level 1 and walks up step by step.
+  Plain-English comments, small sections in simple-to-hard order,
+  and short realistic problems instead of bare command dumps.
+  Recompiled every example PDF (including the fixed angle/arc
+  markers), and replaced the old `sine.png` asset with a new
+  chart used by the level-3 image example.
 
 ## [8.0.3] - 2026-12-10
 

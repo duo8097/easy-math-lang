@@ -482,7 +482,7 @@ least one other module, test, script, or documented entry point.
   - `scripts/fcitx5_qt_ref.txt`
   - `scripts/build_local.ps1`
   - `installer/build_linux.sh`, `installer/build_arch.sh`, `installer/setup.iss`
-  - `examples/example.ezmath` (smoke input copied to `/tmp/smoke/`)
+  - `examples/01-beginner/01-hello-math.ezmath` (smoke input copied to `/tmp/smoke/`)
   - `docs/troubleshooting.md` (error-message pointers)
   - `THIRD_PARTY_LICENSES` (RPM payload check)
   - `vendor/typst-packages/...` (inside the bundle; RPM payload check)
@@ -594,7 +594,7 @@ The path-contract test will import every hidden import and every entry point.
   `icons/ezmath.ico`.
 - `scripts/package_macos.sh`: stages `dist/easy-math-editor.app` and creates the
   DMG.
-- `scripts/smoke_macos.sh`: runs `examples/example.ezmath` through the staged
+- `scripts/smoke_macos.sh`: runs `examples/01-beginner/01-hello-math.ezmath` through the staged
   binary and checks the vendored CeTZ package in the app bundle.
 
 Implication: `installer/`, `icons/`, `vendor/`, `README.md`, and
@@ -608,7 +608,7 @@ Implication: `installer/`, `icons/`, `vendor/`, `README.md`, and
 | `scripts/build_local.ps1` | `scripts/build_binaries.py` | CI |
 | `scripts/build_macos.sh` | `scripts/build_binaries.py`, `scripts/package_macos.sh` | docs |
 | `scripts/package_macos.sh` | `dist/easy-math-editor.app` | CI, tests |
-| `scripts/smoke_macos.sh` | `examples/example.ezmath`, app bundle | CI, tests |
+| `scripts/smoke_macos.sh` | `examples/01-beginner/01-hello-math.ezmath`, app bundle | CI, tests |
 | `scripts/check_tag_version.py` | `pyproject.toml`, `src/`, `scripts/` | CI |
 | `scripts/bump_version.py` | `pyproject.toml`, `src/compiler/update.py`, `installer/PKGBUILD`, `CHANGELOG.md` | docs, tests |
 | `scripts/gen_toc.py` | `docs/` | tests, docs |
@@ -654,9 +654,10 @@ docs/algebra.md, docs/architecture.md, docs/cheatsheet.md, docs/editor.md,
 docs/export.md, docs/geometry.md, docs/getting-started.md, docs/glossary.md,
 docs/installation.md, docs/lsp.md, docs/packaging.md,
 docs/troubleshooting.md
-examples/README.md, examples/construction_points.ezmath,
-examples/draw_test.ezmath, examples/example.ezmath, examples/example.pdf,
-examples/example_2.ezmath
+examples/README.md, examples/01-beginner/01-hello-math.ezmath,
+examples/03-advanced/01-constrained-draw.ezmath,
+examples/03-advanced/02-construction-points.ezmath,
+examples/03-advanced/04-proof-with-a-figure.ezmath
 icons/ezmath.icns
 installer/PKGBUILD, installer/build_arch.sh, installer/build_linux.sh,
 installer/setup.iss
@@ -712,7 +713,7 @@ assertions in this pass:
 | `scripts/build_draw_previews.py` | `tests/conftest.py` |
 | `scripts/smoke_macos.sh`, `scripts/package_macos.sh` | `test_macos_packaging.py` |
 | `installer/build_linux.sh`, `installer/PKGBUILD`, `installer/build_arch.sh`, `installer/setup.iss` | packaging tests |
-| `examples/example.ezmath` | `test_macos_packaging.py`, CI smoke steps |
+| `examples/01-beginner/01-hello-math.ezmath` | `test_macos_packaging.py`, CI smoke steps |
 | `tests/data/golden_typst/manifest.json` | `test_golden_typst.py` |
 
 Implication: the safe restructure surface is **inside `src/`**, with old module
@@ -824,7 +825,7 @@ compiler → editor dependency. It adds a top-level package, so
 | `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `AGENTS.md`, `CLAUDE.md` | Packaging, link checker, version sync, agent conventions |
 | `docs/algebra.md`, `docs/cheatsheet.md` | `tests/test_aliases.py` reads them |
 | Other `docs/*.md` | `build_docs.py` publishes flat `<stem>.html`; moving changes public URLs and requires link/TOC/build rewrites |
-| `examples/*` | CI smoke tests and docs reference `examples/example.ezmath`; `examples/README.md` is the index |
+| `examples/*` | CI smoke tests and docs reference `examples/01-beginner/01-hello-math.ezmath`; `examples/README.md` is the index |
 | `scripts/build_binaries.py` | PyInstaller flag source of truth; tests load it by path |
 | `scripts/gen_toc.py`, `scripts/check_links.py`, `scripts/check_site.py`, `scripts/audit_i18n.py`, `scripts/vendor_typst_packages.py`, `scripts/build_draw_previews.py` | Tests load/run them by path |
 | `scripts/smoke_macos.sh`, `scripts/package_macos.sh`, `scripts/build_local.ps1`, `scripts/build_macos.sh` | CI/installer entry points |

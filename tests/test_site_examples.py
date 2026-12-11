@@ -19,6 +19,7 @@ from compiler import compile_ezmath
 from compiler import pipeline as _pipeline
 
 COMP = ROOT / 'site' / 'assets' / 'data' / 'comparison.json'
+PLAYGROUND = ROOT / 'site' / 'assets' / 'data' / 'examples.json'
 
 
 @pytest.fixture(autouse=True)
@@ -47,6 +48,27 @@ def test_every_ezmath_snippet_compiles(tmp_path):
         out = tmp_path / f'pair_{idx}.pdf'
         ok = compile_ezmath(str(src), str(out))
         assert ok is not False, f"snippet {idx} ({pair.get('title')}) failed to compile"
+
+
+def test_playground_examples_have_no_missing_images(tmp_path):
+    """Playground entries compile alone in a temp folder, so none may
+    reference a sibling asset (``*image(...)`` / ``*use(...)``) that
+    is not shipped with the entry — that would surface as an
+    [Image Error] in the playground output."""
+    if not PLAYGROUND.is_file():
+        pytest.skip('examples.json not generated')
+    entries = json.loads(PLAYGROUND.read_text(encoding='utf-8'))
+    assert entries
+    for idx, entry in enumerate(entries):
+        src = tmp_path / f'playground_{idx}.ezmath'
+        src.write_text(entry['code'], encoding='utf-8')
+        out = tmp_path / f'playground_{idx}.pdf'
+        ok = compile_ezmath(str(src), str(out))
+        assert ok is not False, f"entry {entry.get('name')} failed to compile"
+        typ = src.with_suffix('.typ').read_text(encoding='utf-8')
+        assert '[Image Error' not in typ, (
+            f"entry {entry.get('name')} references a missing image file"
+        )
 
 
 def test_counts_are_computed_not_hand_typed():

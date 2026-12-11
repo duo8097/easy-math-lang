@@ -233,8 +233,9 @@ it makes M a free solver point, whereas `*point(M = midpoint(A ; B))`
 computes M directly.
 
 A complete runnable file:
-[`examples/construction_points.ezmath`](../examples/construction_points.ezmath)
-(the orthocenter built from two altitude feet).
+[`examples/03-advanced/02-construction-points.ezmath`](../examples/03-advanced/02-construction-points.ezmath)
+(midpoint and centroid, the orthocenter built from two altitude
+feet, and the circumcenter).
 
 ---
 
@@ -425,7 +426,8 @@ both angles — so the figure shows the constraint.
 
 Here F is placed automatically so the two apex angles come out equal.
 A complete runnable file:
-[`examples/draw_test.ezmath`](../examples/draw_test.ezmath) (last block).
+[`examples/03-advanced/01-constrained-draw.ezmath`](../examples/03-advanced/01-constrained-draw.ezmath)
+(last figure).
 
 ### Midpoint
 

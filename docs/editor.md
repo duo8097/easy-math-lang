@@ -54,7 +54,7 @@ environment — it is declared in `pyproject.toml`.
 
 - A new document shows a short example to get you started.
   Delete it and type your own math, or open an example instead:
-  `File → Open → examples/example.ezmath`.
+  `File → Open → examples/01-beginner/01-hello-math.ezmath`.
 - On first run a dismissible welcome banner shows a 3-step quick
   start and a button that opens a ready-to-run example. It can be
   reopened from `Help → Welcome`; tick "Don't show again" to keep

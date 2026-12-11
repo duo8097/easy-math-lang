@@ -115,9 +115,10 @@ _COMMAND_SPECS: tuple[tuple[str, str, str], ...] = (
 )
 
 #: A full ``*draw(...)`` block showing the command in a meaningful
-#: context.  Only syntax documented in docs/geometry.md /
-#: examples/draw_test.ezmath and exercised by geometry/commands.py is
-#: used; tests parse every example with geometry.parse_draw_block.
+#: context.  Only syntax documented in docs/geometry.md and
+#: examples/03-advanced/01-constrained-draw.ezmath, and exercised
+#: by geometry/commands.py, is used; tests parse every example
+#: with geometry.parse_draw_block.
 _EXAMPLES: dict[str, str] = {
     'point': (
         '*draw(\n'
