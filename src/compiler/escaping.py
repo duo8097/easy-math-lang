@@ -15,6 +15,11 @@ def blank_urls(text):
     command and math-delimiter scans. Trailing punctuation is blanked
     too — harmless, since it can never be part of a token.
     """
+    if '://' not in text:
+        # The scheme regex backtracks quadratically over a long word with
+        # no ':' (a pasted hash/base64 blob); without '://' nothing can
+        # match, so skip the scan entirely.
+        return text
     return _URL_RE.sub(lambda m: ' ' * len(m.group(0)), text)
 
 
@@ -29,6 +34,10 @@ def mask_urls(text, escape=True):
     URL is Typst-escaped when *escape* is true (default), raw otherwise.
     """
     placeholders = {}
+    if '://' not in text:
+        # Same quadratic-backtracking guard as blank_urls: no scheme can
+        # match without '://', so skip the regex scan.
+        return text, placeholders
 
     def _mask(m):
         url = m.group(0)

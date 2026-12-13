@@ -40,6 +40,21 @@ def test_compile_source_failure_returns_log(tmp_path, monkeypatch):
     assert 'Unclosed block' in result['log']
 
 
+def test_export_typ_with_unsafe_stem_copies_plot(tmp_path):
+    # The compiler sanitizes sidecar names (spaces -> underscores + hash);
+    # the export must copy the assets under that same name or the
+    # exported .typ silently loses its plot/image files.
+    import re
+    from editor.preview import export_source_to_file
+
+    out = tmp_path / 'My Doc.typ'
+    result = export_source_to_file('*plot(x ; -1 ; 1)', str(out))
+    assert result['ok'] is True
+    typ = out.read_text(encoding='utf-8')
+    ref = re.search(r'#image\("([^"]+)"', typ).group(1)
+    assert (tmp_path / ref).is_file()
+
+
 @pytest.fixture()
 def window(qapp):
     from editor.main_window import MainWindow

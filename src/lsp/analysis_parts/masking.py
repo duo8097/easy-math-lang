@@ -145,3 +145,14 @@ def _unescaped_bs_positions(s):
             out.append(i)
         i += 1
     return out
+
+
+def _math_pair_spans(s):
+    """``(opener, closer)`` offsets of unescaped ``\\...\\`` pairs, in order.
+
+    One linear scan: callers that used to re-scan a shrinking string once
+    per pair were quadratic on long lines full of backslashes.
+    """
+    positions = _unescaped_bs_positions(s)
+    return [(positions[k], positions[k + 1])
+            for k in range(0, len(positions) - 1, 2)]

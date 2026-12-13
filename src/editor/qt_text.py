@@ -181,7 +181,7 @@ def install_text_context_menu(widget):
                           'ctx.cut': 'cut', 'ctx.copy': 'copy',
                           'ctx.paste': 'paste',
                           'ctx.delete': 'clear',
-                          'ctx.select_all': 'list'}
+                          'ctx.select_all': 'outline'}
             _icon_name = _ctx_icons.get(key)
             if _icon_name:
                 from .icons import apply_action_icon
@@ -199,6 +199,9 @@ def install_text_context_menu(widget):
             except Exception:
                 pass
         menu.exec(widget.mapToGlobal(position))
+        # The menu is parented to the widget and would otherwise live for
+        # the widget's whole lifetime, one more QMenu per right-click.
+        menu.deleteLater()
 
     widget.customContextMenuRequested.connect(_show)
     return widget

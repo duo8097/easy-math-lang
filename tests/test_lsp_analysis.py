@@ -486,3 +486,17 @@ doc = "d2"
     l2 = [it['label'] for it in analysis.complete(text2, 1, 5, base_dir=d2)]
     assert 'onlyd1' in l1 and 'onlyd2' not in l1
     assert 'onlyd2' in l2 and 'onlyd1' not in l2
+
+
+def test_table_cells_with_math_are_not_empty():
+    # Math cells are valid table content; masking them for the command scan
+    # must not make the shape check see an empty table.
+    result = analysis.analyze_text("*table(\\x\\ | \\y\\)\n")
+    assert not any('is empty' in d.message for d in result.diagnostics)
+
+
+def test_use_line_with_backslash_does_not_open_math():
+    # The compiler consumes *use lines before any text/math processing; a
+    # Windows path must not be treated as an unclosed math delimiter.
+    result = analysis.analyze_text('*use("a\\b.toml")\nhello\n')
+    assert not any('Unclosed math' in d.message for d in result.diagnostics)

@@ -49,6 +49,8 @@ from .masking import (
     _mask_known_call_spans,
     _mask_matrix_spans,
     _mask_p_segments,
+    _mask_ranges,
+    _math_pair_spans,
     _unescaped_bs_positions,
 )
 from .model import Analysis, Definition, Diag
@@ -133,14 +135,8 @@ def _analyze_math_body(ctx, head, idx, analysis):
         ))
 
     # Unknown commands inside math (the compiler warns too).
-    _masked = check_code
-    while True:
-        _o = _unescaped_bs_positions(_masked)
-        if len(_o) < 2:
-            break
-        _masked = (
-            _masked[:_o[0]] + ' ' * (_o[1] + 1 - _o[0]) + _masked[_o[1] + 1:]
-        )
+    _masked = _mask_ranges(
+        check_code, [(a, b + 1) for a, b in _math_pair_spans(check_code)])
     for m in CMD_CALL.finditer(_masked):
         cmd = m.group(1)
         if cmd == 'calc':
@@ -222,6 +218,11 @@ def _analyze_text_inner(text, analysis, base_dir=None):
         in_fence = False
         for idx, code in enumerate(lines):
             s = code.strip()
+            # *use(...) mod lines are consumed by the compiler (and by the
+            # mod-loading pre-pass here) — never analyzed as text, so a
+            # backslash in a path cannot open math or reach the draw parser.
+            if re.match(r'^\*use\s*\(.*\)\s*$', s):
+                continue
             if not s:
                 continue
             if s.startswith('```'):
@@ -494,20 +495,12 @@ def _analyze_text_inner(text, analysis, base_dir=None):
                         math_start = idx
                         math_start_char = bs[-1]
             # Warn on empty \ \ pairs on this line.
-            tmp = check_code
-            while True:
-                o = _unescaped_bs_positions(tmp)
-                if len(o) < 2:
-                    break
-                inner = tmp[o[0] + 1:o[1]]
-                if inner.strip() == '':
+            for _a, _b in _math_pair_spans(check_code):
+                if check_code[_a + 1:_b].strip() == '':
                     analysis.diagnostics.append(Diag(
-                        idx, o[0], o[1] + 1, 'warning',
+                        idx, _a, _b + 1, 'warning',
                         'Empty math expression \\ \\.',
                     ))
-                    tmp = tmp[:o[0]] + ' ' * (o[1] + 1 - o[0]) + tmp[o[1] + 1:]
-                else:
-                    tmp = tmp[:o[0]] + ' ' * (o[1] + 1 - o[0]) + tmp[o[1] + 1:]
 
             # Unclosed *p( — the compiler warns too.
             for m in re.finditer(r'\*p\(', check_code):
@@ -547,14 +540,9 @@ def _analyze_text_inner(text, analysis, base_dir=None):
             # warn (the text-mode scan). Math-pair contents get their
             # own scan below, mirroring the compiler's
             # warn_unknown_commands on inline math.
-            _math_masked = check_code
-            while True:
-                _o = _unescaped_bs_positions(_math_masked)
-                if len(_o) < 2:
-                    break
-                _math_masked = (
-                    _math_masked[:_o[0]] + ' ' * (_o[1] + 1 - _o[0]) + _math_masked[_o[1] + 1:]
-                )
+            _math_masked = _mask_ranges(
+                check_code,
+                [(a, b + 1) for a, b in _math_pair_spans(check_code)])
             # Matrix/mat cells are transparent to the compiler's
             # unknown-command check (clean_inner_math never calls it).
             _cmd_scan_src = _mask_matrix_spans(_math_masked)
@@ -634,11 +622,12 @@ def _analyze_text_inner(text, analysis, base_dir=None):
                     f"Unknown command *{cmd} — treated as plain text",
                 ))
 
-            # Table/matrix shape checks (text mode). Matrices also work
-            # inside \ ... \ math, so validate them on the unmasked line;
-            # tables inside math get their own warning.
+            # Table/matrix shape checks (text mode). Validate on the raw
+            # line: masking math pairs would hide cells that consist only
+            # of \...\ math and falsely report the table as empty. Tables
+            # inside math get their own warning from the second pass.
             _validate_table_calls(
-                _math_masked, idx, analysis, in_math_pairs=False,
+                check_code, idx, analysis, in_math_pairs=False,
             )
             _validate_plot_image_styling(_math_masked, idx, analysis, ctx)
             if _math_masked != check_code:

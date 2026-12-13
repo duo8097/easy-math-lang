@@ -224,7 +224,12 @@ def export_source_to_file(source_text, output_path, format=None, ppi=None,
     try:
         # Give diagrams a document-specific basename so exporting a second
         # document in the same folder cannot change the first one's images.
-        asset_stem = os.path.splitext(os.path.basename(output_path))[0].replace('{p}', 'page')
+        # The compiler sanitizes the stem when naming its sidecars
+        # (compiler.plots.sanitized_stem), so use the same name here for
+        # the compile AND for locating/copying the assets afterwards.
+        from compiler.plots import sanitized_stem
+        asset_stem = sanitized_stem(
+            os.path.splitext(os.path.basename(output_path))[0].replace('{p}', 'page'))
         with COMPILE_LOCK:
             res = _compile_source_to_format(
                 source_text, workdir, format=fmt, ppi=ppi, stem=asset_stem,
