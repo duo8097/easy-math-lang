@@ -98,6 +98,19 @@ def test_multiline_math(tmp_path, monkeypatch, capsys):
     assert "a + b = 20" in typ
 
 
+def test_math_reopened_after_multiline_close_is_buffered(
+        tmp_path, monkeypatch, capsys):
+    # A line that closes buffered math can re-open another span in its
+    # tail; that opener must keep buffering on the following lines
+    # (same rule as a fresh line), not be reported unclosed immediately.
+    typ, err = compile_text(
+        tmp_path, monkeypatch, capsys, "\\ a\nb \\ text \\ c\nd \\\n"
+    )
+    assert "unclosed" not in err.lower()
+    assert "$a b$" in typ
+    assert "$c d$" in typ
+
+
 def test_whitespace_trimmed(tmp_path, monkeypatch, capsys):
     typ, _ = compile_text(tmp_path, monkeypatch, capsys, "\\   x   \\\n")
     assert "$x$" in typ

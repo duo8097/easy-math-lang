@@ -237,6 +237,27 @@ def test_image_subdir_relocatable(tmp_path, monkeypatch, capsys):
     assert str(tmp_path) not in typ
 
 
+def test_image_cross_drive_is_staged(tmp_path, monkeypatch, capsys):
+    # Windows: os.path.relpath raises for different drives. The file then
+    # cannot be reached from the Typst root and must be staged inside it.
+    _write_png(tmp_path / "pic.png")
+    real_relpath = os.path.relpath
+
+    def fake_relpath(path, start=None):
+        if os.path.basename(str(path)) == 'pic.png':
+            raise ValueError("path is on mount 'C:', start on mount 'D:'")
+        return real_relpath(path, start)
+
+    monkeypatch.setattr(os.path, 'relpath', fake_relpath)
+    ok, typ, err, out = _compile(
+        tmp_path, monkeypatch, capsys, "*image(pic.png)\n"
+    )
+    assert ok is True
+    assert '#image("case-images/' in typ
+    assert (tmp_path / "case-images").is_dir()
+    assert not err.strip()
+
+
 def test_image_missing_is_error_but_builds(tmp_path, monkeypatch, capsys):
     ok, typ, err, out = _compile(
         tmp_path, monkeypatch, capsys, "before\n*image(nope.png)\nafter\n"

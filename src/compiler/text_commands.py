@@ -337,6 +337,7 @@ def _expand_images(ctx, text, line_no, placeholders, _allow=True):
             err = '*image(...) needs a file path'
         width = None
         rel = None
+        rel_is_outside = False
         if err is None:
             raw_path = replace_vars(ctx, args[0].strip())
             raw_path = replace_defines(ctx, raw_path)
@@ -349,7 +350,11 @@ def _expand_images(ctx, text, line_no, placeholders, _allow=True):
                 try:
                     rel = os.path.relpath(abs_path, typ_dir)
                 except (TypeError, ValueError):
+                    # Different drive (Windows): no relative path exists,
+                    # so the file cannot be reached from the Typst root
+                    # and must be staged below.
                     rel = os.path.basename(abs_path)
+                    rel_is_outside = True
                 rel = rel.replace(os.sep, '/')
         if err is None and len(args) == 2:
             raw_width = replace_vars(ctx, args[1].strip())
@@ -366,7 +371,8 @@ def _expand_images(ctx, text, line_no, placeholders, _allow=True):
             out.append(f'[Image Error: {err}]')
             pos = call_end
             continue
-        _outside_root = abs_path is not None and not _stays_within(typ_dir, rel)
+        _outside_root = abs_path is not None and (
+            rel_is_outside or not _stays_within(typ_dir, rel))
         if getattr(ctx, 'image_base_dir', None) is not None or _outside_root:
             # An image outside its document root cannot be reached by
             # Typst (its project root is the .typ's directory) — stage a

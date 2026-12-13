@@ -30,6 +30,24 @@ for those.
   bits and quote style, and corrected `scripts/README.md`. Script
   paths, interfaces and outputs are unchanged.
 
+### Fixed
+- Inline math re-opened in the tail of a line that closes a multi-line
+  `\ ... \` span now keeps buffering instead of being reported as
+  unclosed and emitted as plain text.
+- `*image(...)` files on another drive (Windows) are staged inside the
+  Typst root, so the build compiles instead of failing with
+  "file not found".
+- `Export As…` for Typst/HTML keeps plot and image sidecars when the
+  output file name contains spaces or non-ASCII characters.
+- The language server no longer reports math-only `*table` cells as an
+  empty table, treats `*use(...)` lines like the compiler does (a
+  backslash in a mod path no longer opens math), and analyzes very long
+  lines in linear time instead of freezing on pasted blobs.
+- `scripts/gen_toc.py` repairs a dangling `<!-- toc -->` marker instead
+  of duplicating the whole document.
+- The editor's translated context menu no longer leaks one `QMenu` per
+  right-click, and the Select All entry uses an existing icon.
+
 ## [8.0.3] - 2026-12-10
 
 ### Added

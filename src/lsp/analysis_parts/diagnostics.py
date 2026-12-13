@@ -209,19 +209,24 @@ def _validate_table_calls(line_text, idx, analysis, *, in_math_pairs):
             return
         if found[0] == 'unclosed':
             _, name, call_start, inner_start, _, _ = found
-            analysis.diagnostics.append(Diag(
-                idx, call_start, inner_start, 'warning',
-                f'Unclosed *{name}(... — missing closing parenthesis',
-            ))
+            if not in_math_pairs:
+                # The raw-line pass already reported it; the math-only
+                # pass would duplicate the same warning.
+                analysis.diagnostics.append(Diag(
+                    idx, call_start, inner_start, 'warning',
+                    f'Unclosed *{name}(... — missing closing parenthesis',
+                ))
             pos = inner_start
             continue
         name, call_start, _s, call_end, inner_raw = found
-        if name == 'table' and in_math_pairs:
-            # Tables are text mode; the compiler warns too.
-            analysis.diagnostics.append(Diag(
-                idx, call_start, call_end, 'warning',
-                '*table(...) cannot be used inside math \\ ... \\',
-            ))
+        if in_math_pairs:
+            # Shape was already checked on the raw line; this pass only
+            # adds the text-mode warning for tables inside \...\ math.
+            if name == 'table':
+                analysis.diagnostics.append(Diag(
+                    idx, call_start, call_end, 'warning',
+                    '*table(...) cannot be used inside math \\ ... \\',
+                ))
             pos = call_end
             continue
         msg = _table_shape_message(inner_raw, name)

@@ -135,6 +135,18 @@ def test_generation_is_idempotent(gen_toc):
     assert once == twice
 
 
+def test_dangling_open_marker_is_repaired_without_duplicating(gen_toc):
+    # An open marker without its close used to make lines[close_at:]
+    # start at 0 and duplicate the whole document.
+    text = '# Title\n\nIntro.\n\n<!-- toc -->\n\n## Section\n\nbody\n'
+    once = gen_toc.generate_toc_for_file(text)
+    assert once.count('body') == 1
+    assert once.count('<!-- toc -->') == 1
+    assert '<!-- /toc -->' in once
+    assert '- [Section](#section)' in once
+    assert gen_toc.generate_toc_for_file(once) == once
+
+
 # ------------------------------------------------------------------
 # --check exit code (the CI gate)
 

@@ -813,23 +813,35 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
             math_buf.append(head)
             full_raw = ' '.join(p for p in math_buf if p != '').strip()
             wrapped = _render_math_inner_multiline(ctx, full_raw, math_start)
+            opened_at = math_start
             in_math = False
             math_buf = []
-            if not tail.strip():
-                if wrapped:
-                    _append_output(wrapped, math_start, line_no)
-                continue
-            # Tail is normal text that may hold further math pairs.
+            rendered_tail = ''
+            if tail.strip():
+                # The tail is normal text that may hold further math
+                # pairs. An odd delimiter count means its last opener is
+                # still unclosed: buffer it for the following lines,
+                # exactly like the single-line opener detection below,
+                # instead of reporting it as unclosed right now.
+                tail_positions = find_unescaped(_detection_text(tail))
+                if len(tail_positions) % 2 == 1:
+                    opening = tail_positions[-1]
+                    tail_head, rest = tail[:opening], tail[opening + 1:]
+                    if tail_head.strip():
+                        rendered_tail = _render_text_line(ctx, tail_head, line_no)
+                    math_buf = [rest]
+                    math_start = line_no
+                    in_math = True
+                else:
+                    rendered_tail = _render_text_line(ctx, tail, line_no)
             # Wrapped is already $...$ — never re-run it through
             # _render_text_line (its dollars would be escaped to \$).
-            rendered_tail = _render_text_line(ctx, tail, line_no)
             if wrapped:
                 combined = (wrapped + ' ' + rendered_tail).strip()
                 if combined:
-                    _append_output(combined, math_start, line_no)
-            else:
-                if rendered_tail:
-                    _append_output(rendered_tail, line_no, line_no)
+                    _append_output(combined, opened_at, line_no)
+            elif rendered_tail:
+                _append_output(rendered_tail, line_no, line_no)
             continue
 
         # Friendly: let/var and bare *define without parens.

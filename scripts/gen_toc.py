@@ -141,6 +141,12 @@ def _apply_markers(lines, toc_block_lines):
     open_at, close_at = _marker_line_indices(lines)
     if open_at is None:
         return None
+    if close_at is None:
+        # Dangling open marker: repair by adding the TOC and a closing
+        # marker right after it. Slicing with close_at=None would take
+        # the whole file again and duplicate every line.
+        return (lines[:open_at + 1] + toc_block_lines
+                + [CLOSE_MARKER] + lines[open_at + 1:])
     return lines[:open_at + 1] + toc_block_lines + lines[close_at:]
 
 
