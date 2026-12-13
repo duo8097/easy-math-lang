@@ -86,7 +86,10 @@ def _unquote(text):
 
 def _fmt_radius(r):
     """Format a circle/arc radius; never rounds a legal tiny radius to 0."""
-    if r >= 5e-4:
+    # .3f has up to 5e-4 absolute error, which is a huge relative error for
+    # a tiny radius (0.0005 used to print as 0.001). Keep the compact form
+    # only where it is accurate; use significant digits below that.
+    if r >= 0.01:
         return f'{r:.3f}'
     return f'{r:.10g}'
 
@@ -200,8 +203,14 @@ def generate_typst(solver, errors=None):
             f'  circle(({coord[0]:.3f}, {coord[1]:.3f}), radius: 0.05, '
             f'fill: black, name: {q})'
         )
+        # A '_' in the name is Typst markup (emphasis) inside [..]: an odd
+        # run is an unclosed delimiter and '__' silently vanishes. Emit
+        # such names as escaped string content; plain names stay raw so
+        # the generated output is unchanged for the common case.
+        label = (f'#"{_safe_text(p)}"' if '_' in p else p)
         lines.append(
-            f'  content({q}, [{p}], anchor: "{anchors.get(p, "south-west")}", '
+            f'  content({q}, [{label}], '
+            f'anchor: "{anchors.get(p, "south-west")}", '
             f'padding: 0.12)'
         )
 

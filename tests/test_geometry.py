@@ -223,6 +223,32 @@ def test_label_anchor_isolated_point_default():
     assert 'content("Z", [Z], anchor: "south-west", padding: 0.12)' in lines
 
 
+def test_label_escapes_underscore_point_names():
+    # '_' is Typst markup inside [..]: an odd trailing run is an unclosed
+    # delimiter (build failure) and '__' silently disappears. Such names
+    # are emitted as escaped string content so the label stays literal.
+    out = geometry.parse_draw_block(
+        "*point(A_ = 0, 0)\n*point(B__C = 1, 1)")
+    lines = _content_lines(out)
+    assert 'content("A_", [#"A_"], anchor: "south-west", padding: 0.12)' in lines
+    assert 'content("B__C", [#"B__C"], anchor: "south-west", padding: 0.12)' in lines
+
+
+def test_fmt_radius_keeps_tiny_radius_precision():
+    from geometry.codegen import _fmt_radius
+
+    assert _fmt_radius(0.0005) == '0.0005'
+    assert _fmt_radius(0.0009) == '0.0009'
+    assert _fmt_radius(1.5) == '1.500'
+
+
+def test_annotation_scan_honors_escaped_quote():
+    from geometry.parsing import _parse_commands
+
+    cmds = list(_parse_commands('*length(A ; B) = "a\\" *point(C)"'))
+    assert [c[0] for c in cmds] == ['length']
+
+
 def test_label_anchor_circle_point_outward():
     # On-circle label goes outward, away from the center.
     out = geometry.parse_draw_block(

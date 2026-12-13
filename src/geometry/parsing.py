@@ -200,7 +200,7 @@ def _parse_commands(block_text, errors=None):
             idx = 0
             while idx < len(value):
                 ch = value[idx]
-                if ch == '"':
+                if ch == '"' and not _is_escaped(value, idx):
                     in_q = not in_q
                     idx += 1
                     continue
@@ -221,11 +221,13 @@ def _parse_commands(block_text, errors=None):
 
 
 def parse_draw_block(block_text):
-    """Turn a ``*draw(...)`` block's text into a solver + generated errors.
+    """Turn a ``*draw(...)`` block's text into generated Typst source.
 
     Feeds each command into a fresh :class:`GeometrySolver`, collects
     any :class:`GeometryError` as text, runs validate + solve, and
-    returns ``(solver, errors)`` for the code generator.
+    returns the Typst/CeTZ canvas produced by
+    :func:`geometry.codegen.generate_typst` (geometry errors are embedded
+    as comments in it).
     """
     solver = GeometrySolver()
     errors = []  # collect non-fatal geometry errors as strings

@@ -476,6 +476,22 @@ def test_self_reference_is_a_cycle():
     assert 'M -> M' in out
 
 
+def test_cycle_does_not_abort_the_rest_of_the_solve():
+    # A cycle in one construction used to abort solve(): the unrelated
+    # *midpoint constraint kept its placeholder and the cyclic point was
+    # drawn as if it were real.
+    out = parse_draw_block(
+        '*point(A = 0, 0)\n'
+        '*point(B = 4, 0)\n'
+        '*point(C)\n'
+        '*midpoint(A ; B ; C)\n'
+        '*point(M = midpoint(M ; A))'
+    )
+    assert 'construction cycle' in out
+    assert_close(point_coords(out, 'C'), (2, 0), tol=5e-3)
+    assert 'name: "M"' not in out
+
+
 def test_constructed_point_cannot_also_have_coordinates():
     out = parse_draw_block(
         '*point(A = 0, 0)\n'
