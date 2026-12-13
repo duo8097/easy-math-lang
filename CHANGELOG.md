@@ -47,6 +47,15 @@ for those.
   of duplicating the whole document.
 - The editor's translated context menu no longer leaks one `QMenu` per
   right-click, and the Select All entry uses an existing icon.
+- `*draw`: point names containing `_` (legal in the language) no longer
+  break the generated Typst, where a trailing underscore was an unclosed
+  delimiter and `__` silently vanished.
+- `*draw`: a construction cycle is reported and its point omitted, but
+  it no longer aborts the whole solve — unrelated constructions and
+  constraints still get their real coordinates.
+- `*draw`: tiny circle/arc radii keep their precision instead of being
+  rounded up to `0.001`, and an escaped quote inside a measurement
+  annotation no longer starts a new command.
 
 ## [8.0.3] - 2026-12-10
 

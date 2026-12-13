@@ -136,13 +136,17 @@ class GeometrySolver:
     def _derived_order(self):
         """Topological order of constructed points (dependencies first).
 
-        Reports self-references and cycles — a construction that needs
-        itself (directly or through other constructions) can never be
-        computed, i.e. it is a use-before-define paradox.
+        Returns ``(order, cycles)``: *order* keeps only points that can be
+        computed, and *cycles* lists the ``M -> N -> M`` paths of
+        self-references and cycles (a construction that needs itself can
+        never be computed, i.e. it is a use-before-define paradox). Callers
+        report the cycles and treat their points as failed instead of
+        aborting the whole solve.
         """
         order = []
         state = {}   # name -> True while visiting, False once done
         stack = []
+        cycles = []
 
         def visit(name):
             """Depth-first traversal with cycle detection."""
@@ -151,11 +155,15 @@ class GeometrySolver:
                 return
             if st is True:
                 cycle = stack[stack.index(name):] + [name]
-                raise GeometryError(
-                    "construction cycle: "
-                    + " -> ".join(cycle)
-                    + " — a constructed point cannot depend on itself"
-                )
+                # Same cycle reached from another start node: normalize
+                # to the smallest-name rotation and keep it once.
+                body = cycle[:-1]
+                pivot = body.index(min(body))
+                rotated = body[pivot:] + body[:pivot]
+                normalized = rotated + [rotated[0]]
+                if normalized not in cycles:
+                    cycles.append(normalized)
+                return
             state[name] = True
             stack.append(name)
             for dep in sorted(self.derived[name].deps):
@@ -167,7 +175,8 @@ class GeometrySolver:
 
         for name in sorted(self.derived):
             visit(name)
-        return order
+        cyclic = {name for cycle in cycles for name in cycle}
+        return [name for name in order if name not in cyclic], cycles
 
     def validate(self):
         """Check for undefined points before solving."""
@@ -270,7 +279,20 @@ class GeometrySolver:
 
         lr = 0.01
         momentum = 0.9
-        derived_order = self._derived_order()
+        derived_order, cycles = self._derived_order()
+        # A construction cycle can never be computed: report it, keep its
+        # points out of the figure, and keep solving the rest. The old
+        # raise aborted the whole solve, silently skipping every other
+        # construction and constraint (their placeholders were drawn).
+        self.solve_errors = []
+        cycle_failures = {}
+        for cycle in cycles:
+            message = ('construction cycle: ' + ' -> '.join(cycle)
+                       + ' — a constructed point cannot depend on itself')
+            print(f'[GeometryError] {message}', file=sys.stderr)
+            self.solve_errors.append(f'[GeometryError] {message}')
+            for name in cycle[:-1]:
+                cycle_failures.setdefault(name, message)
         velocity = {p: np.zeros(2) for p in self.points if self._is_free(p)}
 
         def eval_derived(pts):
@@ -281,7 +303,7 @@ class GeometrySolver:
             whole solve nor poison unrelated constraints/constructions.
             Dependents of a failed construction are marked failed too.
             """
-            failed = {}
+            failed = dict(cycle_failures)
             for pname in derived_order:
                 entry = self.derived[pname]
                 bad_deps = [d for d in entry.deps if d in failed]
@@ -412,9 +434,10 @@ class GeometrySolver:
         # Constructions that failed at the end are reported and their
         # points are removed so placeholder coordinates are never drawn
         # as if they were real; everything else still renders.
-        self.solve_errors = []
         if final_failures:
             for pname in sorted(final_failures):
+                if pname in cycle_failures:
+                    continue  # already reported when the cycle was found
                 msg = f"[GeometryError] *point({pname} = ...): {final_failures[pname]}"
                 print(msg, file=sys.stderr)
                 self.solve_errors.append(msg)
@@ -422,7 +445,7 @@ class GeometrySolver:
                 self.points.pop(pname, None)
 
         # Check per-constraint residuals to distinguish conflict from non-convergence
-        if final_cost > 1e-2 and not final_failures:
+        if final_cost > 1e-2:
             residuals = [
                 (label, fn(self.points))
                 for label, fn, deps in self.constraints
