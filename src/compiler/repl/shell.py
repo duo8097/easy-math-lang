@@ -94,6 +94,24 @@ def _quote_aware_strip(text):
     return text
 
 
+def _debug_log(message):
+    """Print a fallback trace only when EASYMATH_REPL_DEBUG=1."""
+    if os.environ.get('EASYMATH_REPL_DEBUG') != '1':
+        return
+    import traceback
+    print(f'[repl] {message}', file=sys.stderr)
+    traceback.print_exc(file=sys.stderr)
+
+
+def _prompt_message(prompt):
+    """Style the prompt through the central Style when possible."""
+    try:
+        from prompt_toolkit.formatted_text import FormattedText
+        return FormattedText([('class:prompt', prompt)])
+    except Exception:
+        return prompt
+
+
 # ----------------------------------------------------------------------
 # Shell
 # ----------------------------------------------------------------------
@@ -103,16 +121,19 @@ class ReplShell:
     """Prompt loop, meta commands and output formatting for one session."""
 
     def __init__(self, session=None, *, stdin=None, stdout=None, stderr=None,
-                 history_file=None, show_prompt=True, use_prompt_toolkit=True):
+                 history_file=None, show_prompt=True, use_prompt_toolkit=True,
+                 prompt_session=None):
         self.session = session or ReplSession()
         self.inp = stdin if stdin is not None else sys.stdin
         self.out = stdout if stdout is not None else sys.stdout
         self.err = stderr if stderr is not None else sys.stderr
         self.history_file = history_file
         self.show_prompt = show_prompt
-        self._prompt_session = None
+        self._prompt_session = prompt_session
+        self._pt_failures = 0
+        self._pt_notice_shown = False
         self._readline = None
-        if use_prompt_toolkit:
+        if self._prompt_session is None and use_prompt_toolkit:
             self._prompt_session = self._make_prompt_session()
         self._setup_readline()
 
@@ -131,11 +152,12 @@ class ReplShell:
             return None
         try:
             from prompt_toolkit import PromptSession
-            from prompt_toolkit.completion import WordCompleter
             from prompt_toolkit.history import FileHistory, InMemoryHistory
             from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
-            from prompt_toolkit.styles import Style
-
+        except Exception:
+            # prompt_toolkit is optional: plain input() is the fallback.
+            return None
+        try:
             history = InMemoryHistory()
             if self.history_file:
                 try:
@@ -144,20 +166,16 @@ class ReplShell:
                     history = FileHistory(self.history_file)
                 except OSError:
                     history = InMemoryHistory()
-            completer = WordCompleter(
-                self._completion_words(), ignore_case=True,
-                match_middle=False)
-            style = Style.from_dict({
-                'meta': 'ansicyan bold',
-                'command': 'ansiyellow bold',
-                'number': 'ansimagenta',
-                'string': 'ansigreen',
-                'operator': 'ansibrightblack',
-            })
             return PromptSession(
-                history=history, completer=completer, style=style,
-                lexer=_make_lexer(), auto_suggest=AutoSuggestFromHistory())
+                history=history,
+                completer=_make_completer(self._completion_words()),
+                style=repl_style(),
+                lexer=_make_lexer(),
+                auto_suggest=AutoSuggestFromHistory())
         except Exception:
+            _debug_log('prompt_toolkit session could not start')
+            self._notice(
+                'prompt_toolkit could not start; using the plain shell.')
             return None
 
     def _completion_words(self):
@@ -201,9 +219,24 @@ class ReplShell:
 
     def _read_line(self, prompt):
         if self._prompt_session is not None:
-            return self._prompt_session.prompt(prompt)
+            try:
+                line = self._prompt_session.prompt(_prompt_message(prompt))
+                self._pt_failures = 0
+                return line
+            except (KeyboardInterrupt, EOFError):
+                raise
+            except Exception:
+                _debug_log('prompt_toolkit prompt failed')
+                self._pt_failures += 1
+                if self._pt_failures >= 2:
+                    self._prompt_session = None
+                    self._notice(
+                        'prompt_toolkit keeps failing; using the plain shell.')
+        return self._read_line_plain(prompt)
+
+    def _read_line_plain(self, prompt):
         if self.show_prompt:
-            self.out.write(prompt)
+            self._write(prompt)
             self.out.flush()
         if self.inp is sys.stdin and self.out is sys.stdout:
             return input()
@@ -211,6 +244,14 @@ class ReplShell:
         if line == '':
             raise EOFError
         return line.rstrip('\n').rstrip('\r')
+
+    def _notice(self, text):
+        """Print one short fallback notice per session."""
+        if self._pt_notice_shown:
+            return
+        self._pt_notice_shown = True
+        self._write(f'note: {text}\n')
+        self.out.flush()
 
     # -- main loop -----------------------------------------------------
 
@@ -493,8 +534,38 @@ def render_typst(session, text):
 
 
 # ----------------------------------------------------------------------
-# Optional prompt_toolkit lexer
+# prompt_toolkit styling and lexer
 # ----------------------------------------------------------------------
+
+# Every style class the REPL can emit. The lexer, prompt message and any
+# future toolbar must use ``class:<name>`` with one of these names (or a
+# valid inline style) - a bare word like "word" is parsed as a color and
+# crashes prompt_toolkit on every redraw.
+STYLE_SPECS = {
+    'prompt': 'ansicyan bold',
+    'command': 'ansiyellow bold',
+    'number': 'ansimagenta',
+    'variable': 'ansiwhite',
+    'operator': 'ansibrightblack',
+    'string': 'ansigreen',
+    'meta': 'ansicyan bold',
+    'error': 'ansired bold',
+}
+
+REPL_STYLE_CLASSES = frozenset(STYLE_SPECS)
+
+
+def repl_style():
+    """The one central Style for the REPL (ANSI names, Windows-friendly).
+
+    ``NO_COLOR`` disables every class so terminals that cannot show color
+    still get plain, valid text.
+    """
+    from prompt_toolkit.styles import Style
+
+    if os.environ.get('NO_COLOR') is not None:
+        return Style.from_dict({})
+    return Style.from_dict(STYLE_SPECS)
 
 
 def _highlight(text):
@@ -509,23 +580,34 @@ def _highlight(text):
         r'|(\d+(?:\.\d+)?)'      # number
         r'|([+\-*/^%=<>()\[\]{},;|]+)'  # operator
         r'|(\s+)'               # whitespace
-        r'|([^\s+\-*/^%=<>()\[\]{},;|"\d]+)'  # word
+        r'|([^\s+\-*/^%=<>()\[\]{},;|"\d]+)'  # word / variable
     )
-    styles = ['meta', 'command', 'string', 'number', 'operator', '', 'word']
+    classes = [
+        'meta', 'command', 'string', 'number', 'operator', '', 'variable',
+    ]
     pos = 0
     for match in pattern.finditer(text):
         if match.start() > pos:
             tokens.append(('', text[pos:match.start()]))
         group = next((i for i, value in enumerate(match.groups())
                       if value is not None), 6)
-        tokens.append((styles[group], match.group(0)))
+        style = classes[group]
+        tokens.append((f'class:{style}' if style else '', match.group(0)))
         pos = match.end()
     if pos < len(text):
         tokens.append(('', text[pos:]))
     return tokens or [('', text)]
 
 
+def _line_at(document, lineno):
+    try:
+        return document.lines[lineno]
+    except (IndexError, TypeError):
+        return ''
+
+
 def _make_lexer():
+    """A lexer whose highlighting can never break the prompt."""
     try:
         from prompt_toolkit.lexers import Lexer
     except Exception:
@@ -534,10 +616,35 @@ def _make_lexer():
     class ReplLexer(Lexer):
         def lex_document(self, document):
             def get_line(lineno):
-                return _highlight(document.lines[lineno])
+                text = _line_at(document, lineno)
+                try:
+                    return _highlight(text)
+                except Exception:
+                    _debug_log('highlighting failed; using plain text')
+                    return [('', text)]
             return get_line
 
     return ReplLexer()
+
+
+def _make_completer(words):
+    """A completer that silently yields nothing when completion breaks."""
+    try:
+        from prompt_toolkit.completion import Completer, WordCompleter
+    except Exception:
+        return None
+
+    inner = WordCompleter(words, ignore_case=True, match_middle=False)
+
+    class SafeCompleter(Completer):
+        def get_completions(self, document, complete_event):
+            try:
+                yield from inner.get_completions(document, complete_event)
+            except Exception:
+                _debug_log('completion failed; returning no suggestions')
+                return
+
+    return SafeCompleter()
 
 
 _HELP_TEXT = """easy-math-lang REPL
