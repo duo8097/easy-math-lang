@@ -1,0 +1,275 @@
+"""Evaluator tests for the interactive REPL (numeric and symbolic)."""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+
+import pytest
+
+from compiler.repl import ReplError, ReplSession, evaluate_text
+
+
+def evaluate(text, session=None, mode=None):
+    session = session or ReplSession()
+    result = evaluate_text(session, text, mode=mode)
+    assert result is not None, f'{text!r} produced no result'
+    return result
+
+
+def show(text, session=None, mode=None):
+    return evaluate(text, session, mode).format()
+
+
+def value(text, session=None, mode=None):
+    return evaluate(text, session, mode).value
+
+
+# ----------------------------------------------------------------------
+# Numeric backend
+# ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize('source,expected', [
+    ('1 + 2', '3'),
+    ('2 + 3 * 4', '14'),
+    ('(2 + 3) * 4', '20'),
+    ('2^10', '1024'),
+    ('10 / 4', '2.5'),
+    ('-3 + 1', '-2'),
+    ('100,000 + 1', '100001'),
+])
+def test_numeric_arithmetic(source, expected):
+    assert show(source) == expected
+
+
+def test_numeric_functions_use_the_compiler_whitelist():
+    assert show('sin(pi / 2)') == '1'
+    assert show('sqrt(16)') == '4'
+    assert show('cbrt(27)') == '3'
+    assert show('log(1000)') == '3'
+    assert show('ln(e)') == '1'
+    assert show('abs(-4)') == '4'
+
+
+def test_math_commands_evaluate_from_the_registry():
+    assert show('*frac(1; 2)') == '0.5'
+    assert show('*fraction(3; 4)') == '0.75'
+    assert show('*pow(2; 8)') == '256'
+    assert show('*sqrt(81)') == '9'
+    assert show('*root(3; 27)') == '3'
+    assert show('*binom(5; 2)') == '10'
+    assert show('*sum(k=1; 5; k^2)') == '55'
+    assert show('*prod(k=1; 5; k)') == '120'
+
+
+def test_vector_and_matrix_commands():
+    np = pytest.importorskip('numpy')
+    vector = value('*vec(1; 2; 3)')
+    assert isinstance(vector, np.ndarray)
+    assert vector.shape == (3, 1)
+    assert vector.tolist() == [[1], [2], [3]]
+
+    matrix = value('*matrix(1; 2 | 3; 4)')
+    assert matrix.tolist() == [[1, 2], [3, 4]]
+    assert show('*det(1; 2 | 3; 4)') == '-2'
+
+
+def test_matrix_multiplication_operator():
+    np = pytest.importorskip('numpy')
+    result = value('*matrix(1; 2 | 3; 4) @ *matrix(5; 6 | 7; 8)')
+    assert isinstance(result, np.ndarray)
+    assert result.tolist() == [[19, 22], [43, 50]]
+
+
+def test_vectors_elementwise_and_dot():
+    np = pytest.importorskip('numpy')
+    assert value('*vec(1; 2) + *vec(3; 4)').tolist() == [[4], [6]]
+    assert value('dot(*vec(1; 2), *vec(3; 4))') == 11
+
+
+# ----------------------------------------------------------------------
+# Variables, functions and ans
+# ----------------------------------------------------------------------
+
+
+def test_variables_and_ans():
+    session = ReplSession()
+    assert evaluate_text(session, 'a = 5') is None
+    assert show('a * 2', session) == '10'
+    assert show('2 + 3', session) == '5'
+    assert show('ans * 2', session) == '10'
+    assert session.variables['a'] == 5
+    assert session.variables['ans'] == 10
+
+
+def test_angle_bracket_variables_still_work():
+    session = ReplSession()
+    evaluate_text(session, 'width = 4')
+    assert show('<width> + 1', session) == '5'
+
+
+def test_undefined_angle_variable_is_reported():
+    with pytest.raises(ReplError) as info:
+        evaluate_text(ReplSession(), '<widht> + 2')
+    assert info.value.kind == 'NameError'
+    assert '<widht>' in str(info.value)
+    assert info.value.col == 1
+
+
+def test_calc_grouping_is_accepted():
+    assert show('calc(1 + 2)') == '3'
+    assert show('calc(2 * (3 + 1))') == '8'
+
+
+def test_compare_is_not_an_assignment():
+    session = ReplSession()
+    evaluate_text(session, 'a = 5')
+    assert show('a >= 5', session) == 'True'
+    assert show('a == 5', session) == 'True'
+    assert session.variables['a'] == 5
+
+
+def test_function_definition_and_calls():
+    session = ReplSession()
+    assert evaluate_text(session, 'f(x) = x^2 + 1') is None
+    assert show('f(3)', session) == '10'
+    assert show('f(0) + f(1)', session) == '3'
+    assert 'f' in session.functions
+
+
+def test_function_with_two_parameters():
+    session = ReplSession()
+    evaluate_text(session, 'g(a, b) = a * b + 1')
+    assert show('g(3, 4)', session) == '13'
+
+
+def test_bad_definition_does_not_change_state():
+    session = ReplSession()
+    with pytest.raises(ReplError):
+        evaluate_text(session, 'f(x) = ')
+    assert 'f' not in session.functions
+
+
+def test_cannot_redefine_builtin_function():
+    with pytest.raises(ReplError) as info:
+        evaluate_text(ReplSession(), 'sin(x) = x')
+    assert 'built-in' in str(info.value)
+
+
+# ----------------------------------------------------------------------
+# Symbolic backend
+# ----------------------------------------------------------------------
+
+
+def symbolic_session():
+    pytest.importorskip('sympy')
+    return ReplSession(mode='symbolic')
+
+
+def test_auto_mode_goes_symbolic_for_free_symbols():
+    pytest.importorskip('sympy')
+    result = evaluate('x + 1')
+    assert result.mode == 'symbolic'
+    assert result.format() == 'x + 1'
+
+
+def test_symbolic_commands():
+    session = symbolic_session()
+    assert show('diff(x^2, x)', session) == '2*x'
+    assert show('integrate(x^2, x)', session) == 'x**3/3'
+    assert show('solve(x^2 - 4, x)', session) == '[-2, 2]'
+    assert show('simplify((x^2 - 1)/(x - 1))', session) == 'x + 1'
+    assert show('expand((x + 1)^2)', session) == 'x**2 + 2*x + 1'
+    assert show('factor(x^2 - 1)', session) == '(x - 1)*(x + 1)'
+    assert show('limit(sin(x)/x, x, 0)', session) == '1'
+
+
+def test_symbolic_commands_through_math_commands():
+    session = symbolic_session()
+    assert show('*diff(x^3; x)', session) == '3*x**2'
+    assert show('*int(x^2; x)', session) == 'x**3/3'
+    assert show('*sum(k=1; n; k)', session) == 'n**2/2 + n/2'
+    assert show('*lim(x -> 0; sin(x)/x)', session) == '1'
+
+
+def test_solve_accepts_an_equation():
+    session = symbolic_session()
+    assert show('solve(x^2 = 4, x)', session) == '[-2, 2]'
+
+
+def test_exact_form_and_decimal_approximation():
+    session = symbolic_session()
+    text = show('sqrt(2)', session)
+    assert text.startswith('sqrt(2)')
+    assert '1.41421356237' in text
+    assert '≈' in text
+
+
+def test_symbolic_matrix_determinant():
+    session = symbolic_session()
+    assert show('*det(x; 1 | 2; 3)', session) == '3*x - 2'
+
+
+def test_symbolic_extra_missing_message(monkeypatch):
+    from compiler.repl import evaluator, symbolic
+
+    def unavailable():
+        raise symbolic.SymbolicUnavailable()
+
+    monkeypatch.setattr(symbolic, 'load_sympy', unavailable)
+    with pytest.raises(ReplError) as info:
+        evaluate_text(ReplSession(), 'x + 1')
+    message = str(info.value)
+    assert 'easy-math-lang[symbolic]' in message
+    assert info.value.hint
+
+
+def test_numeric_still_works_without_symbolic_extra(monkeypatch):
+    from compiler.repl import symbolic
+
+    def unavailable():
+        raise symbolic.SymbolicUnavailable()
+
+    monkeypatch.setattr(symbolic, 'load_sympy', unavailable)
+    session = ReplSession(mode='numeric')
+    assert show('1 + 2', session) == '3'
+
+
+# ----------------------------------------------------------------------
+# Friendly failures
+# ----------------------------------------------------------------------
+
+
+def test_command_without_eval_rule_is_not_evaluable():
+    with pytest.raises(ReplError) as info:
+        evaluate_text(ReplSession(), '*hat(x)')
+    assert 'not evaluable' in str(info.value)
+    assert 'display only' in info.value.hint
+
+
+def test_unknown_command_reports_a_hint():
+    with pytest.raises(ReplError) as info:
+        evaluate_text(ReplSession(), '*nope(1)')
+    assert 'unknown command' in str(info.value)
+    assert info.value.hint
+
+
+def test_unknown_name_in_numeric_mode():
+    with pytest.raises(ReplError) as info:
+        evaluate_text(ReplSession(mode='numeric'), 'q + 1')
+    assert info.value.kind == 'NameError'
+
+
+def test_division_by_zero_is_a_friendly_error():
+    with pytest.raises(ReplError) as info:
+        evaluate_text(ReplSession(), '1 / 0')
+    assert info.value.kind == 'ZeroDivisionError'
+
+
+def test_syntax_error_carries_position():
+    with pytest.raises(ReplError) as info:
+        evaluate_text(ReplSession(), '1 + * 2')
+    assert info.value.kind == 'SyntaxError'
+    assert info.value.line == 1
+    assert info.value.col
