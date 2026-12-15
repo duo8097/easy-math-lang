@@ -39,6 +39,12 @@ dependencies = [
     "typst>=0.15.0",
 ]
 
+[project.optional-dependencies]
+# Symbolic backend for `ezmath repl` (lazy-imported; never required).
+symbolic = ["sympy>=1.12"]
+# Nicer line editing / completion / highlighting in `ezmath repl`.
+repl = ["prompt-toolkit>=3.0"]
+
 [project.urls]
 Homepage = "https://github.com/duo8097/easy-math-lang"
 Documentation = "https://github.com/duo8097/easy-math-lang#readme"

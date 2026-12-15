@@ -184,6 +184,12 @@ The rest comes with `uv sync` — you do **not** install these separately:
 | **Typst** | ≥ 0.15.0 (the `typst` PyPI package) | Turns the intermediate `.typ` file into PDF |
 | **pygls** | ≥ 2.1.1 | Editor support (language server) |
 
+The interactive calculator (`ezmath repl`) also works with the base
+install. Its optional extras are only for symbolic evaluation and richer
+line editing: `uv sync --extra symbolic --extra repl` (or
+`pip install easy-math-lang[symbolic]` / `[repl]`). See
+[Interactive calculator](repl.md).
+
 The desktop editor needs a supported system:
 
 | System | Requirement |

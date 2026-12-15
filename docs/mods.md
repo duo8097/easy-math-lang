@@ -19,6 +19,7 @@ files load in the order the lines appear.
 name = "avg"
 args = 2
 typst = "$frac({0} + {1}, 2)$"
+eval = "(({0}) + ({1})) / 2"
 usage = "*avg(a ; b)"
 doc = "Average of two values."
 ```
@@ -34,6 +35,15 @@ Each entry has `name`, `args` (minimum argument count), `usage` and
 `doc`. An optional `aliases` array lists extra spellings. The `typst`
 template uses `{0}`, `{1}`, ... for the already-cleaned arguments; a
 literal brace is written as `{{` or `}}`.
+
+An optional `eval` template teaches the interactive calculator
+(`ezmath repl`) how to evaluate the command; the compiler ignores it.
+It uses the same `{N}` placeholders, plus `{*}` (all arguments),
+`{inner}` (the raw text inside the parentheses) and an optional `!r`
+suffix to pass a value as a string. Evaluation templates may only call
+the REPL's whitelisted math functions, so they still cannot run arbitrary
+code. A command without `eval` stays display-only and the REPL reports
+"not evaluable" with a hint. See the [REPL guide](repl.md).
 
 ## Override rules
 
