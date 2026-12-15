@@ -224,9 +224,9 @@ def test_highlight_tokens():
     from compiler.repl.shell import _highlight
 
     styles = {style for style, _text in _highlight('*frac(1; :mode)')}
-    assert 'command' in styles
-    assert 'meta' in styles
-    assert 'number' in styles
+    assert 'class:command' in styles
+    assert 'class:meta' in styles
+    assert 'class:number' in styles
 
 
 def test_invalid_mode_is_reported():
