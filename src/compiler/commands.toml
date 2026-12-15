@@ -21,6 +21,7 @@ name = "frac"
 args = 2
 aliases = ["fraction"]
 typst = "$frac({0}, {1})$"
+eval = "(({0}) / ({1}))"
 usage = "*frac(numerator ; denominator)"
 doc = "Fraction. Comma also works: *frac(2, 3)."
 
@@ -29,6 +30,7 @@ name = "abs"
 args = 1
 aliases = ["absolute"]
 typst = "$abs({0})$"
+eval = "abs({0})"
 usage = "*abs(expression)"
 doc = "Absolute value."
 
@@ -36,6 +38,7 @@ doc = "Absolute value."
 name = "sin"
 args = 1
 typst = "$sin({0})$"
+eval = "sin({0})"
 usage = "*sin(x)"
 doc = "Sine."
 
@@ -43,6 +46,7 @@ doc = "Sine."
 name = "cos"
 args = 1
 typst = "$cos({0})$"
+eval = "cos({0})"
 usage = "*cos(x)"
 doc = "Cosine."
 
@@ -50,6 +54,7 @@ doc = "Cosine."
 name = "tan"
 args = 1
 typst = "$tan({0})$"
+eval = "tan({0})"
 usage = "*tan(x)"
 doc = "Tangent."
 
@@ -58,6 +63,7 @@ name = "sqrt"
 args = 1
 aliases = ["squareroot", "square-root"]
 typst = "$sqrt({0})$"
+eval = "sqrt({0})"
 usage = "*sqrt(x)"
 doc = "Square root."
 
@@ -66,6 +72,7 @@ name = "cbrt"
 args = 1
 aliases = ["cuberoot", "cube-root"]
 typst = "$root(3, {{{0}}})$"
+eval = "cbrt({0})"
 usage = "*cbrt(x)"
 doc = "Cube root (same as *root(3 ; x))."
 
@@ -73,6 +80,7 @@ doc = "Cube root (same as *root(3 ; x))."
 name = "log"
 args = 1
 typst = "$log({0})$"
+eval = "log({0})"
 usage = "*log(x)"
 doc = "Logarithm."
 
@@ -80,6 +88,7 @@ doc = "Logarithm."
 name = "ln"
 args = 1
 typst = "$ln({0})$"
+eval = "ln({0})"
 usage = "*ln(x)"
 doc = "Natural logarithm."
 
@@ -88,6 +97,7 @@ name = "pow"
 args = 2
 aliases = ["power"]
 kind = "builtin"
+eval = "(({0}) ** ({1}))"
 usage = "*pow(base ; exponent)"
 doc = "Power. Comma also works: *pow(x, 2)."
 
@@ -95,6 +105,7 @@ doc = "Power. Comma also works: *pow(x, 2)."
 name = "root"
 args = 2
 typst = "$root({0}, {{{1}}})$"
+eval = "root({0}, {1})"
 usage = "*root(index ; radicand)"
 doc = "Root."
 
@@ -103,6 +114,7 @@ name = "sum"
 args = 3
 aliases = ["summation"]
 typst = "$display(sum_({0})^({1}) ({2}))$"
+eval = "summation({0!r}, {1}, {2!r})"
 usage = "*sum(lower ; upper ; expression)"
 doc = "Summation."
 
@@ -111,6 +123,7 @@ name = "prod"
 args = 3
 aliases = ["product"]
 typst = "$display(product_({0})^({1}) ({2}))$"
+eval = "product({0!r}, {1}, {2!r})"
 usage = "*prod(lower ; upper ; expression)"
 doc = "Product."
 
@@ -119,6 +132,7 @@ name = "lim"
 args = 2
 aliases = ["limit"]
 typst = "$lim_({0}) ({1})$"
+eval = "limit({0!r}, {1})"
 usage = "*lim(variable -> value ; expression)"
 doc = "Limit."
 
@@ -126,6 +140,7 @@ doc = "Limit."
 name = "binom"
 args = 2
 typst = "$binom({0}, {1})$"
+eval = "binom({0}, {1})"
 usage = "*binom(n ; k)"
 doc = "Binomial coefficient."
 
@@ -133,6 +148,7 @@ doc = "Binomial coefficient."
 name = "cot"
 args = 1
 typst = "$cot({0})$"
+eval = "cot({0})"
 usage = "*cot(x)"
 doc = "Cotangent."
 
@@ -140,6 +156,7 @@ doc = "Cotangent."
 name = "sec"
 args = 1
 typst = "$sec({0})$"
+eval = "sec({0})"
 usage = "*sec(x)"
 doc = "Secant."
 
@@ -147,6 +164,7 @@ doc = "Secant."
 name = "csc"
 args = 1
 typst = "$csc({0})$"
+eval = "csc({0})"
 usage = "*csc(x)"
 doc = "Cosecant."
 
@@ -154,6 +172,7 @@ doc = "Cosecant."
 name = "arcsin"
 args = 1
 typst = "$arcsin({0})$"
+eval = "arcsin({0})"
 usage = "*arcsin(x)"
 doc = "Arcsine."
 
@@ -161,6 +180,7 @@ doc = "Arcsine."
 name = "arccos"
 args = 1
 typst = "$arccos({0})$"
+eval = "arccos({0})"
 usage = "*arccos(x)"
 doc = "Arccosine."
 
@@ -168,6 +188,7 @@ doc = "Arccosine."
 name = "arctan"
 args = 1
 typst = "$arctan({0})$"
+eval = "arctan({0})"
 usage = "*arctan(x)"
 doc = "Arctangent."
 
@@ -175,6 +196,7 @@ doc = "Arctangent."
 name = "sinh"
 args = 1
 typst = "$sinh({0})$"
+eval = "sinh({0})"
 usage = "*sinh(x)"
 doc = "Hyperbolic sine."
 
@@ -182,6 +204,7 @@ doc = "Hyperbolic sine."
 name = "cosh"
 args = 1
 typst = "$cosh({0})$"
+eval = "cosh({0})"
 usage = "*cosh(x)"
 doc = "Hyperbolic cosine."
 
@@ -189,6 +212,7 @@ doc = "Hyperbolic cosine."
 name = "tanh"
 args = 1
 typst = "$tanh({0})$"
+eval = "tanh({0})"
 usage = "*tanh(x)"
 doc = "Hyperbolic tangent."
 
@@ -196,6 +220,7 @@ doc = "Hyperbolic tangent."
 name = "coth"
 args = 1
 typst = "$coth({0})$"
+eval = "coth({0})"
 usage = "*coth(x)"
 doc = "Hyperbolic cotangent."
 
@@ -240,6 +265,7 @@ name = "int"
 args = 1
 aliases = ["integral"]
 kind = "builtin"
+eval = "integral({*})"
 usage = "*int(lower ; upper ; expression [; variable])"
 doc = "Definite (*int(0 ; 1 ; x^2 ; x)) or indefinite (*int(x^2)) integral."
 
@@ -247,6 +273,7 @@ doc = "Definite (*int(0 ; 1 ; x^2 ; x)) or indefinite (*int(x^2)) integral."
 name = "oint"
 args = 1
 kind = "builtin"
+eval = "integral({*})"
 usage = "*oint(lower ; upper ; expression [; variable])"
 doc = "Contour integral (Typst integral.cont). Same args as *int."
 
@@ -254,6 +281,7 @@ doc = "Contour integral (Typst integral.cont). Same args as *int."
 name = "diff"
 args = 2
 kind = "builtin"
+eval = "derivative({*})"
 usage = "*diff(f ; x [; n])"
 doc = "Derivative df/dx as a fraction; *diff(f ; x ; n) for the n-th."
 
@@ -261,6 +289,7 @@ doc = "Derivative df/dx as a fraction; *diff(f ; x ; n) for the n-th."
 name = "pdiff"
 args = 2
 kind = "builtin"
+eval = "derivative({*})"
 usage = "*pdiff(f ; x [; n])"
 doc = "Partial derivative (Typst partial). Same args as *diff."
 
@@ -275,6 +304,7 @@ doc = "Piecewise / equation system (Typst cases). Rows split on |; multiline *ca
 name = "det"
 args = 1
 kind = "builtin"
+eval = "det({inner!r})"
 usage = "*det(1 ; 2 | 3 ; 4)"
 doc = "Determinant with vertical bars (Typst mat with | delimiters). Same rows/cells as *matrix, or *det(*matrix(...))."
 
@@ -282,6 +312,7 @@ doc = "Determinant with vertical bars (Typst mat with | delimiters). Same rows/c
 name = "set"
 args = 1
 kind = "builtin"
+eval = "set_literal({inner!r})"
 usage = "*set(x ; x > 0)"
 doc = "Set-builder {x | condition} (two ;-args); one or 3+ args list {a, b, c}. Commas always list: *set(a, b)."
 
@@ -296,6 +327,7 @@ doc = "Equations aligned at = (Typst &). Rows split on |; multiline *align( bloc
 name = "vec"
 args = 2
 kind = "builtin"
+eval = "vec({*})"
 usage = "*vec(x1 ; x2 ; ...)"
 doc = "Math-mode column vector (Typst vec). At least 2 components split on ; (or ,). Works inside \\ ... \\ math and *matrix cells."
 
@@ -303,6 +335,7 @@ doc = "Math-mode column vector (Typst vec). At least 2 components split on ; (or
 name = "matrix"
 args = 1
 kind = "builtin"
+eval = "matrix({inner!r})"
 usage = "*matrix(1 ; 2 | 3 ; 4)"
 doc = "Matrix (Typst mat). Rows split on |, cells on ;."
 
@@ -310,5 +343,6 @@ doc = "Matrix (Typst mat). Rows split on |, cells on ;."
 name = "mat"
 args = 1
 kind = "builtin"
+eval = "matrix({inner!r})"
 usage = "*mat(1 ; 2 | 3 ; 4)"
 doc = "Matrix (alias of *matrix)."

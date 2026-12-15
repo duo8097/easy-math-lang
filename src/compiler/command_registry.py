@@ -7,6 +7,11 @@ substituting the already-cleaned arguments ``{0}``, ``{1}``, ... into it.
 Complex commands (int, diff, cases, ...) keep their Python logic and are
 registered with ``kind = "builtin"`` (name/args/aliases/usage/doc only).
 
+Entries may also carry an optional ``eval`` template. The compiler
+ignores it; the interactive REPL (``compiler/repl``) renders it to
+evaluate a command. Keeping it in the same mod entry means a command's
+display and evaluation rules live together.
+
 The default registry is built from ``commands.toml`` next to this module.
 User-supplied mod files are loaded with :func:`load_mod_text` /
 :func:`load_mod_file` with ``allow_builtin=False``, so they can only add or
@@ -24,7 +29,7 @@ from .diagnostics import report
 # Keys a mod entry may contain. ``handler`` is deliberately absent: it is
 # never accepted (not even in the default file).
 _ALLOWED_KEYS = frozenset(
-    {'name', 'args', 'aliases', 'typst', 'usage', 'doc', 'kind'}
+    {'name', 'args', 'aliases', 'typst', 'usage', 'doc', 'kind', 'eval'}
 )
 
 # Kinds an entry may declare.
@@ -45,9 +50,10 @@ class CommandSpec:
     """One command entry from a mod file."""
 
     __slots__ = ('name', 'args', 'aliases', 'typst', 'usage', 'doc', 'kind',
-                 'source')
+                 'source', 'eval')
 
-    def __init__(self, name, args, aliases, typst, usage, doc, kind, source):
+    def __init__(self, name, args, aliases, typst, usage, doc, kind, source,
+                 eval=None):
         self.name = name
         self.args = args
         self.aliases = list(aliases or [])
@@ -56,6 +62,9 @@ class CommandSpec:
         self.doc = doc or ''
         self.kind = kind
         self.source = source  # path/label of the mod file
+        # Optional evaluation template used by the interactive REPL
+        # (see compiler/repl). The compiler itself ignores it.
+        self.eval = eval
 
     @property
     def is_template(self):
@@ -356,6 +365,13 @@ def load_mod_text(text, *, allow_builtin=False, source_name='<mod>',
         if not isinstance(doc, str):
             doc = ''
 
+        eval_template = entry.get('eval', None)
+        if eval_template is not None and not isinstance(eval_template, str):
+            report('Error', line_no,
+                   f'invalid mod file {source_name}: command {name!r} has '
+                   f'invalid "eval" (must be a string)')
+            return
+
         if name in seen_names:
             report('Error', line_no,
                    f'invalid mod file {source_name}: duplicate command name '
@@ -373,6 +389,7 @@ def load_mod_text(text, *, allow_builtin=False, source_name='<mod>',
         specs.append(CommandSpec(
             name=name, args=args, aliases=aliases, typst=typst,
             usage=usage, doc=doc, kind=kind, source=source_name,
+            eval=eval_template,
         ))
 
     for index, entry in enumerate(entries):
