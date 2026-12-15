@@ -153,6 +153,7 @@ symbolic = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "prompt-toolkit" },
     { name = "pyinstaller" },
     { name = "pytest" },
     { name = "pytest-xdist" },
@@ -172,6 +173,7 @@ provides-extras = ["symbolic", "repl"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "prompt-toolkit", specifier = ">=3.0" },
     { name = "pyinstaller", specifier = ">=6.22.3" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "pytest-xdist", specifier = ">=3.8.0" },

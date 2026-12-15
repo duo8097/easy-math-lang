@@ -83,6 +83,7 @@ addopts = "-n auto --dist loadfile"
 [dependency-groups]
 dev = [
     "pyinstaller>=6.22.3",
+    "prompt-toolkit>=3.0",
     "pytest>=9.1.1",
     "pytest-xdist>=3.8.0",
 ]
