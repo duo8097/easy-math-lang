@@ -28,6 +28,15 @@ for those.
 - An optional `eval` field for command mod entries so a command's
   display and evaluation rules live in the same TOML entry.
 
+### Changed
+- REPL polish: implicit multiplication (`2x`, `3(x+1)`, `(a+b)(c+d)`),
+  `;` or `,` in calls (`solve(eq; x)`, `limit(f; x; 0)`) while raw command
+  text keeps its own separators, one symbolic name/alias set with both
+  `name(...)` and `*name(...)` spellings, grouped `:help` with per-name
+  details, ezmath-style output (`^` powers, `x = 2` from `solve`, 12-digit
+  floats, aligned matrix grids), translated syntax errors with accurate
+  carets, and interruptible long symbolic computations.
+
 ### Documentation
 - New [REPL guide](docs/repl.md), linked from the README and the
   documentation index.
