@@ -39,6 +39,12 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ; programs pick up the optional user-PATH change from [Registry] below.
 ChangesEnvironment=yes
 
+[Components]
+; The compiler/LSP/editor payload stays unconditional (as before). The
+; symbolic engine is the one optional add-on: a self-contained
+; symbolic/ directory built by scripts/build_symbolic_addon.py.
+Name: "symbolic"; Description: "Symbolic engine (SymPy) for the interactive calculator (about 31 MB on disk)"; Types: full custom; Flags: unchecked
+
 [Files]
 ; Shared PyInstaller onedir bundle (one _internal with all heavy
 ; libraries): the compiler CLI, the language server and the desktop
@@ -49,9 +55,17 @@ Source: "..\dist\easy-math-lang\easy-math-lsp.exe"; DestDir: "{app}\bin"; Flags:
 Source: "..\dist\easy-math-lang\easy-math-editor.exe"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "..\dist\easy-math-lang\ezmath.exe"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "..\dist\easy-math-lang\_internal\*"; DestDir: "{app}\bin\_internal"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Optional symbolic add-on, loaded lazily from beside the CLI binary.
+Source: "..\dist\symbolic\*"; DestDir: "{app}\bin\symbolic"; Components: symbolic; Flags: ignoreversion recursesubdirs createallsubdirs
 ; MIT license plus third-party notices (CeTZ is LGPL-3.0-or-later,
 ; bundled for offline *draw): see docs/packaging.md.
 Source: "..\THIRD_PARTY_LICENSES"; DestDir: "{app}"; Flags: ignoreversion
+
+[InstallDelete]
+; Drop any previous symbolic add-on before copying the selected one (or
+; when the component is no longer selected), so an app update never
+; leaves a stale version that the runtime would reject.
+Type: filesandordirs; Name: "{app}\bin\symbolic"
 
 [Icons]
 Name: "{group}\Easy Math Editor"; Filename: "{app}\bin\easy-math-editor.exe"
@@ -76,6 +90,11 @@ Name: "addtopath"; Description: "Add compiler/LSP to PATH (to use easy-math-lang
 ; location, and creating keys directly under HKLM fails on some machines
 ; ("RegCreateKeyEx failed; code 87").
 Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}\bin"; Tasks: addtopath; Check: NeedsAddPath('{app}\bin')
+
+[UninstallDelete]
+; The add-on directory may hold files from an older release after an
+; upgrade; remove the whole tree, not just files the uninstall log knows.
+Type: filesandordirs; Name: "{app}\bin\symbolic"
 
 [Code]
 function IsSilentUpdate: Boolean;

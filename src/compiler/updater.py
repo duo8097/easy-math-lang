@@ -659,7 +659,29 @@ HELPER_WAIT_SECONDS = 120
 INSTALL_TIMEOUT = 900
 
 
-def windows_setup_command(asset_path, log_path):
+def symbolic_addon_present():
+    """True when a symbolic add-on is installed next to the CLI binary.
+
+    The optional component lives beside the executable (or at
+    ``EASYMATH_SYMBOLIC_PATH`` for portable installs). A silent update
+    must keep it selected, otherwise Inno would remove it and the user
+    would silently lose symbolic evaluation.
+    """
+    candidates = []
+    env_path = os.environ.get('EASYMATH_SYMBOLIC_PATH')
+    if env_path:
+        candidates.append(env_path)
+    try:
+        candidates.append(os.path.join(
+            os.path.dirname(os.path.abspath(sys.executable)), 'symbolic'))
+    except Exception:  # pragma: no cover - defensive
+        pass
+    return any(
+        os.path.isfile(os.path.join(path, 'manifest.json'))
+        for path in candidates if path)
+
+
+def windows_setup_command(asset_path, log_path, keep_symbolic=False):
     """Inno Setup silent flags for the Windows self-update installer.
 
     PrivilegesRequired=admin in setup.iss, so Windows shows the UAC
@@ -672,8 +694,12 @@ def windows_setup_command(asset_path, log_path):
     after a successful update (Inno ``[Run]`` + ``{param:UPDATE|0}``
     Check function; the editor starts with the original user's
     non-elevated credentials).
+
+    *keep_symbolic* adds ``/COMPONENTS=symbolic`` so an installed
+    symbolic add-on is upgraded with the app instead of being deleted by
+    the installer's cleanup step.
     """
-    return [
+    argv = [
         asset_path,
         '/SILENT',
         '/SP-',
@@ -681,6 +707,9 @@ def windows_setup_command(asset_path, log_path):
         '/UPDATE=1',
         f'/LOG={log_path}',
     ]
+    if keep_symbolic:
+        argv.append('/COMPONENTS=symbolic')
+    return argv
 
 
 def debian_install_command(asset_path):
@@ -1056,7 +1085,8 @@ def apply_update_windows(plan, log, wait_fn, spawn_fn=None, relaunch=None):
     log('application exited; launching the installer (detached)')
     argv = windows_setup_command(
         plan.get('installer'),
-        plan.get('install_log_path') or default_install_log_path())
+        plan.get('install_log_path') or default_install_log_path(),
+        keep_symbolic=symbolic_addon_present())
     spawn = spawn_fn or _spawn_detached
     try:
         spawn(argv)
