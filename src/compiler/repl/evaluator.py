@@ -28,6 +28,7 @@ from ..comments import strip_comments
 from ..math_commands import normalize_friendly_calls, split_top_level_args
 from ..safemath import bounded_power, preprocess_math_expr
 from . import numeric, symbolic
+from .normalize import insert_implicit_multiplication, normalize_separators
 
 # ----------------------------------------------------------------------
 # Errors and results
@@ -140,6 +141,16 @@ def _parse(session, text, *, mode, local_env):
     session.sync_context()
     source = normalize_friendly_calls(text, session.registry)
     source = expand_commands(session, source)
+    source = normalize_separators(source)
+    source = insert_implicit_multiplication(
+        source,
+        is_variable=lambda name: (
+            name in session.variables or name in local_env
+            or name in ('pi', 'e')),
+        is_function=lambda name: (
+            name in session.functions
+            or name in _builtin_function_names(session)),
+    )
     _check_undefined_angle_vars(session, source)
     source = _normalize_single_equals(source)
     source = preprocess_math_expr(session.ctx, source)

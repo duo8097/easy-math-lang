@@ -105,6 +105,68 @@ def test_vectors_elementwise_and_dot():
 
 
 # ----------------------------------------------------------------------
+# Input conveniences: implicit multiplication and separators
+# ----------------------------------------------------------------------
+
+
+def test_implicit_multiplication():
+    session = ReplSession()
+    session.set_variable('x', 5)
+    assert show('2x', session) == '10'
+    assert show('3(x + 1)', session) == '18'
+    assert show('(1 + 2)(3 + 4)', session) == '21'
+    assert show('(1 + 2)2', session) == '6'
+    assert show('2sin(0)', session) == '0'
+    assert show('x(2)', session) == '10'
+
+
+def test_implicit_multiplication_with_constants():
+    text = show('2pi')
+    assert text.startswith('6.283')
+
+
+def test_multi_letter_names_are_never_split():
+    session = ReplSession()
+    session.set_variable('xy', 4)
+    assert show('xy', session) == '4'
+
+
+def test_unknown_function_call_is_not_split():
+    with pytest.raises(ReplError) as info:
+        evaluate_text(ReplSession(), 'foo(3)')
+    assert info.value.kind == 'NameError'
+    assert 'foo' in str(info.value)
+
+
+def test_semicolon_separates_plain_call_arguments():
+    assert show('max(1; 2)') == '2'
+    assert show('root(3; 27)') == '3'
+
+
+def test_semicolon_separates_symbolic_call_arguments():
+    session = symbolic_session()
+    assert show('solve(x^2 - 4; x)', session) == '[-2, 2]'
+    assert show('limit(sin(x)/x; x; 0)', session) == '1'
+    assert show('diff(x^3; x)', session) == '3*x**2'
+    assert show('integrate(x^2; x)', session) == 'x**3/3'
+
+
+def test_raw_command_text_keeps_its_semicolons():
+    assert value('*vec(1; 2; 3)').tolist() == [[1], [2], [3]]
+    assert value('*mat(1; 2 | 3; 4)').tolist() == [[1, 2], [3, 4]]
+    assert show('*set(1; 2; 3)') == '{1, 2, 3}'
+    assert show('*frac(100,000; 2)') == '50000'
+
+
+def test_separator_normalization_skips_quoted_text():
+    from compiler.repl.normalize import normalize_separators
+
+    quoted = "mat('1; 2 | 3; 4')"
+    assert normalize_separators(quoted) == quoted
+    assert normalize_separators('solve(a; b)') == 'solve(a, b)'
+
+
+# ----------------------------------------------------------------------
 # Variables, functions and ans
 # ----------------------------------------------------------------------
 
