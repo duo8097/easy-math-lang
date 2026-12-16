@@ -145,10 +145,10 @@ def test_semicolon_separates_plain_call_arguments():
 
 def test_semicolon_separates_symbolic_call_arguments():
     session = symbolic_session()
-    assert show('solve(x^2 - 4; x)', session) == '[-2, 2]'
+    assert show('solve(x^2 - 4; x)', session) == 'x = -2, x = 2'
     assert show('limit(sin(x)/x; x; 0)', session) == '1'
-    assert show('diff(x^3; x)', session) == '3*x**2'
-    assert show('integrate(x^2; x)', session) == 'x**3/3'
+    assert show('diff(x^3; x)', session) == '3*x^2'
+    assert show('integrate(x^2; x)', session) == 'x^3/3'
 
 
 def test_raw_command_text_keeps_its_semicolons():
@@ -255,25 +255,51 @@ def test_auto_mode_goes_symbolic_for_free_symbols():
 def test_symbolic_commands():
     session = symbolic_session()
     assert show('diff(x^2, x)', session) == '2*x'
-    assert show('integrate(x^2, x)', session) == 'x**3/3'
-    assert show('solve(x^2 - 4, x)', session) == '[-2, 2]'
+    assert show('integrate(x^2, x)', session) == 'x^3/3'
+    assert show('solve(x^2 - 4, x)', session) == 'x = -2, x = 2'
     assert show('simplify((x^2 - 1)/(x - 1))', session) == 'x + 1'
-    assert show('expand((x + 1)^2)', session) == 'x**2 + 2*x + 1'
+    assert show('expand((x + 1)^2)', session) == 'x^2 + 2*x + 1'
     assert show('factor(x^2 - 1)', session) == '(x - 1)*(x + 1)'
     assert show('limit(sin(x)/x, x, 0)', session) == '1'
 
 
 def test_symbolic_commands_through_math_commands():
     session = symbolic_session()
-    assert show('*diff(x^3; x)', session) == '3*x**2'
-    assert show('*int(x^2; x)', session) == 'x**3/3'
-    assert show('*sum(k=1; n; k)', session) == 'n**2/2 + n/2'
+    assert show('*diff(x^3; x)', session) == '3*x^2'
+    assert show('*int(x^2; x)', session) == 'x^3/3'
+    assert show('*sum(k=1; n; k)', session) == 'n^2/2 + n/2'
     assert show('*lim(x -> 0; sin(x)/x)', session) == '1'
 
 
 def test_solve_accepts_an_equation():
     session = symbolic_session()
-    assert show('solve(x^2 = 4, x)', session) == '[-2, 2]'
+    assert show('solve(x^2 = 4, x)', session) == 'x = -2, x = 2'
+
+
+def test_solve_shows_the_variable_name():
+    session = symbolic_session()
+    assert show('solve(x^2 - 5*x + 6, x)', session) == 'x = 2, x = 3'
+    assert show('solve(x^2 + 1, x)', session) == 'x = -I, x = I'
+
+
+def test_float_noise_is_hidden():
+    session = symbolic_session()
+    assert show('0.1 + 0.2', session) == '0.3'
+    assert show('1/3 + 0.1', session) == '0.433333333333'
+
+
+def test_matrices_keep_an_aligned_grid():
+    session = symbolic_session()
+    assert show('*vec(1; 20; 3)', session) == '[ 1]\n[20]\n[ 3]'
+    assert show('*matrix(1; 20 | 300; 4)', session) == (
+        '[  1  20]\n[300   4]')
+
+
+def test_unevaluated_result_gets_a_note():
+    session = symbolic_session()
+    text = show('integrate(x^x, x)', session)
+    assert 'Integral' in text
+    assert 'returned unevaluated' in text
 
 
 def test_exact_form_and_decimal_approximation():

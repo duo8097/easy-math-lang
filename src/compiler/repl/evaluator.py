@@ -68,7 +68,8 @@ class EvalResult:
 
     def format(self):
         """One-line display text for the value."""
-        if symbolic.is_symbolic_value(self.value):
+        if (symbolic.is_symbolic_value(self.value)
+                or isinstance(self.value, symbolic.SolutionSet)):
             return symbolic.format_expr(self.value)
         return numeric.format_value(self.value)
 

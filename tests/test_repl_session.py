@@ -98,7 +98,7 @@ def test_mode_command_controls_evaluation():
         # SymPy is an optional extra; without it the symbolic line reports how
         # to install the backend instead of evaluating.
         assert 'SymPy backend' in err
-    assert '1.4142135623730951' in out
+    assert '1.41421356237' in out
 
 
 def test_load_ezmath_file(tmp_path):
