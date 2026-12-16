@@ -82,8 +82,8 @@ class EvalResult:
 
 # Commands/functions that always need the symbolic backend.
 SYMBOLIC_FUNCTION_NAMES = frozenset({
-    'diff', 'derivative', 'integrate', 'integral', 'solve',
-    'simplify', 'expand', 'factor', 'limit',
+    'diff', 'derivative', 'integrate', 'integral', 'int', 'solve',
+    'simplify', 'expand', 'factor', 'limit', 'lim',
 })
 
 # Function names an ``eval`` template may reference. This is the union of

@@ -186,14 +186,9 @@ class ReplShell:
         except Exception:  # pragma: no cover - defensive
             names = []
         words.extend(f'*{name}' for name in names)
-        words.extend(sorted((
-            'abs', 'sin', 'cos', 'tan', 'cot', 'sec', 'csc',
-            'arcsin', 'arccos', 'arctan', 'sinh', 'cosh', 'tanh', 'coth',
-            'sqrt', 'cbrt', 'log', 'ln', 'exp', 'root', 'binom',
-            'summation', 'product', 'limit', 'integral', 'derivative',
-            'solve', 'simplify', 'expand', 'factor', 'vec', 'matrix', 'det',
-            'pi', 'e', 'ans',
-        )))
+        words.extend(sorted(catalog.function_names()))
+        words.extend(sorted(catalog.CONSTANT_HELP))
+        words.append('ans')
         return words
 
     def _setup_readline(self):
