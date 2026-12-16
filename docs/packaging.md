@@ -54,8 +54,19 @@ Inno Setup (`installer/setup.iss`) packs the shared bundle into
     ├── easy-math-lsp.exe
     ├── easy-math-editor.exe
     ├── ezmath.exe
-    └── _internal/ (+ editor assets, vendored Typst packages)
+    ├── _internal/ (+ editor assets, vendored Typst packages)
+    └── symbolic/ (optional component: SymPy, mpmath, manifest.json)
 ```
+
+The **Symbolic engine (SymPy)** component is optional and unticked by
+default; it adds about 31 MB on disk. `scripts/build_symbolic_addon.py`
+creates `dist/symbolic/`, and `setup.iss` installs it to
+`{app}\bin\symbolic` only when the component is selected. The main
+PyInstaller bundles keep excluding `sympy`/`mpmath`, so the default
+install does not grow. `[InstallDelete]` removes any previous add-on
+before copying (or when the component is no longer selected), and the
+self-updater passes `/COMPONENTS=symbolic` when an add-on is already
+installed, so an update upgrades it instead of silently dropping it.
 
 The installer version comes from `pyproject.toml` — never hard-coded.
 CI reads it with `tomllib` (the same source of truth as
@@ -93,6 +104,7 @@ replaces that same binary and `_internal/`. The flow is therefore:
    detached, then the editor quits through its normal shutdown path.
 3. The helper waits for the editor's PID to exit, launches the
    installer **detached** — `/SILENT /SP- /NORESTART /UPDATE=1 /LOG=…`
+   (plus `/COMPONENTS=symbolic` when the symbolic add-on is installed)
    — and exits immediately. Nothing from the install directory is
    alive while its files are being replaced. `/CLOSEAPPLICATIONS` and
    `/RESTARTAPPLICATIONS` are intentionally absent: in silent mode
@@ -155,6 +167,7 @@ the PyInstaller flags exist exactly once:
 | Script | Does |
 |---|---|
 | `scripts/build_binaries.py` | Freezes the three binaries with PyInstaller (entry points, per-platform flags, `ezmath` alias, shared-bundle assembly) into `dist/easy-math-lang/` (one `_internal/` for the CLI, the LSP and the editor). The entry shims are written to a temp dir, so no `entry_*.py` is left in the repo. |
+| `scripts/build_symbolic_addon.py` | Copies the locked SymPy + mpmath versions into `dist/symbolic/` with a validated `manifest.json` (format, Python minor, easy-math-lang version). Tests/docs/`__pycache__` are stripped; the final size is printed. The Windows installer consumes it as an optional component. |
 | `scripts/package_macos.sh` | macOS only: bundles the helpers into the `.app`, prunes the nested Qt tool apps, signs the bundle inside-out and (with `--stage`) writes the DMG layout to `staging/`. |
 | `scripts/check_tag_version.py` | Release guard: fails the build when a `v*` tag does not match the `pyproject.toml` version. |
 | `installer/build_linux.sh` | Linux driver with subcommands: `binary` (PyInstaller → `dist/easy-math-lang/`), `deb` and `rpm` (package the bundle; they never invoke PyInstaller), `all` (default; as before). |
