@@ -205,11 +205,87 @@ def _choose_mode(session, tree, local_env):
         return 'symbolic'
     if _free_names(session, tree, local_env):
         return 'symbolic'
+    if _fragment_free_names(session, tree, local_env):
+        return 'symbolic'
     for name in _referenced_names(tree):
         value = _lookup(session, name, local_env)
         if value is not _MISSING and symbolic.is_symbolic_value(value):
             return 'symbolic'
     return 'numeric'
+
+
+def _fragment_free_names(session, tree, local_env):
+    """Free names hidden inside quoted math fragments.
+
+    Templates such as ``matrix({inner!r})`` pass their arguments as
+    strings, so the expanded AST only holds constants. Auto mode would
+    then pick numeric even when a fragment mentions a free symbol, for
+    example ``x`` in ``*matrix(x ; 1 | 2 ; 3)`` or the body of
+    ``*sum(k = 1 ; 5 ; x*k)``.
+    """
+    names, bound = set(), set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            _collect_fragment_names(session, node.value, names, bound)
+    bound |= set(local_env) | set(session.variables) | set(session.functions)
+    bound |= {'pi', 'e'}
+    return names - bound
+
+
+def _collect_fragment_names(session, text, names, bound, _depth=0):
+    """Add names (and range bindings) found in one quoted fragment."""
+    if _depth > 5:
+        return
+    text = text.strip()
+    if not text:
+        return
+    if _COMMAND_CALL_RE.search(text):
+        try:
+            expanded = expand_commands(session, text)
+        except ReplError:
+            expanded = text
+        if expanded != text:
+            _collect_fragment_names(session, expanded, names, bound,
+                                    _depth + 1)
+            return
+    tree = _parse_fragment(session, text)
+    if tree is not None:
+        called = {
+            node.func.id for node in ast.walk(tree)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+        }
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Name):
+                if node.id not in called:
+                    names.add(node.id)
+            elif (isinstance(node, ast.Compare)
+                  and isinstance(node.left, ast.Name)
+                  and any(isinstance(op, ast.Eq) for op in node.ops)):
+                # A range such as ``k = 1`` binds ``k`` for the body.
+                bound.add(node.left.id)
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+                _collect_fragment_names(session, node.value, names, bound,
+                                        _depth + 1)
+        return
+    for separator in (';', '|', ','):
+        parts = _split_top_level(text, separator)
+        if len(parts) > 1:
+            for part in parts:
+                _collect_fragment_names(session, part, names, bound,
+                                        _depth + 1)
+            return
+
+
+def _parse_fragment(session, text):
+    """Parse a quoted fragment as a math expression, or return None."""
+    try:
+        source = _normalize_single_equals(text)
+        source = preprocess_math_expr(session.ctx, source)
+        return ast.parse(source, mode='eval')
+    except Exception:
+        # Fragments are arbitrary text: display words, file names and
+        # half-expressions all live here. Only a real parse counts.
+        return None
 
 
 def _referenced_names(tree):
@@ -343,6 +419,38 @@ def _builtin_function_names(session):
 _COMMAND_CALL_RE = re.compile(r'(?<![\w*])\*([A-Za-z_][\w-]*)\s*\(')
 
 
+def _find_command_call(text, start):
+    """Find the next ``*command(`` outside a quoted string.
+
+    Rendered eval templates quote raw argument text (``det('1; 2')``),
+    so a command-looking sequence inside a string literal is data, not
+    a call to expand.
+    """
+    quote = None
+    escaped = False
+    index = start
+    while index < len(text):
+        char = text[index]
+        if quote is not None:
+            if escaped:
+                escaped = False
+            elif char == '\\':
+                escaped = True
+            elif char == quote:
+                quote = None
+            index += 1
+            continue
+        if char in '"\'':
+            quote = char
+            index += 1
+            continue
+        match = _COMMAND_CALL_RE.match(text, index)
+        if match:
+            return match
+        index += 1
+    return None
+
+
 def expand_commands(session, text, _depth=0):
     """Replace ``*command(...)`` calls with their registry ``eval`` text.
 
@@ -356,7 +464,7 @@ def expand_commands(session, text, _depth=0):
     out = []
     pos = 0
     while True:
-        match = _COMMAND_CALL_RE.search(text, pos)
+        match = _find_command_call(text, pos)
         if not match:
             out.append(text[pos:])
             break
@@ -407,17 +515,19 @@ def _find_spec(session, name):
 def _matching_paren(text, start, call_start):
     """Index just past the ``)`` matching the ``(`` at ``start - 1``."""
     depth = 1
-    in_quote = False
+    quote = None
     i = start
     while i < len(text) and depth > 0:
         ch = text[i]
-        if ch == '"' and (i == 0 or text[i - 1] != '\\'):
-            in_quote = not in_quote
-        elif not in_quote:
-            if ch == '(':
-                depth += 1
-            elif ch == ')':
-                depth -= 1
+        if quote is not None:
+            if ch == quote and (i == 0 or text[i - 1] != '\\'):
+                quote = None
+        elif ch in '"\'':
+            quote = ch
+        elif ch == '(':
+            depth += 1
+        elif ch == ')':
+            depth -= 1
         i += 1
     if depth != 0:
         raise ReplError(
@@ -985,6 +1095,10 @@ class _Runtime:
         return sp.Matrix([symbolic.to_symbolic(item) for item in components])
 
     def _matrix(self, inner):
+        if isinstance(inner, str) and _COMMAND_CALL_RE.search(inner):
+            # A nested command such as *matrix(*vec(1; 2)): evaluate it
+            # instead of splitting its source text into cells.
+            return self.eval_text(inner)
         return self._matrix_value(inner)
 
     def _matrix_value(self, inner):
@@ -1009,7 +1123,7 @@ class _Runtime:
                           for row in rows])
 
     def _det(self, inner):
-        value = self._matrix_value(inner)
+        value = self._matrix(inner)
         if self.numeric:
             np = numeric.numpy()
             try:
@@ -1019,10 +1133,30 @@ class _Runtime:
         return value.det()
 
     def _set_literal(self, inner):
-        parts = [part for part in split_top_level_args(str(inner))
-                 if part.strip()]
-        values = [self.eval_text(part) for part in parts]
+        text = str(inner)
+        parts = [part for part in _split_top_level(text, ';') if part.strip()]
+        if len(parts) == 2:
+            return self._set_builder(parts[0], parts[1])
+        values = [self.eval_text(part)
+                  for part in split_top_level_args(text) if part.strip()]
         return self._set_value(values)
+
+    def _set_builder(self, element_text, condition_text):
+        """Evaluate ``{x | condition}`` as a SymPy ConditionSet."""
+        if self.numeric:
+            raise ReplError(
+                'set-builder notation is symbolic', kind='SymbolicError',
+                hint='Use :mode symbolic to evaluate it, or *set(a, b) '
+                     'for a finite set of elements.')
+        sp = symbolic.load_sympy()
+        element = symbolic.to_symbolic(self.eval_text(element_text))
+        if not getattr(element, 'is_Symbol', False):
+            raise ReplError(
+                'set-builder needs a variable before ";"', kind='ValueError',
+                hint='For a finite set use commas or 3+ parts: *set(1; 2; 3).')
+        condition = symbolic.to_symbolic(
+            self.eval_text(condition_text, {str(element): element}))
+        return sp.ConditionSet(element, condition)
 
 
 # ----------------------------------------------------------------------

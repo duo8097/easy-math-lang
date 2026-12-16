@@ -82,6 +82,22 @@ def test_matrix_multiplication_operator():
     assert result.tolist() == [[19, 22], [43, 50]]
 
 
+def test_det_accepts_a_nested_matrix_command():
+    assert show('*det(*matrix(1; 2 | 3; 4))') == '-2'
+
+
+def test_quoted_command_text_is_not_expanded():
+    from compiler.repl.evaluator import expand_commands
+
+    session = ReplSession()
+    text = "det('*matrix(1; 2 | 3; 4)')"
+    assert expand_commands(session, text) == text
+
+
+def test_finite_sets_still_evaluate():
+    assert show('*set(1; 2; 3)') == '{1, 2, 3}'
+
+
 def test_vectors_elementwise_and_dot():
     np = pytest.importorskip('numpy')
     assert value('*vec(1; 2) + *vec(3; 4)').tolist() == [[4], [6]]
@@ -209,6 +225,28 @@ def test_exact_form_and_decimal_approximation():
 def test_symbolic_matrix_determinant():
     session = symbolic_session()
     assert show('*det(x; 1 | 2; 3)', session) == '3*x - 2'
+
+
+def test_symbolic_nested_matrix_determinant():
+    session = symbolic_session()
+    assert show('*det(*matrix(x; 1 | 2; 3))', session) == '3*x - 2'
+
+
+def test_auto_mode_sees_symbols_in_quoted_fragments():
+    pytest.importorskip('sympy')
+    assert show('*sum(k=1; 5; x*k)') == '15*x'
+    assert show('*prod(k=1; 3; x + k)') == '(x + 1)*(x + 2)*(x + 3)'
+
+
+def test_set_builder_uses_a_condition_set():
+    session = symbolic_session()
+    assert show('*set(x ; x > 0)', session) == 'ConditionSet(x, x > 0)'
+
+
+def test_set_builder_needs_symbolic_mode():
+    with pytest.raises(ReplError) as info:
+        evaluate_text(ReplSession(mode='numeric'), '*set(x ; x > 0)')
+    assert 'set-builder' in str(info.value).lower()
 
 
 def test_symbolic_extra_missing_message(monkeypatch):
