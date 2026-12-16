@@ -1080,7 +1080,10 @@ class _Runtime:
         if not vars_:
             vars_ = sorted(expr.free_symbols, key=lambda item: item.name)
         if vars_:
-            return sp.solve(expr, *vars_)
+            values = sp.solve(expr, *vars_)
+            if len(vars_) == 1 and isinstance(values, list):
+                return symbolic.SolutionSet(str(vars_[0]), values)
+            return values
         return sp.solve(expr)
 
     def _simplify(self, expr, *rest):

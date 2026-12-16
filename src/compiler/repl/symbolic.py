@@ -175,11 +175,20 @@ def format_expr(expr, digits=12):
     """One-line text for a SymPy value, with a decimal approximation.
 
     Exact numbers that are not plain integers show both forms, e.g.
-    ``sqrt(2) ≈ 1.41421356237`` or ``1/3 ≈ 0.333333333333``.
+    ``sqrt(2) ≈ 1.41421356237`` or ``1/3 ≈ 0.333333333333``. Powers use
+    the ezmath ``^`` spelling instead of Python's ``**``.
     """
     sp = load_sympy()
+    if isinstance(expr, SolutionSet):
+        symbol = getattr(expr, 'symbol', None)
+        values = [format_expr(item, digits) for item in expr]
+        if symbol is None:
+            return '[' + ', '.join(values) + ']'
+        if not values:
+            return f'{symbol} = (no solution)'
+        return ', '.join(f'{symbol} = {item}' for item in values)
     if isinstance(expr, sp.MatrixBase):
-        return sp.sstr(expr)
+        return _ezmath_text(sp.sstr(expr))
     if isinstance(expr, (list, tuple, set, sp.FiniteSet)):
         items = list(expr)
         return '[' + ', '.join(format_expr(item, digits) for item in items) + ']'
@@ -187,16 +196,43 @@ def format_expr(expr, digits=12):
         return '{' + ', '.join(
             f'{format_expr(k, digits)}: {format_expr(v, digits)}'
             for k, v in expr.items()) + '}'
-    text = sp.sstr(expr)
+    text = _ezmath_text(sp.sstr(expr))
+    note = _unevaluated_note(expr, sp)
     try:
         if expr.is_number and not expr.is_Integer and not expr.is_Float:
             approx = sp.N(expr, digits)
-            approx_text = sp.sstr(approx)
+            approx_text = _ezmath_text(sp.sstr(approx))
             if approx_text != text:
-                return f'{text} ≈ {approx_text}'
+                return f'{text} ≈ {approx_text}{note}'
     except Exception:
         pass
-    return text
+    return text + note
+
+
+class SolutionSet(list):
+    """A ``solve`` result that remembers the symbol it solved for."""
+
+    def __init__(self, symbol, values):
+        super().__init__(values)
+        self.symbol = symbol
+
+
+def _ezmath_text(text):
+    """Use ezmath spellings in rendered SymPy text (``**`` -> ``^``)."""
+    return text.replace('**', '^')
+
+
+def _unevaluated_note(expr, sp):
+    """A short note when the result still holds an unevaluated operation."""
+    markers = [getattr(sp, name, None) for name in
+               ('Integral', 'Limit', 'Sum', 'Product', 'Derivative')]
+    markers = [marker for marker in markers if marker is not None]
+    try:
+        if markers and expr.has(*markers):
+            return ' (no closed form found; returned unevaluated)'
+    except Exception:
+        pass
+    return ''
 
 
 def infer_symbol(expr):

@@ -145,4 +145,5 @@ def _format_float(value):
         return str(int(value))
     if abs(value - rounded) <= 1e-12 * max(1.0, abs(value)):
         return str(int(rounded))
-    return repr(value)
+    # 12 significant digits hide binary noise such as 0.30000000000000004.
+    return f'{value:.12g}'
