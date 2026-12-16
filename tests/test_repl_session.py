@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 import pytest
 
-from compiler.repl import ReplSession, ReplShell
+from compiler.repl import ReplSession, ReplShell, evaluate_text
 
 
 def run_session(text, session=None):
@@ -221,6 +221,44 @@ def test_ctrl_c_during_evaluation_keeps_the_session(monkeypatch):
     assert '^C interrupted' in out
     assert '4' in out
     assert err == ''
+
+
+def test_ctrl_c_interrupts_a_real_long_computation():
+    import _thread
+    import threading
+
+    pytest.importorskip('sympy')
+    session = ReplSession(mode='symbolic')
+    evaluate_text(session, 'a = 5')
+    evaluate_text(session, 'f(t) = t + 1')
+    evaluate_text(session, '2 + 3')
+    assert session.ans == 5
+
+    done = threading.Event()
+
+    def interrupt():
+        if not done.wait(0.1):
+            _thread.interrupt_main()
+
+    thread = threading.Thread(target=interrupt, daemon=True)
+    thread.start()
+    out, err = io.StringIO(), io.StringIO()
+    shell = ReplShell(
+        session, stdin=io.StringIO(''), stdout=out, stderr=err,
+        use_prompt_toolkit=False)
+    try:
+        # This expansion takes seconds; the interrupt lands mid-computation.
+        shell.handle_text('expand((x + y + z + w)^35)')
+    finally:
+        done.set()
+        thread.join(timeout=1)
+
+    assert '^C interrupted' in out.getvalue()
+    assert session.variables['a'] == 5
+    assert session.ans == 5
+    assert 'f' in session.functions
+    assert evaluate_text(session, 'a + 1').format() == '6'
+    assert evaluate_text(session, 'f(1)').format() == '2'
 
 
 def test_cli_help(capsys):
