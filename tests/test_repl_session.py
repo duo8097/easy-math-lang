@@ -77,6 +77,41 @@ def test_meta_commands():
     assert err == ''
 
 
+def test_help_lists_every_command_and_function():
+    from compiler.repl import catalog
+
+    code, out, err = run_session(':help\n:quit\n')
+    assert code == 0
+    assert 'Numeric' in out
+    assert 'Symbolic' in out
+    assert 'Meta commands' in out
+    for name in catalog.function_names():
+        assert name in out
+    for spec in ReplSession().registry.commands.values():
+        if spec.eval is not None:
+            assert f'*{spec.name}' in out
+    assert err == ''
+
+
+def test_help_for_one_name():
+    code, out, err = run_session(
+        ':help diff\n:help *frac\n:help :mode\n:quit\n')
+    assert code == 0
+    assert 'diff(...) - ' in out
+    assert 'diff(x^3, x)' in out
+    assert '*frac - ' in out
+    assert 'usage:' in out
+    assert ':mode - ' in out
+    assert err == ''
+
+
+def test_help_suggests_a_close_topic():
+    code, out, err = run_session(':help sqr\n:quit\n')
+    assert code == 0
+    assert 'Did you mean' in err
+    assert 'sqrt' in err
+
+
 def test_tex_meta_command_uses_the_compiler():
     code, out, err = run_session(':tex 1/2\n:tex *frac(1;2)\n:quit\n')
     assert code == 0
