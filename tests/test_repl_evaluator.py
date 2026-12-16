@@ -141,6 +141,19 @@ def test_unknown_function_call_is_not_split():
 def test_semicolon_separates_plain_call_arguments():
     assert show('max(1; 2)') == '2'
     assert show('root(3; 27)') == '3'
+    # No space after ';': the separator must not become a thousands comma.
+    assert show('max(1;234)') == '234'
+
+
+def test_comma_and_semicolon_separators_are_equivalent():
+    session = symbolic_session()
+    assert show('solve(x^2 - 4, x)', session) == show('solve(x^2 - 4; x)', session)
+    assert show('limit(sin(x)/x, x, 0)', session) == '1'
+    assert show('limit(sin(x)/x; x; 0)', session) == '1'
+    assert show('diff(x^3, x)', session) == '3*x^2'
+    assert show('diff(x^3; x)', session) == '3*x^2'
+    assert show('integrate(x^2, x)', session) == 'x^3/3'
+    assert show('integrate(x^2; x)', session) == 'x^3/3'
 
 
 def test_semicolon_separates_symbolic_call_arguments():
@@ -151,10 +164,17 @@ def test_semicolon_separates_symbolic_call_arguments():
     assert show('integrate(x^2; x)', session) == 'x^3/3'
 
 
+def test_math_commands_accept_both_separators():
+    session = symbolic_session()
+    assert show('*diff(x^3, x)', session) == show('*diff(x^3; x)', session)
+    assert show('*int(x^2, x)', session) == show('*int(x^2; x)', session)
+
+
 def test_raw_command_text_keeps_its_semicolons():
     assert value('*vec(1; 2; 3)').tolist() == [[1], [2], [3]]
     assert value('*mat(1; 2 | 3; 4)').tolist() == [[1, 2], [3, 4]]
     assert show('*set(1; 2; 3)') == '{1, 2, 3}'
+    assert show('*set(x; x > 0)', symbolic_session()) == 'ConditionSet(x, x > 0)'
     assert show('*frac(100,000; 2)') == '50000'
 
 
