@@ -291,6 +291,24 @@ def test_symbolic_commands_through_math_commands():
     assert show('*lim(x -> 0; sin(x)/x)', session) == '1'
 
 
+@pytest.mark.parametrize('bare,starred', [
+    ('diff(x^3, x)', '*diff(x^3; x)'),
+    ('derivative(x^3, x)', '*derivative(x^3; x)'),
+    ('integrate(x^2, x)', '*integrate(x^2; x)'),
+    ('integral(x^2, x)', '*integral(x^2; x)'),
+    ('int(x^2, x)', '*int(x^2; x)'),
+    ('limit(sin(x)/x, x, 0)', '*lim(x -> 0; sin(x)/x)'),
+    ('lim(sin(x)/x, x, 0)', '*limit(x -> 0; sin(x)/x)'),
+    ('solve(x^2 - 4, x)', '*solve(x^2 - 4; x)'),
+    ('simplify((x^2 - 1)/(x - 1))', '*simplify((x^2 - 1)/(x - 1))'),
+    ('expand((x + 1)^2)', '*expand((x + 1)^2)'),
+    ('factor(x^2 - 1)', '*factor(x^2 - 1)'),
+])
+def test_symbolic_operations_have_bare_and_starred_forms(bare, starred):
+    session = symbolic_session()
+    assert show(bare, session) == show(starred, session)
+
+
 def test_solve_accepts_an_equation():
     session = symbolic_session()
     assert show('solve(x^2 = 4, x)', session) == 'x = -2, x = 2'

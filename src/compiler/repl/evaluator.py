@@ -27,7 +27,7 @@ from ..command_registry import DEFAULT_REGISTRY
 from ..comments import strip_comments
 from ..math_commands import normalize_friendly_calls, split_top_level_args
 from ..safemath import bounded_power, preprocess_math_expr
-from . import numeric, symbolic
+from . import catalog, numeric, symbolic
 from .normalize import insert_implicit_multiplication, normalize_separators
 
 # ----------------------------------------------------------------------
@@ -146,7 +146,7 @@ def _parse(session, text, *, mode, local_env):
         source,
         is_variable=lambda name: (
             name in session.variables or name in local_env
-            or name in ('pi', 'e')),
+            or name in catalog.CONSTANT_NAMES),
         is_function=lambda name: (
             name in session.functions
             or name in _builtin_function_names(session)),
@@ -489,6 +489,14 @@ def expand_commands(session, text, _depth=0):
         inner = text[start:end - 1]
         spec = _find_spec(session, name)
         if spec is None:
+            function = catalog.REPL_COMMAND_FUNCTIONS.get(name)
+            if function is not None:
+                # REPL-only spelling such as *solve(...): drop the star and
+                # keep scanning so nested commands inside it still expand.
+                out.append(text[pos:match.start()])
+                out.append(f'{function}(')
+                pos = start
+                continue
             raise ReplError(
                 f'unknown command *{name}(...)', kind='CommandError',
                 line=1, col=match.start() + 1,
@@ -674,8 +682,10 @@ class _Runtime:
             'summation': self._summation,
             'product': self._product,
             'limit': self._limit,
+            'lim': self._limit,
             'integral': self._integral,
             'integrate': self._integral,
+            'int': self._integral,
             'derivative': self._derivative,
             'diff': self._derivative,
             'solve': self._solve,
