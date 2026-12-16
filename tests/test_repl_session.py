@@ -86,11 +86,18 @@ def test_tex_meta_command_uses_the_compiler():
 
 
 def test_mode_command_controls_evaluation():
+    from compiler.repl import symbolic
+
     session = ReplSession(mode='symbolic')
     code, out, err = run_session('sqrt(2)\n:mode numeric\nsqrt(2)\n:quit\n',
                                 session)
     assert code == 0
-    assert 'sqrt(2)' in out
+    if symbolic.is_available():
+        assert 'sqrt(2)' in out
+    else:
+        # SymPy is an optional extra; without it the symbolic line reports how
+        # to install the backend instead of evaluating.
+        assert 'SymPy backend' in err
     assert '1.4142135623730951' in out
 
 
