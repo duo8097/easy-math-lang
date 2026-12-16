@@ -12,6 +12,26 @@ for those.
 
 ## [Unreleased]
 
+### Added
+- `ezmath repl` (also `easy-math-lang repl`): an interactive calculator
+  console that reuses the compiler's syntax front end. It supports
+  variables, function definitions, `ans`, continuation prompts, meta
+  commands (`:help`, `:vars`, `:tex`, `:load`, `:mode`, ...) and
+  mod-driven `*command(...)` evaluation.
+- A numeric NumPy backend (vectors, matrices, trigonometry, sums, ...)
+  and an optional SymPy backend (`diff`, `integrate`, `solve`,
+  `simplify`, `expand`, `factor`, `limit`) installed with
+  `pip install easy-math-lang[symbolic]`. SymPy stays lazily imported
+  and is not bundled into the frozen binaries.
+- An optional `repl` extra for `prompt_toolkit` line editing,
+  completion and highlighting; the REPL falls back to `input()`.
+- An optional `eval` field for command mod entries so a command's
+  display and evaluation rules live in the same TOML entry.
+
+### Documentation
+- New [REPL guide](docs/repl.md), linked from the README and the
+  documentation index.
+
 ## [8.0.4] - 2026-12-13
 
 ### Changed

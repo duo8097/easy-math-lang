@@ -100,7 +100,12 @@ ENTRIES = {
 
 # Prefer normal package hooks to collect-all (which includes tests/backends).
 # Geometry diagnostics need NumPy in the LSP but do not render PDFs/plots.
-COMMON_EXCLUDES = ["pytest", "numpy.tests", "numpy.f2py", "matplotlib.tests"]
+COMMON_EXCLUDES = [
+    "pytest", "numpy.tests", "numpy.f2py", "matplotlib.tests",
+    # Optional REPL backends: never bundle them into the frozen binaries.
+    # Numeric sessions need neither; prompt_toolkit falls back to input().
+    "sympy", "mpmath", "prompt_toolkit",
+]
 GUI_EXCLUDES = ["PySide6", "PyQt6", "PyQt5", "PySide2", "tkinter"]
 
 # The editor drives its own modules through Qt, so they must be hidden

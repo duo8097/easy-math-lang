@@ -1359,6 +1359,7 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
 def _print_usage():
     print('Usage: easy-math-lang <input.ezmath> [output.pdf]')
     print('       easy-math-lang [--format FORMAT] [--ppi PPI] [-o OUTPUT] [--strict] [--save-build-artifacts] <input.ezmath>')
+    print('       easy-math-lang repl [--mode auto|numeric|symbolic] [file ...]')
     print('')
     print('Export formats: pdf, png, svg, html, typ (default: from output extension).')
     print('  (typst is accepted as an alias of typ: --format typst, out.typst)')
@@ -1368,6 +1369,7 @@ def _print_usage():
     print('    easy-math-lang doc.ezmath out.png        # PNG image(s)')
     print('    easy-math-lang --format png doc.ezmath   # doc.png')
     print('    easy-math-lang --format png --ppi 300 doc.ezmath -o hi.png')
+    print('    easy-math-lang repl                     # interactive calculator')
     print('')
     print('Options:')
     print('  -h, --help      Show this help and exit')
@@ -1499,6 +1501,11 @@ def main():
             args = args[:cut]
     # Standalone flags are only honored in flag position (args[0]); a
     # trailing flag after a filename must not hijack the compile job.
+    if not positional_only and args[:1] == ['repl']:
+        # Subcommand: the interactive calculator console. Imported here
+        # so a normal compile never pays for the REPL modules.
+        from .repl import main as repl_main
+        sys.exit(repl_main(args[1:]))
     if not positional_only and args[:1] == ['--apply-update']:
         # Internal helper mode (undocumented): the detached update
         # helper applies a plan after the app has exited.

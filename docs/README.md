@@ -22,6 +22,7 @@ individual guides; it helps you find the right one. Start with the
 ## Output and tools
 
 - [Export](export.md) — PDF, PNG, SVG, HTML, and Typst output.
+- [Interactive calculator](repl.md) — `ezmath repl` for quick numeric and symbolic results.
 - [Desktop editor](editor.md) — the PySide6 editor.
 - [Language server](lsp.md) — editor integration and LSP features.
 - [Site docs](site-docs.md) — how this documentation becomes the website.

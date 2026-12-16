@@ -77,6 +77,7 @@ Full per-OS steps: [Installation guide](docs/installation.md).
 - [Writing math](docs/algebra.md) — variables, formulas, symbols, and shortcuts.
 - [Drawing geometry](docs/geometry.md) — triangles, circles, angles, and proofs.
 - [Export](docs/export.md) — PDF, PNG, SVG, HTML, or Typst.
+- [Interactive calculator](docs/repl.md) — `ezmath repl`, numeric and symbolic.
 - [Desktop editor](docs/editor.md) — the graphical editor and its shortcuts.
 - [Language server](docs/lsp.md) — autocompletion and error checking in your editor.
 - [Troubleshooting and FAQ](docs/troubleshooting.md) — what each message means.
