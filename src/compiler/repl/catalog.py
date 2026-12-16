@@ -8,6 +8,8 @@ short aliases for their plain function form.
 
 from __future__ import annotations
 
+import difflib
+
 #: Extra ``*name(...)`` spellings evaluated as plain function calls.
 #: Registry commands (``*int``, ``*diff``, ``*lim``, ...) are not listed.
 REPL_COMMAND_FUNCTIONS = {
@@ -36,3 +38,11 @@ def symbolic_function_names():
     for aliases in SYMBOLIC_ALIASES.values():
         names.update(aliases)
     return names
+
+
+def suggest(name, candidates, cutoff=0.6):
+    """The closest candidate to *name*, or '' when nothing is close."""
+    options = sorted({str(item) for item in candidates if item})
+    matches = difflib.get_close_matches(
+        str(name), options, n=1, cutoff=cutoff)
+    return matches[0] if matches else ''

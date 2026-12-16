@@ -88,8 +88,11 @@ class ReplSession:
         """Set the evaluation mode; raises ValueError on an unknown one."""
         text = str(mode or '').strip().lower()
         if text not in MODES:
+            from .catalog import suggest
+            closest = suggest(text, MODES)
+            hint = f' - did you mean {closest!r}?' if closest else ''
             raise ValueError(
-                f'unknown mode {mode!r} - use one of: {", ".join(MODES)}')
+                f'unknown mode {mode!r}{hint} use one of: {", ".join(MODES)}')
         self.mode = text
 
     def reset(self):

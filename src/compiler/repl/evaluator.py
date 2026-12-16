@@ -497,10 +497,17 @@ def expand_commands(session, text, _depth=0):
                 out.append(f'{function}(')
                 pos = start
                 continue
+            known = set(catalog.REPL_COMMAND_FUNCTIONS)
+            try:
+                known |= session.registry.all_command_names()
+            except Exception:  # pragma: no cover - defensive
+                pass
+            closest = catalog.suggest(name, known)
+            hint = (f'Did you mean *{closest}(...)? ' if closest else '')
+            hint += 'Run :help to see the commands this session knows.'
             raise ReplError(
                 f'unknown command *{name}(...)', kind='CommandError',
-                line=1, col=match.start() + 1,
-                hint='Run :help to see the commands this session knows.')
+                line=1, col=match.start() + 1, hint=hint)
         args = split_top_level_args(expand_commands(session, inner, _depth + 1))
         filled = [arg for arg in args if arg.strip()]
         if len(filled) < spec.args:
@@ -890,9 +897,12 @@ class _Runtime:
         user = self.session.functions.get(name)
         if user is not None:
             return self._call_user(user, args)
+        closest = catalog.suggest(
+            name, set(self.functions) | set(self.session.functions))
+        hint = (f'Did you mean {closest}(...)? ' if closest else '')
+        hint += 'Run :help for the functions this session provides.'
         raise ReplError(
-            f"name '{name}' is not defined", kind='NameError',
-            hint='Run :help for the functions this session provides.')
+            f"name '{name}' is not defined", kind='NameError', hint=hint)
 
     def _call_user(self, user, args):
         if len(args) != len(user.params):

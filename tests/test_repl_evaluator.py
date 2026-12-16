@@ -419,6 +419,19 @@ def test_unknown_command_reports_a_hint():
     assert info.value.hint
 
 
+def test_unknown_command_suggests_a_close_name():
+    with pytest.raises(ReplError) as info:
+        evaluate_text(ReplSession(), '*sqr(4)')
+    assert 'Did you mean *sqrt' in info.value.hint
+
+
+def test_unknown_function_suggests_a_close_name():
+    with pytest.raises(ReplError) as info:
+        evaluate_text(ReplSession(), 'sinn(0)')
+    assert info.value.kind == 'NameError'
+    assert 'Did you mean sin' in info.value.hint
+
+
 def test_unknown_name_in_numeric_mode():
     with pytest.raises(ReplError) as info:
         evaluate_text(ReplSession(mode='numeric'), 'q + 1')

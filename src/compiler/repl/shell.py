@@ -18,6 +18,7 @@ import re
 import sys
 
 from ..diagnostics import bind_source, report, unbind_source
+from . import catalog
 from .evaluator import EvalResult, ReplError, evaluate_text
 from .state import ReplSession
 
@@ -394,9 +395,13 @@ class ReplShell:
         if name == 'mode':
             self._set_mode(rest)
             return
+        closest = catalog.suggest(
+            name, [item.lstrip(':') for item in _META_COMMANDS])
+        hint = f'Did you mean :{closest}? ' if closest else ''
+        hint += ':help lists the meta commands.'
         self._report_error(ReplError(
             f'unknown meta command :{name}', kind='MetaError', line=1, col=1,
-            hint=':help lists the meta commands.'))
+            hint=hint))
 
     def _print_help(self):
         self.out.write(_HELP_TEXT)

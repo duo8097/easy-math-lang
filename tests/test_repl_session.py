@@ -241,3 +241,17 @@ def test_invalid_mode_is_reported():
     assert code == 0
     assert 'MetaError' in err
     assert 'unknown mode' in err
+
+
+def test_invalid_mode_suggests_a_close_name():
+    code, out, err = run_session(':mode numerik\n:quit\n')
+    assert code == 0
+    assert 'MetaError' in err
+    assert 'numeric' in err
+
+
+def test_unknown_meta_command_suggests_a_close_name():
+    code, out, err = run_session(':hep\n:quit\n')
+    assert code == 0
+    assert 'MetaError' in err
+    assert 'Did you mean :help?' in err
