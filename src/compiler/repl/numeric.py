@@ -116,7 +116,13 @@ def format_value(value):
             if value.ndim == 0:
                 value = value.item()
             else:
-                return np.array2string(value, separator=', ')
+                return np.array2string(
+                    value, separator=', ',
+                    formatter={
+                        'float_kind': lambda item: _format_float(float(item)),
+                        'complex_kind': lambda item: _format_complex(
+                            complex(item)),
+                    })
         elif isinstance(value, np.generic):
             value = value.item()
     if isinstance(value, bool):
@@ -126,13 +132,17 @@ def format_value(value):
     if isinstance(value, float):
         return _format_float(value)
     if isinstance(value, complex):
-        real = _format_float(value.real)
-        imag = _format_float(abs(value.imag))
-        sign = '+' if value.imag >= 0 else '-'
-        return f'{real} {sign} {imag}j'
+        return _format_complex(value)
     if isinstance(value, str):
         return value
     return str(value)
+
+
+def _format_complex(value):
+    real = _format_float(value.real)
+    imag = _format_float(abs(value.imag))
+    sign = '+' if value.imag >= 0 else '-'
+    return f'{real} {sign} {imag}j'
 
 
 def _format_float(value):
@@ -145,4 +155,5 @@ def _format_float(value):
         return str(int(value))
     if abs(value - rounded) <= 1e-12 * max(1.0, abs(value)):
         return str(int(rounded))
-    return repr(value)
+    # 12 significant digits hide binary noise such as 0.30000000000000004.
+    return f'{value:.12g}'

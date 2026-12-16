@@ -11,6 +11,8 @@ message tells the user to install ``easy-math-lang[symbolic]``.
 
 from __future__ import annotations
 
+import re
+
 INSTALL_HINT = (
     'Symbolic evaluation needs the optional SymPy backend.\n'
     'Install it with: pip install easy-math-lang[symbolic]'
@@ -175,28 +177,108 @@ def format_expr(expr, digits=12):
     """One-line text for a SymPy value, with a decimal approximation.
 
     Exact numbers that are not plain integers show both forms, e.g.
-    ``sqrt(2) ≈ 1.41421356237`` or ``1/3 ≈ 0.333333333333``.
+    ``sqrt(2) ≈ 1.41421356237`` or ``1/3 ≈ 0.333333333333``. Powers use
+    the ezmath ``^`` spelling instead of Python's ``**``, floating-point
+    noise is rounded to *digits* significant digits, and matrices are
+    printed as aligned grids.
     """
     sp = load_sympy()
+    if isinstance(expr, SolutionSet):
+        symbol = getattr(expr, 'symbol', None)
+        values = [format_expr(item, digits) for item in expr]
+        if symbol is None:
+            return '[' + ', '.join(values) + ']'
+        if not values:
+            return f'{symbol} = (no solution)'
+        return ', '.join(f'{symbol} = {item}' for item in values)
     if isinstance(expr, sp.MatrixBase):
-        return sp.sstr(expr)
-    if isinstance(expr, (list, tuple, set, sp.FiniteSet)):
+        return _format_matrix(expr, digits) + _unevaluated_note(expr, sp)
+    if isinstance(expr, sp.FiniteSet) or isinstance(expr, set):
+        items = list(expr)
+        return '{' + ', '.join(format_expr(item, digits) for item in items) + '}'
+    if isinstance(expr, (list, tuple)):
         items = list(expr)
         return '[' + ', '.join(format_expr(item, digits) for item in items) + ']'
     if isinstance(expr, dict):
         return '{' + ', '.join(
             f'{format_expr(k, digits)}: {format_expr(v, digits)}'
             for k, v in expr.items()) + '}'
-    text = sp.sstr(expr)
+    text = _render(sp.sstr(expr))
+    note = _unevaluated_note(expr, sp)
     try:
-        if expr.is_number and not expr.is_Integer and not expr.is_Float:
+        if (expr.is_number and expr.is_real
+                and not expr.is_Integer and not expr.is_Float):
             approx = sp.N(expr, digits)
-            approx_text = sp.sstr(approx)
+            approx_text = _render(sp.sstr(approx))
             if approx_text != text:
-                return f'{text} ≈ {approx_text}'
+                return f'{text} ≈ {approx_text}{note}'
     except Exception:
         pass
-    return text
+    return text + note
+
+
+def _format_matrix(expr, digits):
+    """A matrix or column vector as an aligned ``[...]`` grid."""
+    sp = load_sympy()
+    rows = expr.tolist()
+    if not rows:
+        return '[]'
+    if not isinstance(rows[0], (list, tuple)):
+        rows = [[item] for item in rows]
+    cells = [[format_expr(sp.sympify(item), digits) for item in row]
+             for row in rows]
+    widths = [max(len(row[column]) for row in cells)
+              for column in range(len(cells[0]))]
+    lines = []
+    for row in cells:
+        lines.append('[' + '  '.join(
+            cell.rjust(widths[index]) for index, cell in enumerate(row)) + ']')
+    return '\n'.join(lines)
+
+
+class SolutionSet(list):
+    """A ``solve`` result that remembers the symbol it solved for."""
+
+    def __init__(self, symbol, values):
+        super().__init__(values)
+        self.symbol = symbol
+
+
+_FLOAT_RE = re.compile(
+    r'(?<![\w.])(?:\d+\.\d*|\.\d+)(?:[eE][+-]?\d+)?(?![\w.])'
+    r'|(?<![\w.])\d+[eE][+-]?\d+(?![\w.])')
+
+
+def _render(text):
+    """Use ezmath spellings and tidy floating-point noise in SymPy text."""
+    return _tidy_numbers(text.replace('**', '^'))
+
+
+def _tidy_numbers(text, digits=12):
+    """Round float literals in *text* to *digits* significant digits."""
+    def replace(match):
+        token = match.group(0)
+        try:
+            value = float(token)
+        except ValueError:  # pragma: no cover - the regex only matches floats
+            return token
+        if value.is_integer() and abs(value) < 1e16:
+            return str(int(value))
+        return f'{value:.{digits}g}'
+    return _FLOAT_RE.sub(replace, text)
+
+
+def _unevaluated_note(expr, sp):
+    """A short note when the result still holds an unevaluated operation."""
+    markers = [getattr(sp, name, None) for name in
+               ('Integral', 'Limit', 'Sum', 'Product', 'Derivative')]
+    markers = [marker for marker in markers if marker is not None]
+    try:
+        if markers and expr.has(*markers):
+            return ' (no closed form found; returned unevaluated)'
+    except Exception:
+        pass
+    return ''
 
 
 def infer_symbol(expr):

@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 import pytest
 
-from compiler.repl import ReplSession, ReplShell
+from compiler.repl import ReplSession, ReplShell, evaluate_text
 
 
 def run_session(text, session=None):
@@ -77,6 +77,41 @@ def test_meta_commands():
     assert err == ''
 
 
+def test_help_lists_every_command_and_function():
+    from compiler.repl import catalog
+
+    code, out, err = run_session(':help\n:quit\n')
+    assert code == 0
+    assert 'Numeric' in out
+    assert 'Symbolic' in out
+    assert 'Meta commands' in out
+    for name in catalog.function_names():
+        assert name in out
+    for spec in ReplSession().registry.commands.values():
+        if spec.eval is not None:
+            assert f'*{spec.name}' in out
+    assert err == ''
+
+
+def test_help_for_one_name():
+    code, out, err = run_session(
+        ':help diff\n:help *frac\n:help :mode\n:quit\n')
+    assert code == 0
+    assert 'diff(...) - ' in out
+    assert 'diff(x^3, x)' in out
+    assert '*frac - ' in out
+    assert 'usage:' in out
+    assert ':mode - ' in out
+    assert err == ''
+
+
+def test_help_suggests_a_close_topic():
+    code, out, err = run_session(':help sqr\n:quit\n')
+    assert code == 0
+    assert 'Did you mean' in err
+    assert 'sqrt' in err
+
+
 def test_tex_meta_command_uses_the_compiler():
     code, out, err = run_session(':tex 1/2\n:tex *frac(1;2)\n:quit\n')
     assert code == 0
@@ -98,7 +133,7 @@ def test_mode_command_controls_evaluation():
         # SymPy is an optional extra; without it the symbolic line reports how
         # to install the backend instead of evaluating.
         assert 'SymPy backend' in err
-    assert '1.4142135623730951' in out
+    assert '1.41421356237' in out
 
 
 def test_load_ezmath_file(tmp_path):
@@ -188,6 +223,44 @@ def test_ctrl_c_during_evaluation_keeps_the_session(monkeypatch):
     assert err == ''
 
 
+def test_ctrl_c_interrupts_a_real_long_computation():
+    import _thread
+    import threading
+
+    pytest.importorskip('sympy')
+    session = ReplSession(mode='symbolic')
+    evaluate_text(session, 'a = 5')
+    evaluate_text(session, 'f(t) = t + 1')
+    evaluate_text(session, '2 + 3')
+    assert session.ans == 5
+
+    done = threading.Event()
+
+    def interrupt():
+        if not done.wait(0.1):
+            _thread.interrupt_main()
+
+    thread = threading.Thread(target=interrupt, daemon=True)
+    thread.start()
+    out, err = io.StringIO(), io.StringIO()
+    shell = ReplShell(
+        session, stdin=io.StringIO(''), stdout=out, stderr=err,
+        use_prompt_toolkit=False)
+    try:
+        # This expansion takes seconds; the interrupt lands mid-computation.
+        shell.handle_text('expand((x + y + z + w)^35)')
+    finally:
+        done.set()
+        thread.join(timeout=1)
+
+    assert '^C interrupted' in out.getvalue()
+    assert session.variables['a'] == 5
+    assert session.ans == 5
+    assert 'f' in session.functions
+    assert evaluate_text(session, 'a + 1').format() == '6'
+    assert evaluate_text(session, 'f(1)').format() == '2'
+
+
 def test_cli_help(capsys):
     from compiler.repl import shell
 
@@ -241,3 +314,17 @@ def test_invalid_mode_is_reported():
     assert code == 0
     assert 'MetaError' in err
     assert 'unknown mode' in err
+
+
+def test_invalid_mode_suggests_a_close_name():
+    code, out, err = run_session(':mode numerik\n:quit\n')
+    assert code == 0
+    assert 'MetaError' in err
+    assert 'numeric' in err
+
+
+def test_unknown_meta_command_suggests_a_close_name():
+    code, out, err = run_session(':hep\n:quit\n')
+    assert code == 0
+    assert 'MetaError' in err
+    assert 'Did you mean :help?' in err

@@ -18,6 +18,7 @@ import re
 import sys
 
 from ..diagnostics import bind_source, report, unbind_source
+from . import catalog
 from .evaluator import EvalResult, ReplError, evaluate_text
 from .state import ReplSession
 
@@ -185,14 +186,9 @@ class ReplShell:
         except Exception:  # pragma: no cover - defensive
             names = []
         words.extend(f'*{name}' for name in names)
-        words.extend(sorted((
-            'abs', 'sin', 'cos', 'tan', 'cot', 'sec', 'csc',
-            'arcsin', 'arccos', 'arctan', 'sinh', 'cosh', 'tanh', 'coth',
-            'sqrt', 'cbrt', 'log', 'ln', 'exp', 'root', 'binom',
-            'summation', 'product', 'limit', 'integral', 'derivative',
-            'solve', 'simplify', 'expand', 'factor', 'vec', 'matrix', 'det',
-            'pi', 'e', 'ans',
-        )))
+        words.extend(sorted(catalog.function_names()))
+        words.extend(sorted(catalog.CONSTANT_HELP))
+        words.append('ans')
         return words
 
     def _setup_readline(self):
@@ -367,7 +363,7 @@ class ReplShell:
         if name in ('quit', 'q', 'exit'):
             raise _Quit
         if name in ('help', 'h', '?'):
-            self._print_help()
+            self._print_help(rest)
             return
         if name == 'vars':
             self._print_vars()
@@ -394,12 +390,24 @@ class ReplShell:
         if name == 'mode':
             self._set_mode(rest)
             return
+        closest = catalog.suggest(
+            name, [item.lstrip(':') for item in _META_COMMANDS])
+        hint = f'Did you mean :{closest}? ' if closest else ''
+        hint += ':help lists the meta commands.'
         self._report_error(ReplError(
             f'unknown meta command :{name}', kind='MetaError', line=1, col=1,
-            hint=':help lists the meta commands.'))
+            hint=hint))
 
-    def _print_help(self):
-        self.out.write(_HELP_TEXT)
+    def _print_help(self, rest=''):
+        if rest.strip():
+            try:
+                text = _help_for(self.session, rest.strip())
+            except ReplError as error:
+                self._report_error(error)
+                return
+        else:
+            text = _help_overview(self.session)
+        self._write(text)
         self.out.flush()
 
     def _print_vars(self):
@@ -647,38 +655,176 @@ def _make_completer(words):
     return SafeCompleter()
 
 
-_HELP_TEXT = """easy-math-lang REPL
+# ----------------------------------------------------------------------
+# Help text
+# ----------------------------------------------------------------------
 
-Type an expression and press Enter:
-  1 + 2
-  *frac(1 ; 2)
-  a = 5
-  f(x) = x^2 + 1
-  f(3)
-  ans
 
-Modes (:mode numeric|symbolic|auto):
-  auto      numeric when possible, symbolic when symbols appear
-  numeric   NumPy backend: vectors, matrices, trig, log, sqrt, sums
-  symbolic  SymPy backend: diff, integrate, solve, simplify, expand,
-            factor, limit
+def _help_row(signature, summary, example):
+    return f'  {signature:<20} {summary:<38} e.g. {example}'
 
-Symbolic functions: diff, integrate, solve, simplify, expand, factor,
-limit. They need the optional extra:
-  pip install easy-math-lang[symbolic]
 
-Meta commands:
-  :help                     this text
-  :vars                     variables and functions in this session
-  :clear                    clear the screen
-  :reset                    forget variables, functions and ans
-  :tex <expr>               show the generated Typst
-  :load <file>              run a .ezmath file or load a .toml mod
-  :mode numeric|symbolic|auto
-  :quit                     leave (Ctrl-D also works)
+def _function_row(name):
+    _group, summary, example = catalog.FUNCTION_HELP[name]
+    aliases = catalog.function_aliases(name)
+    if aliases:
+        summary += f' (also {", ".join(aliases)})'
+    return _help_row(f'{name}(...)', summary, example)
 
-Ctrl-C cancels the current line or evaluation.
-"""
+
+def _command_rows(session, symbolic):
+    rows = []
+    for spec in sorted(session.registry.commands.values(),
+                       key=lambda item: item.name):
+        if spec.eval is None:
+            continue
+        if (spec.name in catalog.SYMBOLIC_COMMANDS) != symbolic:
+            continue
+        summary = spec.doc or 'math command'
+        if spec.aliases:
+            summary += f' (aliases: {", ".join(spec.aliases)})'
+        example = catalog.COMMAND_EXAMPLES.get(
+            spec.name, f'*{spec.name}(...)')
+        rows.append(_help_row(f'*{spec.name}(...)', summary, example))
+    if symbolic:
+        for name in catalog.REPL_COMMAND_FUNCTIONS:
+            canonical = catalog.canonical_function(name) or name
+            _group, summary, _example = catalog.FUNCTION_HELP[canonical]
+            example = catalog.COMMAND_EXAMPLES.get(
+                name, f'*{name}(...)')
+            rows.append(_help_row(f'*{name}(...)', summary, example))
+    return rows
+
+
+def _help_overview(session):
+    lines = [
+        'easy-math-lang REPL',
+        'Type :help <name> for details; :quit leaves.',
+        '',
+        'Numeric',
+        '  constants',
+    ]
+    for name, (summary, example) in catalog.CONSTANT_HELP.items():
+        lines.append(_help_row(name, summary, example))
+    lines.append('  functions')
+    for name, (group, _summary, _example) in sorted(
+            catalog.FUNCTION_HELP.items()):
+        if group == 'numeric':
+            lines.append(_function_row(name))
+    lines.append('  commands')
+    lines.extend(_command_rows(session, symbolic=False))
+    lines.extend([
+        '',
+        'Symbolic',
+        '  functions',
+    ])
+    for name, (group, _summary, _example) in sorted(
+            catalog.FUNCTION_HELP.items()):
+        if group == 'symbolic':
+            lines.append(_function_row(name))
+    lines.append('  commands')
+    lines.extend(_command_rows(session, symbolic=True))
+    lines.extend(['', 'Meta commands'])
+    for name, (aliases, usage, summary, example) in catalog.META_HELP.items():
+        if aliases:
+            summary += f' (aliases: {", ".join(aliases)})'
+        lines.append(_help_row(usage if usage.startswith(':') else f':{name}',
+                               summary, example))
+    return '\n'.join(lines) + '\n'
+
+
+def _help_candidates(session):
+    names = set(catalog.function_names())
+    names |= set(catalog.CONSTANT_HELP)
+    names |= set(catalog.meta_names())
+    names |= set(catalog.REPL_COMMAND_FUNCTIONS)
+    try:
+        names |= session.registry.all_command_names()
+    except Exception:  # pragma: no cover - defensive
+        pass
+    return names
+
+
+def _meta_entry(name):
+    lowered = name.lower().lstrip(':')
+    for key, entry in catalog.META_HELP.items():
+        aliases, _usage, _summary, _example = entry
+        if lowered == key or f':{lowered}' in aliases:
+            return key, entry
+    return None
+
+
+def _command_help(spec, asked):
+    lines = [f'*{spec.name} - {spec.doc or "math command"}']
+    if asked != spec.name:
+        lines.append(f'  alias:   *{asked} -> *{spec.name}')
+    if spec.aliases:
+        lines.append(f'  aliases: {", ".join(spec.aliases)}')
+    lines.append(f'  usage:   {spec.usage or f"*{spec.name}(...)"}')
+    example = catalog.COMMAND_EXAMPLES.get(
+        spec.name, f'*{spec.name}(...)')
+    lines.append(f'  example: {example}')
+    if spec.eval is None:
+        lines.append('  eval:    no (display only; :tex shows the Typst)')
+    else:
+        lines.append('  eval:    yes')
+    return '\n'.join(lines) + '\n'
+
+
+def _function_help(canonical, asked):
+    group, summary, example = catalog.FUNCTION_HELP[canonical]
+    lines = [f'{canonical}(...) - {summary}']
+    if asked != canonical:
+        lines.append(f'  alias:   {asked} -> {canonical}')
+    aliases = catalog.function_aliases(canonical)
+    if aliases:
+        lines.append(f'  aliases: {", ".join(aliases)}')
+    lines.append(f'  group:   {group}')
+    lines.append(f'  example: {example}')
+    return '\n'.join(lines) + '\n'
+
+
+def _meta_help(key, entry):
+    aliases, usage, summary, example = entry
+    lines = [f':{key} - {summary}']
+    if aliases:
+        lines.append(f'  aliases: {", ".join(aliases)}')
+    lines.append(f'  usage:   {usage}')
+    lines.append(f'  example: {example}')
+    return '\n'.join(lines) + '\n'
+
+
+def _help_for(session, name):
+    lookup = name.strip().lstrip(':*').strip()
+    if not lookup:
+        return _help_overview(session)
+    registry = session.registry
+    spec = registry.commands.get(lookup)
+    if spec is None and lookup in registry.aliases:
+        spec = registry.commands.get(registry.aliases[lookup])
+    if spec is not None:
+        text = _command_help(spec, lookup)
+        canonical = catalog.canonical_function(lookup)
+        if canonical:
+            _group, summary, example = catalog.FUNCTION_HELP[canonical]
+            text += (f'  also:    {canonical}(...) - {summary}; '
+                     f'e.g. {example}\n')
+        return text
+    canonical = catalog.canonical_function(lookup)
+    if canonical:
+        return _function_help(canonical, lookup)
+    if lookup in catalog.CONSTANT_HELP:
+        summary, example = catalog.CONSTANT_HELP[lookup]
+        return f'{lookup} - {summary}\n  example: {example}\n'
+    meta = _meta_entry(lookup)
+    if meta is not None:
+        return _meta_help(*meta)
+    closest = catalog.suggest(lookup, _help_candidates(session))
+    hint = f'Did you mean {closest!r}? ' if closest else ''
+    hint += 'Run :help to see everything this session knows.'
+    raise ReplError(
+        f'unknown help topic {name!r}', kind='MetaError', line=1, col=1,
+        hint=hint)
 
 
 # ----------------------------------------------------------------------
