@@ -193,7 +193,10 @@ def format_expr(expr, digits=12):
         return ', '.join(f'{symbol} = {item}' for item in values)
     if isinstance(expr, sp.MatrixBase):
         return _format_matrix(expr, digits) + _unevaluated_note(expr, sp)
-    if isinstance(expr, (list, tuple, set, sp.FiniteSet)):
+    if isinstance(expr, sp.FiniteSet) or isinstance(expr, set):
+        items = list(expr)
+        return '{' + ', '.join(format_expr(item, digits) for item in items) + '}'
+    if isinstance(expr, (list, tuple)):
         items = list(expr)
         return '[' + ', '.join(format_expr(item, digits) for item in items) + ']'
     if isinstance(expr, dict):

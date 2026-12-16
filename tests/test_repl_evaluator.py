@@ -403,6 +403,11 @@ def test_auto_mode_sees_symbols_in_quoted_fragments():
     assert show('*prod(k=1; 3; x + k)') == '(x + 1)*(x + 2)*(x + 3)'
 
 
+def test_symbolic_sets_use_braces():
+    session = symbolic_session()
+    assert show('*set(1; 2; 3)', session) == '{1, 2, 3}'
+
+
 def test_set_builder_uses_a_condition_set():
     session = symbolic_session()
     assert show('*set(x ; x > 0)', session) == 'ConditionSet(x, x > 0)'
@@ -495,6 +500,7 @@ def test_syntax_error_carries_position():
     ('2 3', 'did you mean 2*3?'),
     ('1 + * 2', 'two operators in a row'),
     ('2..3', 'did you mean 2.3?'),
+    ('1_', 'invalid number'),
     ('sin(', 'unclosed bracket'),
 ])
 def test_python_syntax_messages_are_translated(source, message):
