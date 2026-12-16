@@ -123,12 +123,45 @@ def test_implicit_multiplication():
 def test_implicit_multiplication_with_constants():
     text = show('2pi')
     assert text.startswith('6.283')
+    assert show('2e').startswith('5.436')
+
+
+def test_implicit_multiplication_keeps_scientific_notation():
+    assert show('2e3') == '2000'
+
+
+def test_implicit_multiplication_ignores_spaces_between_factors():
+    session = ReplSession()
+    session.set_variable('x', 5)
+    assert show('2 x', session) == '10'
+
+
+def test_closing_paren_multiplies_before_a_function():
+    session = ReplSession()
+    session.set_variable('x', 2)
+    assert show('(x + 1)sin(0)', session) == '0'
+
+
+def test_implicit_multiplication_before_a_user_function():
+    session = ReplSession()
+    evaluate_text(session, 'f(t) = t + 1')
+    assert show('2f(3)', session) == '8'
+    assert show('f(3)', session) == '4'
+
+
+def test_implicit_multiplication_with_a_variable_named_like_a_function():
+    session = ReplSession()
+    evaluate_text(session, 'sqrt = 5')
+    # A known function name stays a call even when a variable shadows it.
+    assert show('sqrt(4)', session) == '2'
 
 
 def test_multi_letter_names_are_never_split():
     session = ReplSession()
     session.set_variable('xy', 4)
     assert show('xy', session) == '4'
+    session.set_variable('sinx', 7)
+    assert show('sinx', session) == '7'
 
 
 def test_unknown_function_call_is_not_split():
@@ -136,6 +169,12 @@ def test_unknown_function_call_is_not_split():
         evaluate_text(ReplSession(), 'foo(3)')
     assert info.value.kind == 'NameError'
     assert 'foo' in str(info.value)
+
+
+def test_defined_variable_before_paren_multiplies():
+    session = ReplSession()
+    session.set_variable('foo', 3)
+    assert show('foo(3)', session) == '9'
 
 
 def test_semicolon_separates_plain_call_arguments():

@@ -89,11 +89,20 @@ def _string_end(text, start):
 def insert_implicit_multiplication(text, is_variable, is_function):
     """Insert ``*`` between adjacent factors (``2x`` -> ``2*x``).
 
-    ``is_variable(name)`` and ``is_function(name)`` decide what a name
-    followed by ``(`` means: a call for a known function, multiplication
-    for a defined variable, and still a call for anything else (so an
-    unknown ``foo(3)`` keeps raising ``NameError``). Multi-letter names
-    are single tokens and are never split (``xy`` stays ``xy``).
+    The exact rules:
+
+    - a number before a name or ``(`` multiplies: ``2x``, ``2pi``,
+      ``2sin(x)``, ``3(x + 1)``;
+    - ``)`` before a name, a number or ``(`` multiplies:
+      ``(a + b)(c + d)``, ``(x + 1)2``, ``(x + 1)sin(x)``;
+    - a name before ``(`` is a call when ``is_function(name)`` is true
+      (known functions, commands and user functions), multiplication
+      when ``is_variable(name)`` is true, and otherwise stays a call so
+      an unknown ``foo(3)`` still raises ``NameError``.
+
+    Two numbers or two names side by side (``2 3``, ``x y``) are not
+    joined. Multi-letter names are single tokens and are never split
+    (``xy`` stays ``xy``, ``sinx`` is not ``sin*x``).
     """
     tokens = tokenize(text)
     if not tokens:

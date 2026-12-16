@@ -142,6 +142,12 @@ def _parse(session, text, *, mode, local_env):
     session.sync_context()
     source = normalize_friendly_calls(text, session.registry)
     source = expand_commands(session, source)
+    _check_undefined_angle_vars(session, source)
+    source = _normalize_single_equals(source)
+    # The compiler's preprocess pass strips ``*sin(`` command spellings and
+    # converts ``^`` to ``**``. Run it before inserting implicit ``*`` so a
+    # product such as ``(x + 1)sin(x)`` is not mistaken for a command.
+    source = preprocess_math_expr(session.ctx, source)
     source = insert_implicit_multiplication(
         source,
         is_variable=lambda name: (
@@ -151,9 +157,6 @@ def _parse(session, text, *, mode, local_env):
             name in session.functions
             or name in _builtin_function_names(session)),
     )
-    _check_undefined_angle_vars(session, source)
-    source = _normalize_single_equals(source)
-    source = preprocess_math_expr(session.ctx, source)
     # Run after the thousands-separator pass: ``max(1;234)`` must stay two
     # arguments instead of becoming the number 1234.
     source = normalize_separators(source)
