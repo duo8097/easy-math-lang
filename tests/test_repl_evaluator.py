@@ -489,3 +489,36 @@ def test_syntax_error_carries_position():
     assert info.value.kind == 'SyntaxError'
     assert info.value.line == 1
     assert info.value.col
+
+
+@pytest.mark.parametrize('source,message', [
+    ('2 3', 'did you mean 2*3?'),
+    ('1 + * 2', 'two operators in a row'),
+    ('2..3', 'did you mean 2.3?'),
+    ('sin(', 'unclosed bracket'),
+])
+def test_python_syntax_messages_are_translated(source, message):
+    with pytest.raises(ReplError) as info:
+        evaluate_text(ReplSession(), source)
+    assert message in info.value.message
+
+
+def test_command_error_points_at_the_offending_token():
+    with pytest.raises(ReplError) as info:
+        evaluate_text(ReplSession(), '*frac(1; 0)')
+    assert info.value.kind == 'ZeroDivisionError'
+    assert info.value.col == 10
+
+
+def test_expanded_command_syntax_error_points_into_the_line():
+    with pytest.raises(ReplError) as info:
+        evaluate_text(ReplSession(), '*pow(2; +)')
+    assert 'missing expression' in info.value.message
+    assert info.value.col == 9
+
+
+def test_nested_command_argument_error_is_rebased():
+    with pytest.raises(ReplError) as info:
+        evaluate_text(ReplSession(), '*sum(k=1; 5; k+)')
+    assert 'incomplete expression' in info.value.message
+    assert info.value.col == 15

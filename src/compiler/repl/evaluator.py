@@ -28,7 +28,10 @@ from ..comments import strip_comments
 from ..math_commands import normalize_friendly_calls, split_top_level_args
 from ..safemath import bounded_power, preprocess_math_expr
 from . import catalog, numeric, symbolic
-from .normalize import insert_implicit_multiplication, normalize_separators
+from .normalize import (
+    insert_implicit_multiplication, normalize_separators, tokenize,
+)
+from .sourcemap import SourceMap, SourcedString, slice_with_origin
 
 # ----------------------------------------------------------------------
 # Errors and results
@@ -108,13 +111,26 @@ _MISSING = object()
 # ----------------------------------------------------------------------
 
 
-def evaluate_text(session, text, *, mode=None, local_env=None, _depth=0):
+def evaluate_text(session, text, *, mode=None, local_env=None, origin=None,
+                  _depth=0):
     """Evaluate one REPL input line (or a parenthesized block).
 
     Returns an :class:`EvalResult`, or ``None`` for an assignment,
     function definition or empty input. Raises :class:`ReplError` with
-    source positions on failure.
+    source positions on failure. *origin* is the span of a nested
+    fragment in the outer line, used to rebase its error positions.
     """
+    try:
+        return _evaluate_text(
+            session, text, mode=mode, local_env=local_env, _depth=_depth)
+    except ReplError as error:
+        if origin is not None:
+            _rebase_error(error, origin)
+        raise
+
+
+def _evaluate_text(session, text, *, mode=None, local_env=None, _depth=0):
+    """The body of :func:`evaluate_text` (origin handling stays outside)."""
     if _depth > 50:
         raise ReplError('evaluation nested too deep', kind='RecursionError')
     cleaned = strip_comments(text)
@@ -123,10 +139,11 @@ def evaluate_text(session, text, *, mode=None, local_env=None, _depth=0):
     flat = ' '.join(cleaned.split())
     if _depth == 0 and _try_definition(session, flat):
         return None
-    tree, _source, effective_mode = _parse(
+    tree, _source, effective_mode, source_map = _parse(
         session, cleaned, mode=mode, local_env=local_env or {})
     try:
-        runtime = _Runtime(session, effective_mode, local_env or {}, _depth)
+        runtime = _Runtime(session, effective_mode, local_env or {}, _depth,
+                           source_map=source_map)
     except symbolic.SymbolicUnavailable as exc:
         raise ReplError(str(exc), kind='SymbolicError',
                         hint=exc.hint) from None
@@ -135,6 +152,24 @@ def evaluate_text(session, text, *, mode=None, local_env=None, _depth=0):
     if _depth == 0:
         session.set_answer(value)
     return result
+
+
+def _rebase_error(error, origin):
+    """Offset a nested fragment error into the outer line's coordinates."""
+    line, col, end_line, end_col = origin
+    if error.line is None:
+        error.line, error.col = line, col
+    else:
+        if error.line == 1:
+            error.col = col + error.col - 1
+        error.line = line + error.line - 1
+    if error.line == end_line and error.col is not None:
+        error.col = min(error.col, max(col, end_col - 1))
+    if error.end_col is not None:
+        if error.line == line:
+            error.end_col += col - 1
+        if error.line == end_line:
+            error.end_col = min(error.end_col, end_col)
 
 
 def _parse(session, text, *, mode, local_env):
@@ -160,22 +195,130 @@ def _parse(session, text, *, mode, local_env):
     # Run after the thousands-separator pass: ``max(1;234)`` must stay two
     # arguments instead of becoming the number 1234.
     source = normalize_separators(source)
+    source_map = SourceMap(text, source)
     try:
         tree = ast.parse(source, mode='eval')
     except SyntaxError as exc:
+        line = exc.lineno or 1
+        col = exc.offset or 1
+        end_line = getattr(exc, 'end_lineno', line) or line
         end_col = getattr(exc, 'end_offset', None)
-        if end_col is not None and exc.offset is not None and end_col <= exc.offset:
+        if end_col is not None and end_col <= col:
             end_col = None
+        if end_col is not None:
+            (line, col), (_end_line, end_col) = source_map.map_span(
+                line, col, end_line, end_col)
+        else:
+            line, col = source_map.map_position(line, col)
+        raw_message = exc.msg or ''
+        if (raw_message.startswith(
+                ('invalid syntax', 'invalid decimal literal',
+                 'unexpected EOF'))
+                or 'star expression' in raw_message.lower()):
+            new_line, new_col = _step_back_from_closer(text, line, col)
+            if (new_line, new_col) != (line, col):
+                line, col, end_col = new_line, new_col, None
+        message = _friendly_syntax_message(exc, text, line, col)
+        if message.startswith('incomplete expression'):
+            lines = text.split('\n')
+            source_line = lines[line - 1] if 0 < line <= len(lines) else ''
+            stripped = source_line.rstrip()
+            if stripped:
+                col = len(stripped)
         raise ReplError(
-            exc.msg, kind='SyntaxError',
-            line=exc.lineno or 1,
-            col=exc.offset or 1,
-            end_col=end_col,
+            message, kind='SyntaxError',
+            line=line, col=col, end_col=end_col,
         ) from None
     requested = mode or session.mode
     if requested == 'auto':
         requested = _choose_mode(session, tree, local_env)
-    return tree, source, requested
+    return tree, source, requested, source_map
+
+
+def _friendly_syntax_message(exc, original, line, col):
+    """Rewrite a raw Python syntax message in ezmath terms when possible."""
+    message = exc.msg or 'invalid syntax'
+    lines = original.split('\n')
+    source_line = lines[line - 1] if 0 < line <= len(lines) else ''
+    if 'invalid decimal literal' in message:
+        suggestion = _missing_operator_suggestion(source_line, col)
+        return suggestion or (
+            'invalid number - use a dot for decimals and ";" between '
+            'arguments')
+    if message.startswith('invalid syntax'):
+        suggestion = _missing_operator_suggestion(source_line, col)
+        if suggestion:
+            return suggestion
+        if source_line.rstrip().endswith(tuple('+-*/^=,;')):
+            return 'incomplete expression - check the last operator'
+        return message
+    if 'unexpected EOF' in message or 'unexpected end of input' in message:
+        return 'incomplete expression - check brackets and operators'
+    if 'was never closed' in message:
+        return "unclosed bracket - check that every '(' has a ')'"
+    if 'star expression' in message.lower():
+        return "unexpected '*' - check the expression around it"
+    if message.startswith('invalid character'):
+        char = source_line[col - 1:col] if col else ''
+        replacement = {'π': 'pi', '×': '*', '÷': '/', '−': '-'}.get(char)
+        if replacement:
+            return (f'invalid character {char!r} - '
+                    f'did you mean {replacement}?')
+    return message
+
+
+def _step_back_from_closer(text, line, col):
+    """Move a caret off an inserted ``)``/``]``/``}`` to the token before."""
+    lines = text.split('\n')
+    source_line = lines[line - 1] if 0 < line <= len(lines) else ''
+    index = col - 1
+    while index < len(source_line) and source_line[index].isspace():
+        index += 1
+    if index >= len(source_line) or source_line[index] not in ')]}':
+        return line, col
+    probe = index - 1
+    while probe >= 0 and source_line[probe].isspace():
+        probe -= 1
+    if probe < 0:
+        return line, col
+    return line, probe + 1
+
+
+def _missing_operator_suggestion(line, col):
+    """Point out two adjacent tokens that need an operator between them."""
+    tokens = tokenize(line)
+    if not tokens:
+        return ''
+    index = None
+    for position, token in enumerate(tokens):
+        if token.start <= col - 1 < token.end:
+            index = position
+            break
+    if index is None:
+        for position, token in enumerate(tokens):
+            if token.start >= col - 1:
+                index = position
+                break
+    if index is None or index == 0:
+        return ''
+    previous, current = tokens[index - 1], tokens[index]
+    if previous.kind == 'op' and current.kind == 'op':
+        if previous.text in '(,;' and current.text in '+-*/^':
+            return f'missing expression after {previous.text!r}'
+        if previous.text in '+-*/^' and current.text in '+-*/^':
+            return (f'two operators in a row ({previous.text} '
+                    f'{current.text}) - remove one')
+        return ''
+    if previous.kind in ('number', 'name') and current.kind in (
+            'number', 'name'):
+        if (previous.kind == current.kind == 'number'
+                and previous.text.endswith('.')
+                and current.text.startswith('.')):
+            return (f'did you mean '
+                    f'{previous.text[:-1]}{current.text}?')
+        return (f'missing operator, did you mean '
+                f'{previous.text}*{current.text}?')
+    return ''
 
 
 def _normalize_single_equals(text):
@@ -667,12 +810,13 @@ def validate_eval_template(template, args):
 class _Runtime:
     """Evaluates one parsed expression with a fixed backend."""
 
-    def __init__(self, session, mode, local_env, depth=0):
+    def __init__(self, session, mode, local_env, depth=0, source_map=None):
         self.session = session
         self.mode = mode
         self.numeric = mode == 'numeric'
         self.local_env = dict(local_env or {})
         self.depth = depth
+        self.source_map = source_map
         self.functions = {}
         self._build_functions()
 
@@ -715,25 +859,40 @@ class _Runtime:
             return self._eval_node(node)
         except ReplError as err:
             if err.line is None:
-                line = getattr(node, 'lineno', 1)
-                col = getattr(node, 'col_offset', 0) + 1
-                err.line = line
-                err.col = err.col or col
-                if err.end_col is None:
-                    err.end_col = col + _node_width(node)
+                err.line, err.col, err.end_col = self._node_position(node)
             raise
         except Exception as exc:
-            line = getattr(node, 'lineno', 1)
-            col = getattr(node, 'col_offset', 0) + 1
+            line, col, end_col = self._node_position(node)
             raise ReplError(
                 str(exc), kind=type(exc).__name__, line=line, col=col,
-                end_col=col + _node_width(node)) from None
+                end_col=end_col) from None
+
+    def _node_position(self, node):
+        """Mapped ``(line, col, end_col)`` for an AST node, in typed text."""
+        if self.source_map is not None:
+            try:
+                start, end = self.source_map.map_node_span(node)
+                return start[0], start[1], end[1]
+            except Exception:  # pragma: no cover - defensive
+                pass
+        line = getattr(node, 'lineno', 1)
+        col = getattr(node, 'col_offset', 0) + 1
+        return line, col, col + _node_width(node)
 
     def _eval_node(self, node):
         if isinstance(node, ast.Expression):
             return self.eval_node(node.body)
         if isinstance(node, ast.Constant):
-            if isinstance(node.value, (bool, int, float, complex, str)):
+            if isinstance(node.value, str):
+                origin = None
+                if self.source_map is not None:
+                    try:
+                        start, end = self.source_map.map_node_span(node)
+                        origin = start + end
+                    except Exception:  # pragma: no cover - defensive
+                        origin = None
+                return SourcedString(node.value, origin)
+            if isinstance(node.value, (bool, int, float, complex)):
                 return node.value
             raise ReplError(
                 f'unsupported literal {node.value!r}', kind='SyntaxError')
@@ -742,7 +901,13 @@ class _Runtime:
         if isinstance(node, ast.BinOp):
             left = self.eval_node(node.left)
             right = self.eval_node(node.right)
-            return self._binop(node.op, left, right)
+            try:
+                return self._binop(node.op, left, right)
+            except ReplError as error:
+                if error.line is None:
+                    error.line, error.col, error.end_col = (
+                        self._node_position(node.right))
+                raise
         if isinstance(node, ast.UnaryOp):
             return self._unaryop(node.op, self.eval_node(node.operand))
         if isinstance(node, ast.Call):
@@ -957,7 +1122,7 @@ class _Runtime:
         merged.update(local_env or {})
         result = evaluate_text(
             self.session, str(text), mode=self.mode, local_env=merged,
-            _depth=self.depth + 1)
+            origin=getattr(text, 'origin', None), _depth=self.depth + 1)
         if result is None:
             raise ReplError('empty expression', kind='ValueError')
         return result.value
@@ -1142,13 +1307,24 @@ class _Runtime:
         return self._matrix_value(inner)
 
     def _matrix_value(self, inner):
+        text = inner if isinstance(inner, SourcedString) else str(inner)
         rows = []
-        for row_text in _split_top_level(str(inner), '|'):
+        for row_text in _split_top_level(text, '|'):
             if not row_text.strip():
                 continue
             cells = [cell for cell in split_top_level_args(row_text)
                      if cell.strip()]
-            rows.append([self.eval_text(cell) for cell in cells])
+            cursor = 0
+            row = []
+            for cell in cells:
+                found = row_text.find(cell, cursor)
+                if found < 0:
+                    found = cursor
+                cell_text = slice_with_origin(
+                    row_text, found, found + len(cell))
+                cursor = found + len(cell)
+                row.append(self.eval_text(cell_text))
+            rows.append(row)
         if not rows:
             raise ReplError('matrix is empty', kind='ValueError')
         width = len(rows[0])
@@ -1173,12 +1349,21 @@ class _Runtime:
         return value.det()
 
     def _set_literal(self, inner):
-        text = str(inner)
+        text = inner if isinstance(inner, SourcedString) else str(inner)
         parts = [part for part in _split_top_level(text, ';') if part.strip()]
         if len(parts) == 2:
             return self._set_builder(parts[0], parts[1])
-        values = [self.eval_text(part)
-                  for part in split_top_level_args(text) if part.strip()]
+        values = []
+        cursor = 0
+        for part in split_top_level_args(text):
+            if not part.strip():
+                continue
+            found = text.find(part, cursor)
+            if found < 0:
+                found = cursor
+            values.append(self.eval_text(
+                slice_with_origin(text, found, found + len(part))))
+            cursor = found + len(part)
         return self._set_value(values)
 
     def _set_builder(self, element_text, condition_text):
@@ -1371,9 +1556,9 @@ def _as_symbol(value):
 def _split_top_level(text, separator):
     """Split *text* on *separator* outside (), {} and [] and quotes."""
     parts = []
-    current = []
     depth = 0
     in_quote = False
+    start = 0
     for index, char in enumerate(text):
         if char == '"' and (index == 0 or text[index - 1] != '\\'):
             in_quote = not in_quote
@@ -1383,9 +1568,7 @@ def _split_top_level(text, separator):
             elif char in ')]}' and depth > 0:
                 depth -= 1
         if char == separator and depth == 0 and not in_quote:
-            parts.append(''.join(current))
-            current = []
-        else:
-            current.append(char)
-    parts.append(''.join(current))
+            parts.append(slice_with_origin(text, start, index))
+            start = index + 1
+    parts.append(slice_with_origin(text, start, len(text)))
     return parts
