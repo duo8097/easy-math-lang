@@ -125,6 +125,7 @@ from .pipeline_parts.text import (
 from .pipeline_parts.stages import (
     _build_source_map,
     _load_user_mods,
+    _report_build_problems,
     _resolve_output_paths,
     _write_typst_file,
 )
@@ -1087,20 +1088,7 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
 
     print(f'Generated intermediate file: {typst_file}')
 
-    if unclosed_block:
-        report(
-            'ERROR', None,
-            'Build failed: unclosed block — output PDF not attempted. '
-            "Add the missing ')' and retry.",
-        )
-        return False
-
-    if draw_failed:
-        report(
-            'ERROR', None,
-            'Build failed: invalid *draw block — output PDF not attempted. '
-            'Fix the geometry errors above and retry.',
-        )
+    if _report_build_problems(unclosed_block, draw_failed):
         return False
 
     # ------------------------------------------------------------------

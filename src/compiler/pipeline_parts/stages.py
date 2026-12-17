@@ -399,3 +399,22 @@ def _build_source_map(map_path, typst_file, src_id, typ_span_for_line,
     except Exception as exc:  # additive only: log and continue
         report('Warning', None, f'could not write source map: {exc}')
         return None
+
+
+def _report_build_problems(unclosed_block, draw_failed):
+    """Report post-loop build blockers; True when the build must stop."""
+    if unclosed_block:
+        report(
+            'ERROR', None,
+            'Build failed: unclosed block — output PDF not attempted. '
+            "Add the missing ')' and retry.",
+        )
+        return True
+    if draw_failed:
+        report(
+            'ERROR', None,
+            'Build failed: invalid *draw block — output PDF not attempted. '
+            'Fix the geometry errors above and retry.',
+        )
+        return True
+    return False
