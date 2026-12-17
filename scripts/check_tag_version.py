@@ -27,6 +27,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TAG_PREFIX = "refs/tags/"
+#: Nightly pre-release tags are not stable releases: their names are not
+#: ``vX.Y.Z`` and they never publish through the stable release job.
+NIGHTLY_TAG_PREFIX = "nightly-"
 #: GitHub Actions error annotation prefix for every failure message.
 ERROR_PREFIX = "::error::"
 
@@ -59,6 +62,14 @@ def main(argv: list[str]) -> int:
     check_all = "--all" in argv
     ref = (next((a for a in argv if not a.startswith("--")), None)
            or os.environ.get("GITHUB_REF", ""))
+    tag = ref[len(TAG_PREFIX):] if ref.startswith(TAG_PREFIX) else ""
+    if tag.startswith(NIGHTLY_TAG_PREFIX):
+        # Nightly tags (nightly-YYYYMMDD-<sha>-r<run>) are pre-releases
+        # published by nightly.yml, never stable releases.
+        if not check_all:
+            print(f"nightly tag '{tag}'; skipping version guard")
+            return 0
+        ref = ""
     if not ref.startswith(TAG_PREFIX):
         if not check_all:
             print("not a tag build; skipping version guard")

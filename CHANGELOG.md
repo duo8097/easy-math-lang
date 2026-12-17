@@ -42,11 +42,11 @@ for those.
   floats, aligned matrix grids), translated syntax errors with accurate
   carets, and interruptible long symbolic computations.
 - Development: bumped `pytest-xdist` from 3.8.0 to 3.9.0.
-- Nightly installer pre-releases: every push to `nightly` builds the
-  Windows/macOS/Linux/Arch installers and publishes them as a
-  `nightly-*` GitHub pre-release (the 5 newest are kept). Stable
-  releases remain on `stable`, and the update checker still follows
-  stable releases only.
+- Nightly installer pre-releases: `nightly.yml` builds each push to
+  `nightly` once (Windows/macOS/Linux/Arch installers) and publishes
+  them as a `nightly-*` GitHub pre-release (the 5 newest are kept).
+  Stable releases remain on `stable`, and the update checker still
+  follows stable releases only.
 
 ### Documentation
 - New [REPL guide](docs/repl.md), linked from the README and the

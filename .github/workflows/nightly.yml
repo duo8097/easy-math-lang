@@ -18,6 +18,18 @@ permissions:
   contents: read
 
 jobs:
+  warn:
+    name: Warn when not on the nightly branch
+    # A manual run from another branch still builds (useful for testing),
+    # but the release job below is skipped. Say so visibly and early
+    # instead of letting the run finish without a release.
+    if: github.ref != 'refs/heads/nightly'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain that no release will be created
+        run: |
+          echo "::warning::This run was started from '${{ github.ref_name }}', not 'nightly': NO nightly release will be created. Re-run the workflow and pick 'nightly' in the 'Run workflow' branch dropdown."
+
   build:
     # One build definition for stable and nightly: the reusable workflow
     # owns every platform job and its artifacts.
@@ -54,7 +66,8 @@ jobs:
         id: tag
         run: |
           set -euo pipefail
-          TAG="nightly-$(date -u +%Y%m%d)-$(git rev-parse --short=7 HEAD)"
+          # The run number makes a re-run of the same commit unique.
+          TAG="nightly-$(date -u +%Y%m%d)-$(git rev-parse --short=7 HEAD)-r${GITHUB_RUN_NUMBER}"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Nightly tag: $TAG"
 
@@ -111,7 +124,9 @@ jobs:
         run: |
           set -euo pipefail
           # Only pre-releases whose tag starts with nightly- are candidates;
-          # stable releases and their tags are never touched.
+          # stable releases and their tags are never touched. Sort by
+          # creation date (not tag name): the date/sha/run suffix does not
+          # sort lexicographically, and the 5 newest must be kept.
           mapfile -t OLD_TAGS < <(
             gh release list --limit 100 --json tagName,isPrerelease,createdAt \
               --jq '[.[] | select(.isPrerelease) | select(.tagName | startswith("nightly-"))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName'

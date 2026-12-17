@@ -2,10 +2,13 @@ name: Build Installers
 
 on:
   push:
-    # Every branch still builds, as before. Nightly tags are excluded:
-    # nightly.yml creates them, and they must never reach the stable
-    # release job (which only runs for tags).
-    branches: ['**']
+    # Every branch except `nightly` builds directly. `nightly` is built
+    # exactly once by nightly.yml (workflow_call), so its installer jobs
+    # never run twice; PRs targeting any branch, including nightly, still
+    # build through the unfiltered pull_request trigger below.
+    # Nightly tags are excluded too: nightly.yml creates them, and they
+    # must never reach the stable release job (which only runs for tags).
+    branches-ignore: [nightly]
     tags-ignore: ['nightly-*']
   pull_request:
   workflow_dispatch: {}

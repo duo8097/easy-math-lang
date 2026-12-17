@@ -201,13 +201,15 @@ with a missing bundle). `all` still builds the `.deb` and warns when
 error. The FHS staging is one shared helper in the script used by both
 packages, so the `.deb` and `.rpm` cannot drift apart.
 
-All of them leave their output in `dist/` (gitignored). Every push runs
-the same steps in CI and uploads the installer(s) as run artifacts
-(14-day retention); tagging a commit `v*` additionally attaches them to
-a stable GitHub Release (hyphenated tags become prereleases). Pushes to
-`nightly` (and manual runs of `nightly.yml`) publish the same artifacts
-as `nightly-*` pre-releases instead. The nightly schedule, pull requests
-and manual dispatch build the same way.
+All of them leave their output in `dist/` (gitignored). Every push
+(except `nightly`, which `nightly.yml` builds exactly once) runs the
+same steps in CI and uploads the installer(s) as run artifacts (14-day
+retention); tagging a commit `v*` additionally attaches them to a stable
+GitHub Release (hyphenated tags become prereleases). Pushes to `nightly`
+(and manual runs of `nightly.yml` from that branch) publish the same
+artifacts as `nightly-*` pre-releases instead. The nightly schedule, pull
+requests (including PRs targeting `nightly`) and manual dispatch build
+the same way.
 
 ### Binary size
 

@@ -74,9 +74,20 @@ def test_release_is_a_prerelease_with_generated_notes():
     assert 'git log' in release
 
 
-def test_tag_is_nightly_date_sha():
+def test_tag_is_nightly_date_sha_and_run_number():
+    # The run number keeps a re-run of the same commit unique.
     assert ('nightly-$(date -u +%Y%m%d)-'
-            '$(git rev-parse --short=7 HEAD)') in WORKFLOW_TEXT
+            '$(git rev-parse --short=7 HEAD)-r${GITHUB_RUN_NUMBER}'
+            ) in WORKFLOW_TEXT
+    # Never the `v*` stable namespace.
+    assert not re.search(r'TAG="v', WORKFLOW_TEXT)
+
+
+def test_warns_when_dispatched_from_another_branch():
+    warn = _job_section(WORKFLOW_TEXT, 'warn')
+    assert "if: github.ref != 'refs/heads/nightly'" in warn
+    assert '::warning::' in warn
+    assert 'Run workflow' in warn
 
 
 def test_cleanup_keeps_five_and_only_touches_nightly_prereleases():
@@ -84,6 +95,10 @@ def test_cleanup_keeps_five_and_only_touches_nightly_prereleases():
     cleanup = release[release.index('Keep only the 5 newest'):]
     assert 'select(.isPrerelease)' in cleanup
     assert 'startswith("nightly-")' in cleanup
+    # Newest by creation date, not by tag name: the run suffix does not
+    # sort lexicographically.
+    assert 'sort_by(.createdAt)' in cleanup
+    assert 'sort_by(.tagName)' not in cleanup
     assert '.[5:]' in cleanup
     assert 'gh release delete "$tag" --yes --cleanup-tag' in cleanup
 
@@ -102,3 +117,12 @@ def test_build_workflow_is_reusable_and_ignores_nightly_tags():
     assert re.search(r"(?m)^    tags-ignore: \['nightly-\*'\]\s*$", build_text)
     # The stable release job also refuses nightly tags directly.
     assert "!startsWith(github.ref_name, 'nightly-')" in build_text
+
+
+def test_build_workflow_does_not_double_build_nightly():
+    with open(BUILD_WORKFLOW, encoding='utf-8') as handle:
+        build_text = handle.read()
+    # `nightly` pushes are built only through nightly.yml...
+    assert re.search(r'(?m)^    branches-ignore: \[nightly\]\s*$', build_text)
+    # ...while PRs targeting nightly still build: no branch filter on PRs.
+    assert re.search(r'(?m)^  pull_request:\s*$', build_text)

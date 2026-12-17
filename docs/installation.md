@@ -376,7 +376,7 @@ sum); code signing / notarization is future work. See
 Nightly builds are automatically built from every push to the
 `nightly` branch and published as GitHub **pre-releases** on the
 [Releases page](https://github.com/duo8097/easy-math-lang/releases)
-(tags look like `nightly-20261217-abc1234`).
+(tags look like `nightly-20261217-abc1234-r42`).
 
 - They contain the newest changes and **may break** — they are not
   tested as thoroughly as a release.
