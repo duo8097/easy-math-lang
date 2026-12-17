@@ -194,35 +194,44 @@ def _handle_single_line_draw(state, ctx):
     return True
 
 
-def _handle_single_line_block(state, ctx):
-    """Consume single-line silent blocks ``*(...)``, ``*f(...)``, ``f(...)``."""
+def _silent_block_assignment(inner):
+    """True when a silent-block inner text looks like an assignment/define."""
+    inner_norm = _normalize_friendly_statement(inner)
+    return (bool(re.match(r'^<[^<>]+>\s*=', inner))
+            or inner.startswith('define(')
+            or inner_norm != inner)
+
+
+def _handle_f_block_line(state, ctx):
+    """Consume single-line ``*f(...)`` assignments (frac/root stay math)."""
+    if not (state.line.startswith('*f(') and state.line.endswith(')')):
+        return False
+    inner = state.line[3:-1].strip()
+    if inner.startswith('frac(') or inner.startswith('root('):
+        return False
+    process_assignment_or_define(ctx, inner, line_no=state.line_no)
+    return True
+
+
+def _handle_silent_block_line(state, ctx):
+    """Consume single-line silent blocks ``*(...)`` and ``f(...)``."""
     line = state.line
-    if line.startswith('*f(') and line.endswith(')'):
-        inner = line[3:-1].strip()
-        if not (inner.startswith('frac(') or inner.startswith('root(')):
+    if not ((line.startswith('*(') and line.endswith(')') and len(line) > 3)
+            or (line.startswith('f(') and line.endswith(')')
+                and len(line) > 3 and not line.startswith('frac('))):
+        return False
+    inner = line[2:-1].strip()
+    if inner and not inner.startswith('*'):
+        # Heuristic: only treat as a silent block when it looks
+        # like an assignment/define, otherwise fall through to
+        # normal text (e.g. math grouping). Friendly let/var
+        # (let x = 5 -> <x> = 5) counts as an assignment so
+        # single-line *(let x = 5) matches the LSP and the
+        # multi-line block path (which normalizes inside
+        # process_assignment_or_define).
+        if _silent_block_assignment(inner):
             process_assignment_or_define(ctx, inner, line_no=state.line_no)
             return True
-    elif ((line.startswith('*(') and line.endswith(')')
-           and len(line) > 3)
-          or (line.startswith('f(') and line.endswith(')')
-              and len(line) > 3 and not line.startswith('frac('))):
-        if line.startswith('*('):
-            inner = line[2:-1].strip()
-        else:  # f(...)
-            inner = line[2:-1].strip()
-        if inner and not inner.startswith('*'):
-            # Heuristic: only treat as a silent block when it looks
-            # like an assignment/define, otherwise fall through to
-            # normal text (e.g. math grouping). Friendly let/var
-            # (let x = 5 -> <x> = 5) counts as an assignment so
-            # single-line *(let x = 5) matches the LSP and the
-            # multi-line block path (which normalizes inside
-            # process_assignment_or_define).
-            inner_norm = _normalize_friendly_statement(inner)
-            if (re.match(r'^<[^<>]+>\s*=', inner) or inner.startswith('define(')
-                    or inner_norm != inner):
-                process_assignment_or_define(ctx, inner, line_no=state.line_no)
-                return True
     return False
 
 
@@ -461,3 +470,25 @@ def _finish_line_loop(state, ctx):
             "Add the missing ')' to fix.",
             line_no=state.block_start_line,
         )
+
+
+# Order is behavior: this mirrors the original if/elif chain exactly.
+LINE_HANDLERS = (
+    _handle_use_line,
+    _handle_code_fence,
+    _handle_blank_line,
+    _handle_multiline_math,
+    _handle_friendly_statement,
+    _handle_single_line_define,
+    _handle_single_line_draw,
+    _handle_f_block_line,
+    _handle_silent_block_line,
+    _handle_block_delimiters,
+    _handle_block_body,
+    _handle_assignment_line,
+    _handle_doc_title,
+    _handle_doc_font,
+    _handle_friendly_block,
+    _handle_inline_math_opener,
+    _handle_normal_text,
+)

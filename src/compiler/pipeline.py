@@ -109,24 +109,9 @@ from .pipeline_parts.text import (
 )
 
 from .pipeline_parts.line_loop import (
+    LINE_HANDLERS,
     LineLoopState,
     OutputCollector,
-    _handle_assignment_line,
-    _handle_blank_line,
-    _handle_block_body,
-    _handle_block_delimiters,
-    _handle_code_fence,
-    _handle_doc_font,
-    _handle_doc_title,
-    _handle_friendly_block,
-    _handle_friendly_statement,
-    _handle_inline_math_opener,
-    _handle_multiline_math,
-    _handle_normal_text,
-    _handle_single_line_block,
-    _handle_single_line_define,
-    _handle_single_line_draw,
-    _handle_use_line,
     _finish_line_loop,
 )
 from .pipeline_parts.stages import (
@@ -715,63 +700,12 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
         consumed_lines=_user_mods.consumed_lines,
     )
 
+    # Ordered chain: a handler returns True when it consumed the line,
+    # exactly like the old `continue`. Order is behavior (see LINE_HANDLERS).
     for state.line_no, state.line in enumerate(lines, start=1):
-        if _handle_use_line(state, ctx):
-            continue
-        if _handle_code_fence(state, ctx):
-            continue
-        if _handle_blank_line(state, ctx):
-            continue
-
-        # --- Multiline math continuation (control lines suspended) ---
-        if _handle_multiline_math(state, ctx):
-            continue
-
-        # Friendly: let/var and bare *define without parens.
-        # _normalize_friendly_statement rewrites e.g. "let x = 5" to
-        # "<x> = 5" and "*define x = 5" to "define(x = 5)".
-        if _handle_friendly_statement(state, ctx):
-            continue
-
-        # Handle single-line *define(...) or define(...) (space-tolerant).
-        if _handle_single_line_define(state, ctx):
-            continue
-
-        # Single-line *draw(...) — parse inner block directly
-        if _handle_single_line_draw(state, ctx):
-            continue
-
-        # Multi-line blocks: *( or *f( or f( or *draw(
-        # Single-line silent blocks: *(...), *f(...), f(...) holding
-        # one assignment (e.g. *(<a> = 1)).
-        if _handle_single_line_block(state, ctx):
-            continue
-        if _handle_block_delimiters(state, ctx):
-            continue
-        if _handle_block_body(state, ctx):
-            continue
-
-        if _handle_assignment_line(state, ctx):
-            continue
-
-        # --- Document title: *doc_title(...) is a control line (consumed) ---
-        if _handle_doc_title(state, ctx):
-            continue
-
-        # --- Document font: *doc_font(...) is a control line (consumed) ---
-        if _handle_doc_font(state, ctx):
-            continue
-
-        # --- Friendly blocks: # headings, - / + lists, 1. enums, = headings ---
-        if _handle_friendly_block(state, ctx):
-            continue
-
-        # --- Inline-math multiline opener detection ---
-        if _handle_inline_math_opener(state, ctx):
-            continue
-
-        # --- Normal single-line text ---
-        _handle_normal_text(state, ctx)
+        for handler in LINE_HANDLERS:
+            if handler(state, ctx):
+                break
 
     _finish_line_loop(state, ctx)
 
