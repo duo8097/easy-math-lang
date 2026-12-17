@@ -204,8 +204,10 @@ packages, so the `.deb` and `.rpm` cannot drift apart.
 All of them leave their output in `dist/` (gitignored). Every push runs
 the same steps in CI and uploads the installer(s) as run artifacts
 (14-day retention); tagging a commit `v*` additionally attaches them to
-a stable GitHub Release (hyphenated tags become prereleases). The
-nightly schedule, pull requests and manual dispatch build the same way.
+a stable GitHub Release (hyphenated tags become prereleases). Pushes to
+`nightly` (and manual runs of `nightly.yml`) publish the same artifacts
+as `nightly-*` pre-releases instead. The nightly schedule, pull requests
+and manual dispatch build the same way.
 
 ### Binary size
 
@@ -420,6 +422,14 @@ refuses to install anything whose SHA-256 is not listed there (it
 never offers a "skip verification" path). Tags containing `-` (e.g.
 `v7.1.0-rc.1`) publish as prereleases and are ignored by installs
 whose installed version is not itself a prerelease.
+
+`nightly.yml` publishes the same installer set as a `nightly-*`
+pre-release for every push to `nightly` (see
+[Nightly builds](installation.md#nightly-builds)). It also writes
+`SHA256SUMS.txt`, but keeps only the 5 newest nightly pre-releases.
+Nightly tags never start with `v`, so the stable release job cannot pick
+them up; pre-releases are never marked "latest" and the updater's
+`/releases/latest` endpoint never returns them.
 
 `installer/PKGBUILD`'s `pkgver=` placeholder is the pacman-safe
 rendering of the declared version (`7.1.0-rc.1` → `7.1.0rc1`, because

@@ -1,0 +1,122 @@
+name: Nightly Build
+
+# Every push to `nightly` builds the installers (by reusing
+# build-installers.yml) and publishes them as a GitHub pre-release.
+# Pre-releases are never marked "latest", and the update checker's
+# /releases/latest endpoint never returns them.
+on:
+  push:
+    branches: [nightly]
+  workflow_dispatch:
+
+# A newer nightly push supersedes an older one: cancel the old run.
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # One build definition for stable and nightly: the reusable workflow
+    # owns every platform job and its artifacts.
+    uses: ./.github/workflows/build-installers.yml
+
+  release:
+    needs: build
+    # A manual run from another branch still builds (useful for testing),
+    # but only `nightly` publishes: the default dispatch branch is `stable`.
+    if: github.ref == 'refs/heads/nightly'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # Full history and tags: the changelog is generated from the
+          # commits since the previous nightly tag.
+          fetch-depth: 0
+
+      - name: Download installer artifacts
+        uses: actions/download-artifact@v8
+        with:
+          # Same release-asset pattern as build-installers.yml: the
+          # symbolic add-on and the linux-bundle hand-off are build
+          # inputs, not release payloads.
+          pattern: EasyMathLang*
+          merge-multiple: true
+          path: dist
+
+      - name: Compute nightly tag
+        id: tag
+        run: |
+          set -euo pipefail
+          TAG="nightly-$(date -u +%Y%m%d)-$(git rev-parse --short=7 HEAD)"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Nightly tag: $TAG"
+
+      - name: Generate changelog from commits
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Newest nightly pre-release first, if one exists.
+          PREV_TAG="$(gh release list --limit 100 --json tagName,isPrerelease \
+            --jq '[.[] | select(.isPrerelease) | .tagName | select(startswith("nightly-"))] | first // empty')"
+          {
+            echo "Built automatically from commit ${GITHUB_SHA} on the \`nightly\` branch."
+            echo
+            echo "This is a pre-release and may be unstable. Use the stable release for production."
+            echo
+            if [ -n "$PREV_TAG" ] && git rev-parse -q --verify "refs/tags/$PREV_TAG" >/dev/null; then
+              echo "## Changes since $PREV_TAG"
+              echo
+              git log --no-merges --pretty=format:'- %s (%h)' "$PREV_TAG..HEAD"
+            else
+              echo "## Recent changes"
+              echo
+              git log --no-merges --pretty=format:'- %s (%h)' -n 30 HEAD
+            fi
+            echo
+          } > notes.md
+          cat notes.md
+
+      - name: Generate SHA256SUMS.txt
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          rm -f SHA256SUMS.txt
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create the nightly pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          # --prerelease: a pre-release can never be marked "latest".
+          gh release create "$TAG" dist/* \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --prerelease \
+            --notes-file notes.md
+
+      - name: Keep only the 5 newest nightly pre-releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Only pre-releases whose tag starts with nightly- are candidates;
+          # stable releases and their tags are never touched.
+          mapfile -t OLD_TAGS < <(
+            gh release list --limit 100 --json tagName,isPrerelease,createdAt \
+              --jq '[.[] | select(.isPrerelease) | select(.tagName | startswith("nightly-"))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName'
+          )
+          for tag in "${OLD_TAGS[@]}"; do
+            echo "Deleting old nightly release: $tag"
+            gh release delete "$tag" --yes --cleanup-tag
+          done
