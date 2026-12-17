@@ -41,6 +41,7 @@ for those.
   details, ezmath-style output (`^` powers, `x = 2` from `solve`, 12-digit
   floats, aligned matrix grids), translated syntax errors with accurate
   carets, and interruptible long symbolic computations.
+- Development: bumped `pytest-xdist` from 3.8.0 to 3.9.0.
 
 ### Documentation
 - New [REPL guide](docs/repl.md), linked from the README and the
