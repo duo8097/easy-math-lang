@@ -70,7 +70,7 @@ except ImportError:  # embedded layout: sources imported as one package
 from .calc import apply_calc_in_string
 from .comments import strip_comments
 from .diagnostics import warn_unknown_commands, report, report_with_context, source_col_for, _call_pattern, last_unescaped_bs_col
-from .escaping import escape_typst_outside_math, index_replacer, mask_urls, merge_math, restore_urls
+from .escaping import index_replacer, mask_urls, merge_math, restore_urls
 from .inline_math import find_unescaped, process_math_inner
 from .command_registry import DEFAULT_REGISTRY
 from .math_commands import (
@@ -121,7 +121,13 @@ from .pipeline_parts.text import (
     _valid_doc_font_size,
 )
 
-from .pipeline_parts.line_loop import LineLoopState, OutputCollector
+from .pipeline_parts.line_loop import (
+    LineLoopState,
+    OutputCollector,
+    _handle_blank_line,
+    _handle_code_fence,
+    _handle_use_line,
+)
 from .pipeline_parts.stages import (
     _build_source_map,
     _load_user_mods,
@@ -709,26 +715,11 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
     )
 
     for state.line_no, state.line in enumerate(lines, start=1):
-        if state.line_no in state.consumed_lines:
+        if _handle_use_line(state, ctx):
             continue
-        stripped_fence = state.line.strip()
-        if stripped_fence.startswith('```'):
-            state.in_fence = not state.in_fence
+        if _handle_code_fence(state, ctx):
             continue
-        if state.in_fence:
-            # Fenced code blocks are literal: no assignments, no math,
-            # no Typst structure. Treat every character as literal text
-            # (including '$' and anything that would otherwise look like
-            # a math span) so special Typst characters are all escaped.
-            _fenced = state.line.rstrip('\n')
-            _ph = '\x00'
-            state.output.append(
-                escape_typst_outside_math(_fenced.replace('$', _ph)).replace(_ph, r'\$'),
-                state.line_no, state.line_no,
-            )
-            continue
-        state.line = state.line.strip()
-        if not state.line:
+        if _handle_blank_line(state, ctx):
             continue
 
         # --- Multiline math continuation (control lines suspended) ---
