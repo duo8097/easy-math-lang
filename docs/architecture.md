@@ -114,6 +114,7 @@ modules — never fork the syntax into a second implementation.
 |---|---|
 | `pipeline.py` | The compile loop, per-line orchestration, Typst output, export and CLI. `compile_ezmath()` is the public entry point. |
 | `pipeline_parts/text.py` | The pure per-line text phases (raw segments, tables, plots, doc controls, `*draw` expansion) split out of `pipeline.py`. Typst export and the CLI stay in `pipeline.py`. |
+| `pipeline_parts/stages.py` | Compile stages split out of `compile_ezmath`: path/format resolution, `*use` mod loading, Typst document assembly, source-map writing and build-problem reporting. |
 | `state.py` | `CompileContext` — per-run state (variables, defines, doc title/font, plot counters, original source lines for diagnostics) |
 | `comments.py` | `//` stripping |
 | `statements.py` | `*define(...)`, `<x> = ...`, `let x = 5` normalization |
@@ -135,7 +136,7 @@ modules — never fork the syntax into a second implementation.
 `math_commands.py` and `pipeline.py` stay the public entry points and
 re-export their implementations, so the two biggest modules no longer
 hold all the code: `math/` groups command families and `pipeline_parts/`
-holds the pure per-line phases.
+holds the compile stages and pure per-line phases.
 
 ---
 
