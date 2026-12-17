@@ -650,39 +650,23 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
     source copy. Images are staged beside the intermediate Typst source
     so Typst never needs to read outside its document root.
     """
-    # Backward compat: compile_ezmath(src, out.pdf) still works.
-    if output is None:
-        _out_arg = output_pdf
-    elif output_pdf is None:
-        _out_arg = output
-    else:
-        # Both given (CLI passes output=..., legacy passes output_pdf=...):
-        # explicit `output=` wins.
-        _out_arg = output
-    _explicit_format = format
-    _explicit_ppi = ppi
-    try:
-        if _out_arg is not None:
-            _out_arg = os.fspath(_out_arg)
-        input_str = os.fspath(input_file)
-    except (TypeError, ValueError) as e:
-        report('Error', None, f'Invalid input/output path: {e}')
-        return False
-
-    ctx = CompileContext()
-    # Plot SVGs live next to the intermediate .typ file; the Typst
-    # output only embeds basenames so the build stays relocatable.
+    # Backward compat (output/output_pdf), path coercion and every
+    # destination check live in _resolve_output_paths.
     _output_paths = _resolve_output_paths(
-        input_str, _out_arg, _explicit_format, _explicit_ppi,
+        input_file, output_pdf, output, format, ppi,
         source_map, source_map_path,
         resolve_export=_resolve_export, paths_alias=_paths_alias,
     )
     if _output_paths is None:
         return False
+    input_str = _output_paths.input_str
     _out_path = _output_paths.output_path
     _fmt = _output_paths.fmt
     _ppi = _output_paths.ppi
-    _typ_file_early = _output_paths.typst_file
+
+    ctx = CompileContext()
+    # Plot SVGs live next to the intermediate .typ file; the Typst
+    # output only embeds basenames so the build stays relocatable.
     ctx.plot_dir = _output_paths.plot_dir
     ctx.plot_stem = _output_paths.plot_stem
     ctx.plot_index = 0

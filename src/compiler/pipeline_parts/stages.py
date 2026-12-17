@@ -18,14 +18,7 @@ from ..source_map import (
     TypstSourceMap,
     default_map_path,
 )
-from .. import plots as _plots
-from .text import (
-    DEFAULT_DOC_FONT_SIZE,
-    _doc_title_plain,
-    _eml_line_span,
-    _escape_doc_title_brackets,
-    _render_text_line,
-)
+from ..plots import sanitized_stem as _sanitized_stem
 
 # First line of every generated intermediate .typ: lets the compiler
 # recognize its own artifacts so a pre-existing hand-written file is
@@ -37,6 +30,7 @@ _BUILD_ARTIFACT_MARKER = '// easy-math-lang build artifact — do not edit; rege
 class ResolvedOutput:
     """Destinations and export options resolved for one compile."""
 
+    input_str: str
     output_path: str
     fmt: str
     ppi: int | None
@@ -46,17 +40,56 @@ class ResolvedOutput:
     plot_stem: str
 
 
-def _resolve_output_paths(input_str, out_arg, explicit_format, explicit_ppi,
-                          source_map, source_map_path, *,
-                          resolve_export, paths_alias):
-    """Resolve output format/ppi plus the intermediate and source-map paths.
+def _destinations_are_safe(input_str, output_path, fmt, typst_file, map_path,
+                           paths_alias):
+    """Report and return False when a destination would clobber another.
 
-    ``resolve_export`` and ``paths_alias`` are the pipeline helpers of the
-    same name, passed in so this module never imports back from
-    ``compiler.pipeline``. Returns :class:`ResolvedOutput`, or ``None``
-    after reporting a diagnostic when a destination is invalid or would
-    overwrite the input document.
+    An output alias must never destroy the user's input document, and the
+    intermediate/source-map paths must stay distinct from each other.
     """
+    for destination in (output_path, typst_file, map_path):
+        if destination is not None and paths_alias(input_str, destination):
+            report('Error', None,
+                   f'Output would overwrite input file {input_str!r}')
+            return False
+    if ((fmt != 'typ' and paths_alias(output_path, typst_file))
+            or (map_path is not None and (
+                paths_alias(map_path, typst_file)
+                or paths_alias(map_path, output_path)))):
+        report('Error', None,
+               'Output and intermediate/source-map paths must be distinct')
+        return False
+    return True
+
+
+def _resolve_output_paths(input_file, output_pdf, output, explicit_format,
+                          explicit_ppi, source_map, source_map_path, *,
+                          resolve_export, paths_alias):
+    """Resolve the input path, output format/ppi and intermediate/map paths.
+
+    Handles the legacy ``output_pdf`` positional alias (explicit ``output``
+    wins when both are given). ``resolve_export`` and ``paths_alias`` are
+    the pipeline helpers of the same name, passed in so this module never
+    imports back from ``compiler.pipeline``. Returns
+    :class:`ResolvedOutput`, or ``None`` after reporting a diagnostic when
+    a path is invalid or a destination would overwrite the input document.
+    """
+    # Backward compat: compile_ezmath(src, out.pdf) still works.
+    if output is None:
+        out_arg = output_pdf
+    elif output_pdf is None:
+        out_arg = output
+    else:
+        # Both given (CLI passes output=..., legacy passes output_pdf=...):
+        # explicit `output=` wins.
+        out_arg = output
+    try:
+        if out_arg is not None:
+            out_arg = os.fspath(out_arg)
+        input_str = os.fspath(input_file)
+    except (TypeError, ValueError) as e:
+        report('Error', None, f'Invalid input/output path: {e}')
+        return None
     typ_base, _ = os.path.splitext(input_str)
     typst_file = typ_base + '.typ'
     output_path, fmt, ppi = resolve_export(
@@ -71,26 +104,18 @@ def _resolve_output_paths(input_str, out_arg, explicit_format, explicit_ppi,
         return None
     # Validate before generating diagrams, intermediate source or the map:
     # an output alias must never destroy the user's input document.
-    for destination in (output_path, typst_file, map_path):
-        if destination is not None and paths_alias(input_str, destination):
-            report('Error', None,
-                   f'Output would overwrite input file {input_str!r}')
-            return None
-    if ((fmt != 'typ' and paths_alias(output_path, typst_file))
-            or (map_path is not None and (
-                paths_alias(map_path, typst_file)
-                or paths_alias(map_path, output_path)))):
-        report('Error', None,
-               'Output and intermediate/source-map paths must be distinct')
+    if not _destinations_are_safe(
+            input_str, output_path, fmt, typst_file, map_path, paths_alias):
         return None
     return ResolvedOutput(
+        input_str=input_str,
         output_path=output_path,
         fmt=fmt,
         ppi=ppi,
         typst_file=typst_file,
         map_path=map_path,
         plot_dir=os.path.dirname(os.path.abspath(typst_file)) or '.',
-        plot_stem=_plots.sanitized_stem(
+        plot_stem=_sanitized_stem(
             os.path.splitext(os.path.basename(typst_file))[0] or 'doc'),
     )
 
@@ -169,23 +194,8 @@ def _eml_comment_for(span):
         return None
 
 
-def _write_typst_file(ctx, input_str, src_id, raw_source_lines,
-                      output_lines, output_spans,
-                      embed_source_comments, embed_source_links):
-    """Assemble and write the intermediate .typ file.
-
-    Refuses to overwrite a pre-existing non-artifact file and an input that
-    already ends in ``.typ`` (both report a diagnostic and return ``None``).
-    Returns :class:`TypstWriteResult` with the written lines and the
-    parallel per-line source spans used by the source-map stage. The
-    artifact marker is appended LAST so source-map line indices do not
-    shift.
-    """
-    # ------------------------------------------------------------------
-    # Generate Typst file
-    # ------------------------------------------------------------------
-    base, _ = os.path.splitext(input_str)
-    typst_file = base + '.typ'
+def _refuse_unsafe_typst_target(typst_file, input_str):
+    """Report and return True when writing *typst_file* would be unsafe."""
     if os.path.isfile(typst_file):
         try:
             with open(typst_file, 'r', encoding='utf-8') as _tf_check:
@@ -203,7 +213,7 @@ def _write_typst_file(ctx, input_str, src_id, raw_source_lines,
                 f"generated by easy-math-lang — refusing to overwrite it. "
                 f"Rename or remove it and retry.",
             )
-            return None
+            return True
     if os.path.abspath(typst_file) == os.path.abspath(input_str):
         # Input already ends with .typ: writing the intermediate back
         # would destroy the source. Fail loudly instead.
@@ -212,8 +222,22 @@ def _write_typst_file(ctx, input_str, src_id, raw_source_lines,
             f"Input file {input_str!r} would be overwritten by the "
             f"intermediate Typst output — rename it to .ezmath and retry.",
         )
-        return None
+        return True
+    return False
 
+
+def _typst_header_lines(ctx, src_id, raw_source_lines):
+    """Return (header lines, parallel .eml spans) for the .typ document."""
+    # Imported inside the function so this module's top-level import graph
+    # stays one-directional (pipeline -> pipeline_parts); text is already
+    # loaded by the time a compile reaches here.
+    from .text import (
+        DEFAULT_DOC_FONT_SIZE,
+        _doc_title_plain,
+        _eml_line_span,
+        _escape_doc_title_brackets,
+        _render_text_line,
+    )
     if ctx.doc_font_family is not None:
         _font_rule = (f'#set text(font: ("{ctx.doc_font_family}",), '
                       f'size: {ctx.doc_font_size or DEFAULT_DOC_FONT_SIZE})')
@@ -226,7 +250,7 @@ def _write_typst_file(ctx, input_str, src_id, raw_source_lines,
     # Parallel to typst_content: .eml span for mapped lines, None for
     # generated-only lines (headers without source, blank, separators,
     # source comments). Used to build the sidecar source map below.
-    _typ_span_for_line: list[SourceSpan | None] = [None, None]
+    typ_span_for_line: list[SourceSpan | None] = [None, None]
     _title_span_meta: SourceSpan | None = None
     _title_span_head: SourceSpan | None = None
     if ctx.doc_title_raw is not None and ctx.doc_title_line:
@@ -251,17 +275,39 @@ def _write_typst_file(ctx, input_str, src_id, raw_source_lines,
         _plain_title = _doc_title_plain(ctx, ctx.doc_title_raw)
         _escaped_meta = _plain_title.replace('\\', '\\\\').replace('"', '\\"')
         typst_content.append(f'#set document(title: "{_escaped_meta}")')
-        _typ_span_for_line.append(_title_span_meta)
+        typ_span_for_line.append(_title_span_meta)
         typst_content.append(f'#align(center)[= {_rendered_title}]')
-        _typ_span_for_line.append(_title_span_head)
+        typ_span_for_line.append(_title_span_head)
     else:
         typst_content.append('#set document(title: "Easy Math Document")')
-        _typ_span_for_line.append(None)
+        typ_span_for_line.append(None)
         typst_content.append('#align(center)[= Easy Math Document]')
-        _typ_span_for_line.append(None)
+        typ_span_for_line.append(None)
     typst_content.append('')
-    _typ_span_for_line.append(None)
+    typ_span_for_line.append(None)
+    return typst_content, typ_span_for_line
 
+
+def _link_open_for(out_line, span, typst_line_index, embed_source_links):
+    """The ``#link(...)`` prefix for one block, or '' when not applicable."""
+    if (not embed_source_links or span is None
+            or '#link(' in str(out_line)):
+        return ''
+    try:
+        return _source_link_prefix(typst_line_index, 0)
+    except Exception:
+        return ''
+
+
+def _typst_body_lines(output_lines, output_spans, start_index,
+                      embed_source_comments, embed_source_links):
+    """Return (body lines, parallel .eml spans) for rendered output lines.
+
+    *start_index* is the number of header lines already emitted; source
+    links pin their Typst position against that offset.
+    """
+    typst_content = []
+    typ_span_for_line = []
     for index, out_line in enumerate(output_lines):
         span: SourceSpan | None = None
         try:
@@ -272,19 +318,15 @@ def _write_typst_file(ctx, input_str, src_id, raw_source_lines,
             comment = _eml_comment_for(span)
             if comment is not None:
                 typst_content.append(comment)
-                _typ_span_for_line.append(None)
+                typ_span_for_line.append(None)
         sublines = str(out_line).split('\n')
         # Source-link wrapping (preview click navigation): pin the block to
         # its Typst start position. Inline only — no new lines, so the
         # sidecar map stays identical. Skipped for unmapped blocks and for
         # bodies that already contain a link (no nested #link).
-        _link_open = ''
-        if (embed_source_links and span is not None
-                and '#link(' not in str(out_line)):
-            try:
-                _link_open = _source_link_prefix(len(typst_content), 0)
-            except Exception:
-                _link_open = ''
+        _link_open = _link_open_for(
+            out_line, span, start_index + len(typst_content),
+            embed_source_links)
         for si, sub in enumerate(sublines):
             if si == 0 and _link_open:
                 sub = _link_open + sub
@@ -297,10 +339,39 @@ def _write_typst_file(ctx, input_str, src_id, raw_source_lines,
                 typst_content.append(sub + '] \\')
             else:
                 typst_content.append(sub + ' \\')
-            _typ_span_for_line.append(span)
+            typ_span_for_line.append(span)
         if index < len(output_lines) - 1:
             typst_content.append('#v(0.65em)')
-            _typ_span_for_line.append(None)
+            typ_span_for_line.append(None)
+    return typst_content, typ_span_for_line
+
+
+def _write_typst_file(ctx, input_str, src_id, raw_source_lines,
+                      output_lines, output_spans,
+                      embed_source_comments, embed_source_links):
+    """Assemble and write the intermediate .typ file.
+
+    Refuses to overwrite a pre-existing non-artifact file and an input that
+    already ends in ``.typ`` (both report a diagnostic and return ``None``).
+    Returns :class:`TypstWriteResult` with the written lines and the
+    parallel per-line source spans used by the source-map stage. The
+    artifact marker is appended LAST so source-map line indices do not
+    shift.
+    """
+    # ------------------------------------------------------------------
+    # Generate Typst file
+    # ------------------------------------------------------------------
+    base, _ = os.path.splitext(input_str)
+    typst_file = base + '.typ'
+    if _refuse_unsafe_typst_target(typst_file, input_str):
+        return None
+    typst_content, typ_span_for_line = _typst_header_lines(
+        ctx, src_id, raw_source_lines)
+    body, body_spans = _typst_body_lines(
+        output_lines, output_spans, len(typst_content),
+        embed_source_comments, embed_source_links)
+    typst_content.extend(body)
+    typ_span_for_line.extend(body_spans)
 
     # Marker line LAST: prepending it would shift every generated line
     # index the sidecar source map records. It marks the file as ours.
@@ -315,7 +386,7 @@ def _write_typst_file(ctx, input_str, src_id, raw_source_lines,
     return TypstWriteResult(
         typst_file=typst_file,
         typst_content=typst_content,
-        typ_span_for_line=_typ_span_for_line,
+        typ_span_for_line=typ_span_for_line,
     )
 
 
