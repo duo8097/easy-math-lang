@@ -92,6 +92,45 @@ def test_windows_setup_command_exact_argv():
     assert '/VERYSILENT' not in argv
 
 
+def test_windows_setup_command_can_keep_the_symbolic_component():
+    argv = windows_setup_command(
+        'setup.exe', 'i.log', keep_symbolic=True)
+    assert argv[-1] == '/COMPONENTS=symbolic'
+    assert '/COMPONENTS=symbolic' not in windows_setup_command(
+        'setup.exe', 'i.log')
+
+
+def test_symbolic_addon_present_checks_env_and_exe_dir(monkeypatch, tmp_path):
+    monkeypatch.delenv('EASYMATH_SYMBOLIC_PATH', raising=False)
+    monkeypatch.setattr(
+        _updater.sys, 'executable', str(tmp_path / 'bin' / 'ezmath.exe'))
+    assert _updater.symbolic_addon_present() is False
+
+    addon = tmp_path / 'portable'
+    addon.mkdir()
+    (addon / 'manifest.json').write_text('{}', encoding='utf-8')
+    monkeypatch.setenv('EASYMATH_SYMBOLIC_PATH', str(addon))
+    assert _updater.symbolic_addon_present() is True
+
+    monkeypatch.delenv('EASYMATH_SYMBOLIC_PATH')
+    beside = tmp_path / 'bin' / 'symbolic'
+    beside.mkdir(parents=True)
+    (beside / 'manifest.json').write_text('{}', encoding='utf-8')
+    assert _updater.symbolic_addon_present() is True
+
+
+def test_windows_helper_keeps_the_symbolic_component(tmp_path, monkeypatch):
+    monkeypatch.setattr(_updater, 'symbolic_addon_present', lambda: True)
+    plan = _make_plan(tmp_path)
+    spawned = []
+    result = apply_update(
+        plan, wait_pid_exit_fn=lambda p, t: True,
+        spawn_fn=lambda argv: spawned.append(list(argv)),
+        relaunch=lambda argv: None)
+    assert result == 0
+    assert '/COMPONENTS=symbolic' in spawned[0]
+
+
 def test_debian_commands_exact_argv():
     assert debian_install_command('/tmp/a b/f.deb') == \
         ['pkexec', 'apt-get', 'install', '-y', '/tmp/a b/f.deb']

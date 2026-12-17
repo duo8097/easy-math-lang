@@ -54,12 +54,15 @@ Requires **Windows 10 version 1809 (build 17763) or newer, 64-bit**
 1. Download `EasyMathLang-Windows-x64-Setup.exe` from the latest stable release on the
    [GitHub Releases page](https://github.com/duo8097/easy-math-lang/releases)
    (or the nightly artifact under Actions -> "Build Installers").
-2. Run it and follow the steps. Two options are offered:
+2. Run it and follow the steps. Three options are offered:
    - *Create a desktop shortcut* (off by default).
    - *Add compiler/LSP to PATH* (off by default) — tick this only if you
      want to run `easy-math-lang` from a terminal. It appends to your
      **user** PATH (`HKCU\Environment`), so no extra permissions are needed
      for that step.
+   - *Symbolic engine (SymPy)* (off by default) — adds symbolic
+     evaluation (`diff`, `integrate`, `solve`, ...) to `ezmath repl`
+     for about 17 MB on disk. Numeric evaluation works without it.
 3. Launch **Easy Math Editor** from the Start Menu.
 
 No further setup is needed: the editor finds its helper programs
@@ -68,7 +71,8 @@ see [Desktop editor](editor.md#under-the-hood-helper-programs). The
 editor and the helpers all install into one folder,
 `C:\Program Files\EasyMathLang\bin\`, which also holds the single
 shared library directory `_internal\` (installed as
-`bin\_internal\`). The executables load their runtime from
+`bin\_internal\`) and, when selected, the symbolic add-on
+(`bin\symbolic\`). The executables load their runtime from
 `bin\_internal\`; keep that folder next to the `.exe` files.
 
 ---
@@ -187,8 +191,11 @@ The rest comes with `uv sync` — you do **not** install these separately:
 The interactive calculator (`ezmath repl`) also works with the base
 install. Its optional extras are only for symbolic evaluation and richer
 line editing: `uv sync --extra symbolic --extra repl` (or
-`pip install easy-math-lang[symbolic]` / `[repl]`). See
-[Interactive calculator](repl.md).
+`pip install easy-math-lang[symbolic]` / `[repl]`). Prebuilt Windows
+users tick **Symbolic engine (SymPy)** in the installer instead; frozen
+and portable builds load a `symbolic/` add-on from
+`EASYMATH_SYMBOLIC_PATH`, beside the executable, or from the platform
+location. See [Interactive calculator](repl.md).
 
 The desktop editor needs a supported system:
 

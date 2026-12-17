@@ -27,6 +27,11 @@ for those.
   completion and highlighting; the REPL falls back to `input()`.
 - An optional `eval` field for command mod entries so a command's
   display and evaluation rules live in the same TOML entry.
+- An optional **Symbolic engine (SymPy)** component for the Windows
+  installer (about 17 MB on disk). Frozen builds discover a validated
+  `symbolic/` add-on via `EASYMATH_SYMBOLIC_PATH`, beside the executable,
+  or in the platform location; the main PyInstaller bundles still exclude
+  SymPy.
 
 ### Changed
 - REPL polish: implicit multiplication (`2x`, `3(x+1)`, `(a+b)(c+d)`),

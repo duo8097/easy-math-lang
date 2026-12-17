@@ -13,6 +13,9 @@ url='https://github.com/duo8097/easy-math-lang'
 license=('MIT')
 depends=()
 makedepends=('git' 'uv' 'fcitx5-qt')
+# python-sympy is intentionally NOT an optdepends: the frozen interpreter
+# only loads a validated symbolic/ add-on (see docs/repl.md), not system
+# site-packages. Point EASYMATH_SYMBOLIC_PATH at such an add-on instead.
 optdepends=('libgl: hardware-accelerated rendering in the desktop editor'
             'fontconfig: font discovery in the desktop editor'
             'fcitx5-qt: fcitx5 input method (e.g. Vietnamese Telex) in the editor — bundled only when the system Qt matches PySide6')

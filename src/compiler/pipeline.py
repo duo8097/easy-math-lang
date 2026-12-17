@@ -36,7 +36,6 @@ docs/architecture.md.
 """
 
 import os
-import re
 import sys
 import threading
 
@@ -67,11 +66,10 @@ try:
 except ImportError:  # embedded layout: sources imported as one package
     from ..typst_bundle import cetz_spec, vendored_packages_dir
 
-from .calc import apply_calc_in_string
 from .comments import strip_comments
-from .diagnostics import warn_unknown_commands, report, report_with_context, source_col_for, _call_pattern, last_unescaped_bs_col
-from .escaping import escape_typst_outside_math, index_replacer, mask_urls, merge_math, restore_urls
-from .inline_math import find_unescaped, process_math_inner
+from .diagnostics import warn_unknown_commands, report
+from .escaping import index_replacer, mask_urls, merge_math, restore_urls
+from .inline_math import process_math_inner
 from .command_registry import DEFAULT_REGISTRY
 from .math_commands import (
     clean_inner_math,
@@ -87,48 +85,45 @@ from .math_commands import (
     replace_vec_calls,
     split_top_level_args,
 )
-from .statements import _normalize_friendly_statement, process_assignment_or_define
-from .source_links import link_prefix as _source_link_prefix
-from .source_map import SourcePosition, SourceSpan, TypstSourceMap, default_map_path
 from .state import CompileContext
 from .symbols import replace_symbol_shortcuts
-from .variables import check_undefined_vars, replace_defines, replace_vars
-from . import tables as _tables
+from .variables import check_undefined_vars
 from . import plots as _plots
 from . import text_commands as _textcmds
 
 from .pipeline_parts.text import (
-    DEFAULT_DOC_FONT_SIZE,
     DOC_FONT_NAMES,
     DOC_TITLE_NAMES,
     _DOC_FONT_FAMILY_RE,
     _DOC_FONT_OPEN_RE,
     _DOC_FONT_SIZE_RE,
     _DOC_TITLE_OPEN_RE,
-    _detection_text,
-    _doc_title_plain,
     _eml_line_span,
-    _escape_doc_title_brackets,
     _expand_plots,
     _expand_tables_and_matrices,
     _extract_p_segments,
-    _first_unescaped_bs,
-    _is_draw_error_placeholder,
-    _match_doc_font,
-    _match_doc_title,
-    _parse_doc_font,
-    _parse_draw_safe,
-    _render_math_inner_multiline,
-    _render_text_line,
-    _try_friendly_block,
+    # Kept as pipeline re-exports: lsp/analysis_parts/line_loop.py imports
+    # these two from compiler.pipeline.
     _valid_doc_font_family,
     _valid_doc_font_size,
 )
 
-# First line of every generated intermediate .typ: lets the compiler
-# recognize its own artifacts so a pre-existing hand-written file is
-# never overwritten silently (see the guard in compile_ezmath).
-_BUILD_ARTIFACT_MARKER = '// easy-math-lang build artifact — do not edit; regenerated on every compile'
+from .pipeline_parts.line_loop import (
+    LINE_HANDLERS,
+    LineLoopState,
+    OutputCollector,
+    _finish_line_loop,
+)
+from .pipeline_parts.stages import (
+    _build_source_map,
+    _load_user_mods,
+    _report_build_problems,
+    _resolve_output_paths,
+    _write_typst_file,
+)
+
+# First line of every generated intermediate .typ lives in
+# pipeline_parts.stages (_BUILD_ARTIFACT_MARKER) next to the writer.
 
 
 class _DiagCounter:
@@ -647,57 +642,25 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
     source copy. Images are staged beside the intermediate Typst source
     so Typst never needs to read outside its document root.
     """
-    # Backward compat: compile_ezmath(src, out.pdf) still works.
-    if output is None:
-        _out_arg = output_pdf
-    elif output_pdf is None:
-        _out_arg = output
-    else:
-        # Both given (CLI passes output=..., legacy passes output_pdf=...):
-        # explicit `output=` wins.
-        _out_arg = output
-    _explicit_format = format
-    _explicit_ppi = ppi
-    try:
-        if _out_arg is not None:
-            _out_arg = os.fspath(_out_arg)
-        input_str = os.fspath(input_file)
-    except (TypeError, ValueError) as e:
-        report('Error', None, f'Invalid input/output path: {e}')
+    # Backward compat (output/output_pdf), path coercion and every
+    # destination check live in _resolve_output_paths.
+    _output_paths = _resolve_output_paths(
+        input_file, output_pdf, output, format, ppi,
+        source_map, source_map_path,
+        resolve_export=_resolve_export, paths_alias=_paths_alias,
+    )
+    if _output_paths is None:
         return False
+    input_str = _output_paths.input_str
+    _out_path = _output_paths.output_path
+    _fmt = _output_paths.fmt
+    _ppi = _output_paths.ppi
 
     ctx = CompileContext()
     # Plot SVGs live next to the intermediate .typ file; the Typst
     # output only embeds basenames so the build stays relocatable.
-    _typ_base, _ = os.path.splitext(input_str)
-    _typ_file_early = _typ_base + '.typ'
-    _out_path, _fmt, _ppi = _resolve_export(
-        _out_arg, _explicit_format, _explicit_ppi, input_str=input_str)
-    if _out_path is None:
-        return False
-    try:
-        _map_dest = (os.fspath(source_map_path) if source_map_path is not None
-                     else default_map_path(_typ_file_early) if source_map else None)
-    except (TypeError, ValueError) as exc:
-        report('Error', None, f'Invalid source-map path: {exc}')
-        return False
-    # Validate before generating diagrams, intermediate source or the map:
-    # an output alias must never destroy the user's input document.
-    for destination in (_out_path, _typ_file_early, _map_dest):
-        if destination is not None and _paths_alias(input_str, destination):
-            report('Error', None,
-                   f'Output would overwrite input file {input_str!r}')
-            return False
-    if ((_fmt != 'typ' and _paths_alias(_out_path, _typ_file_early))
-            or (_map_dest is not None and (
-                _paths_alias(_map_dest, _typ_file_early)
-                or _paths_alias(_map_dest, _out_path)))):
-        report('Error', None,
-               'Output and intermediate/source-map paths must be distinct')
-        return False
-    ctx.plot_dir = os.path.dirname(os.path.abspath(_typ_file_early)) or '.'
-    ctx.plot_stem = _plots.sanitized_stem(
-        os.path.splitext(os.path.basename(_typ_file_early))[0] or 'doc')
+    ctx.plot_dir = _output_paths.plot_dir
+    ctx.plot_stem = _output_paths.plot_stem
     ctx.plot_index = 0
 
     try:
@@ -716,605 +679,58 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
     ctx.source_name = input_str
     from . import diagnostics as _diagnostics
     _diagnostics.bind_source(ctx)
-    # Parallel to output_lines: original .eml span for each entry (None
-    # for consumed control lines, which produce no output).
-    output_lines: list[str] = []
-    output_spans: list[SourceSpan | None] = []
     # Absolute source id stored in spans (preview uses a temp copy; the
     # editor maps it back to the live document by line/col).
     _src_id = os.path.abspath(input_str)
     ctx.source_file = _src_id
     ctx.image_base_dir = image_base_dir
-    draw_failed = False
-    in_f_block = False
-    block_type = None
-    block_content: list[str] = []
-    block_start_line = 0
-    in_math = False
-    math_buf = []
-    math_start = 0
-    in_fence = False
-
-    def _append_output(text: str, start_1: int, end_1: int):
-        output_lines.append(text)
-        try:
-            output_spans.append(_eml_line_span(_src_id, start_1, end_1, raw_source_lines))
-        except Exception:
-            output_spans.append(None)
 
     # Document-level *use("file.toml") mod loading (pre-pass so line order
     # does not matter). The *use lines themselves emit no output.
-    _use_lines = {}
-    for _i, _raw in enumerate(lines, start=1):
-        _m = re.match(r'^\*use\s*\((.*)\)\s*$', _raw.strip())
-        if not _m:
-            continue
-        _inner = _m.group(1).strip()
-        if (len(_inner) >= 2 and _inner[0] in '\"\''
-                and _inner[-1] == _inner[0]):
-            _path = _inner[1:-1]
-        else:
-            _path = _inner
-        _use_lines[_i] = _path
-
-    _loaded_mods = []
-    for _line_no, _rel in _use_lines.items():
-        if os.path.isabs(_rel):
-            _full = _rel
-        else:
-            _full = os.path.join(os.path.dirname(ctx.source_file), _rel)
-        if not os.path.isfile(_full):
-            report('Error', _line_no,
-                   f'cannot find mod file {_rel!r}')
-            continue
-        from .command_registry import load_mod_file
-        _specs = load_mod_file(_full, allow_builtin=False,
-                               line_no=_line_no)
-        _loaded_mods.append((_rel, _specs))
-
-    if _loaded_mods:
+    _user_mods = _load_user_mods(lines, ctx.source_file)
+    if _user_mods.loaded:
         from .command_registry import merge_registries
         ctx.registry = merge_registries(
             getattr(ctx, 'registry', None) or DEFAULT_REGISTRY,
-            _loaded_mods,
+            list(_user_mods.loaded),
         )
 
-    for line_no, line in enumerate(lines, start=1):
-        if line_no in _use_lines:
-            continue
-        stripped_fence = line.strip()
-        if stripped_fence.startswith('```'):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            # Fenced code blocks are literal: no assignments, no math,
-            # no Typst structure. Treat every character as literal text
-            # (including '$' and anything that would otherwise look like
-            # a math span) so special Typst characters are all escaped.
-            _fenced = line.rstrip('\n')
-            _ph = '\x00'
-            _append_output(
-                escape_typst_outside_math(_fenced.replace('$', _ph)).replace(_ph, r'\$'),
-                line_no, line_no,
-            )
-            continue
-        line = line.strip()
-        if not line:
-            continue
+    state = LineLoopState(
+        output=OutputCollector(_src_id, raw_source_lines),
+        consumed_lines=_user_mods.consumed_lines,
+    )
 
-        # --- Multiline math continuation (control lines suspended) ---
-        if in_math:
-            det = _detection_text(line)
-            closing = _first_unescaped_bs(det)
-            if closing is None:
-                math_buf.append(line)
-                continue
-            head, tail = line[:closing], line[closing + 1:]
-            math_buf.append(head)
-            full_raw = ' '.join(p for p in math_buf if p != '').strip()
-            wrapped = _render_math_inner_multiline(ctx, full_raw, math_start)
-            opened_at = math_start
-            in_math = False
-            math_buf = []
-            rendered_tail = ''
-            if tail.strip():
-                # The tail is normal text that may hold further math
-                # pairs. An odd delimiter count means its last opener is
-                # still unclosed: buffer it for the following lines,
-                # exactly like the single-line opener detection below,
-                # instead of reporting it as unclosed right now.
-                tail_positions = find_unescaped(_detection_text(tail))
-                if len(tail_positions) % 2 == 1:
-                    opening = tail_positions[-1]
-                    tail_head, rest = tail[:opening], tail[opening + 1:]
-                    if tail_head.strip():
-                        rendered_tail = _render_text_line(ctx, tail_head, line_no)
-                    math_buf = [rest]
-                    math_start = line_no
-                    in_math = True
-                else:
-                    rendered_tail = _render_text_line(ctx, tail, line_no)
-            # Wrapped is already $...$ — never re-run it through
-            # _render_text_line (its dollars would be escaped to \$).
-            if wrapped:
-                combined = (wrapped + ' ' + rendered_tail).strip()
-                if combined:
-                    _append_output(combined, opened_at, line_no)
-            elif rendered_tail:
-                _append_output(rendered_tail, line_no, line_no)
-            continue
+    # Ordered chain: a handler returns True when it consumed the line,
+    # exactly like the old `continue`. Order is behavior (see LINE_HANDLERS).
+    for state.line_no, state.line in enumerate(lines, start=1):
+        for handler in LINE_HANDLERS:
+            if handler(state, ctx):
+                break
 
-        # Friendly: let/var and bare *define without parens.
-        # _normalize_friendly_statement rewrites e.g. "let x = 5" to
-        # "<x> = 5" and "*define x = 5" to "define(x = 5)".
-        _norm_stmt = _normalize_friendly_statement(line)
-        if _norm_stmt != line and (
-            _norm_stmt.startswith('define(')
-            or re.match(r'^<[^<>]+>\s*=', _norm_stmt)
-        ):
-            process_assignment_or_define(ctx, _norm_stmt, line_no=line_no)
-            continue
-
-        # Handle single-line *define(...) or define(...) (space-tolerant).
-        _m_def = re.match(r'^(\*?define)\s*\((.*)\)\s*$', line)
-        if _m_def and _m_def.group(2) is not None:
-            inner_stmt = _m_def.group(2)
-            process_assignment_or_define(ctx, 'define(' + inner_stmt + ')', line_no=line_no)
-            continue
-
-        # Single-line *draw(...) — parse inner block directly
-        if line.startswith('*draw(') and line.endswith(')'):
-            inner = line[6:-1]
-            inner = replace_vars(ctx, inner)
-            inner = replace_defines(ctx, inner)
-            inner = apply_calc_in_string(ctx, inner, line_no=line_no)
-            drawn = _parse_draw_safe(inner, line_no=line_no)
-            _append_output(drawn, line_no, line_no)
-            if _is_draw_error_placeholder(drawn):
-                draw_failed = True
-            continue
-
-        # Multi-line blocks: *( or *f( or f( or *draw(
-        # Single-line silent blocks: *(...), *f(...), f(...) holding
-        # one assignment (e.g. *(<a> = 1)).
-        if line.startswith('*f(') and line.endswith(')'):
-            inner = line[3:-1].strip()
-            if not (inner.startswith('frac(') or inner.startswith('root(')):
-                process_assignment_or_define(ctx, inner, line_no=line_no)
-                continue
-        elif ((line.startswith('*(') and line.endswith(')')
-               and len(line) > 3)
-              or (line.startswith('f(') and line.endswith(')')
-                  and len(line) > 3 and not line.startswith('frac('))):
-            if line.startswith('*('):
-                inner = line[2:-1].strip()
-            else:  # f(...)
-                inner = line[2:-1].strip()
-            if inner and not inner.startswith('*'):
-                # Heuristic: only treat as a silent block when it looks
-                # like an assignment/define, otherwise fall through to
-                # normal text (e.g. math grouping). Friendly let/var
-                # (let x = 5 -> <x> = 5) counts as an assignment so
-                # single-line *(let x = 5) matches the LSP and the
-                # multi-line block path (which normalizes inside
-                # process_assignment_or_define).
-                _inner_norm = _normalize_friendly_statement(inner)
-                if (re.match(r'^<[^<>]+>\s*=', inner) or inner.startswith('define(')
-                        or _inner_norm != inner):
-                    process_assignment_or_define(ctx, inner, line_no=line_no)
-                    continue
-        if line in ('*(', '*f(', 'f(', '*draw(',
-                      '*table(', '*matrix(', '*mat(', '*cases(', '*align(',
-                      '*vec('):
-            in_f_block = True
-            block_type = line
-            block_content = []
-            block_start_line = line_no
-            continue
-        elif line == ')' and in_f_block:
-            if block_type == '*draw(':
-                # Multi-line *draw blocks report at the opening line.
-                drawn = _parse_draw_safe('\n'.join(block_content),
-                                         line_no=block_start_line)
-                _append_output(drawn, block_start_line, line_no)
-                if _is_draw_error_placeholder(drawn):
-                    draw_failed = True
-            elif block_type in ('*table(', '*matrix(', '*mat(', '*cases(',
-                                '*align(', '*vec('):
-                cmd_name = block_type[1:-1]
-                if cmd_name == 'vec':
-                    # One component per line: newlines are the
-                    # separator (like *matrix rows), not "|".
-                    joined = _tables.join_block_lines(block_content, sep='; ')
-                else:
-                    joined = _tables.join_block_lines(block_content)
-                single = f'*{cmd_name}({joined})'
-                _append_output(
-                    _render_text_line(ctx, single, line_no),
-                    block_start_line, line_no,
-                )
-            else:
-                for stmt in block_content:
-                    process_assignment_or_define(ctx, stmt, line_no=line_no)
-            in_f_block = False
-            continue
-
-        if in_f_block:
-            block_content.append(line)
-            continue
-
-        if re.match(r'^<[^<>]+>\s*=', line):
-            process_assignment_or_define(ctx, line, line_no=line_no)
-            continue
-
-        # --- Document title: *doc_title(...) is a control line (consumed) ---
-        _doc = _match_doc_title(line)
-        if _doc is not None:
-            if _doc[0] == 'unclosed':
-                col, end_col = source_col_for(
-                    line_no, _call_pattern(_doc[1]), 0)
-                report(
-                    'Warning', line_no,
-                    f'unclosed *{_doc[1]}(... — '
-                    f'missing closing parenthesis',
-                    col=col, end_col=end_col,
-                )
-            else:
-                _, _name, _inner = _doc
-                if not _inner.strip():
-                    col, end_col = source_col_for(
-                        line_no, _call_pattern(_name), 0)
-                    report(
-                        'Warning', line_no,
-                        f'*{_name}(...) is empty — '
-                        f'using default title',
-                        col=col, end_col=end_col,
-                    )
-                    continue
-                else:
-                    if ctx.doc_title_raw is not None:
-                        col, end_col = source_col_for(
-                            line_no, _call_pattern(_name), 0)
-                        report(
-                            'Warning', line_no,
-                            f'multiple *doc_title(...) — '
-                            f'using last one',
-                            col=col, end_col=end_col,
-                        )
-                    ctx.doc_title_raw = _inner.strip()
-                    ctx.doc_title_line = line_no
-                    continue
-                # Unclosed titles fall through to normal text so the
-                # user still sees the line instead of silent loss.
-
-        # --- Document font: *doc_font(...) is a control line (consumed) ---
-        _font = _match_doc_font(line)
-        if _font is not None:
-            if _font[0] == 'unclosed':
-                col, end_col = source_col_for(
-                    line_no, _call_pattern(_font[1]), 0)
-                report(
-                    'Warning', line_no,
-                    f'unclosed *{_font[1]}(... — '
-                    f'missing closing parenthesis',
-                    col=col, end_col=end_col,
-                )
-            else:
-                _, _fname, _finner = _font
-                if not _finner.strip():
-                    col, end_col = source_col_for(
-                        line_no, _call_pattern(_fname), 0)
-                    report(
-                        'Warning', line_no,
-                        f'*{_fname}(...) is empty — '
-                        f'using default font',
-                        col=col, end_col=end_col,
-                    )
-                    continue
-                _family_raw, _size_raw = _parse_doc_font(_finner)
-                _family = _valid_doc_font_family(_family_raw)
-                _size = _valid_doc_font_size(_size_raw) if _size_raw else \
-                    DEFAULT_DOC_FONT_SIZE
-                if _family is None or (_size_raw and _size is None):
-                    col, end_col = source_col_for(
-                        line_no, _call_pattern(_fname), 0)
-                    report(
-                        'Warning', line_no,
-                        f'invalid *{_fname}(...) — '
-                        f'ignored: {line!r}',
-                        col=col, end_col=end_col,
-                    )
-                    continue
-                if ctx.doc_font_family is not None:
-                    col, end_col = source_col_for(
-                        line_no, _call_pattern(_fname), 0)
-                    report(
-                        'Warning', line_no,
-                        f'multiple *doc_font(...) — '
-                        f'using last one',
-                        col=col, end_col=end_col,
-                    )
-                ctx.doc_font_family = _family
-                ctx.doc_font_size = _size
-                continue
-                # Unclosed font lines fall through to normal text so the
-                # user still sees the line instead of silent loss.
-
-        # --- Friendly blocks: # headings, - / + lists, 1. enums, = headings ---
-        _friendly = _try_friendly_block(ctx, line, line_no)
-        if _friendly is not None:
-            _append_output(_friendly, line_no, line_no)
-            continue
-
-        # --- Inline-math multiline opener detection ---
-        det = _detection_text(line)
-        positions = find_unescaped(det)
-        if len(positions) % 2 == 1:
-            # Unclosed opener: render head now, buffer the rest.
-            # Only simple case (one opener, closer on a later line) is
-            # buffered; multiple pairs plus a trailing opener still
-            # buffers just the tail after the last opener for simplicity:
-            # find last opener when odd count.
-            opening = positions[-1]
-            head, rest = line[:opening], line[opening + 1:]
-            # Render any balanced pairs inside head normally.
-            if head.strip():
-                _append_output(_render_text_line(ctx, head, line_no), line_no, line_no)
-            math_buf = [rest]
-            math_start = line_no
-            in_math = True
-            continue
-
-        # --- Normal single-line text ---
-        _append_output(_render_text_line(ctx, line, line_no), line_no, line_no)
-
-    if in_math:
-        col, end_col = last_unescaped_bs_col(math_start)
-        report(
-            'Error', math_start,
-            'unclosed math delimiter '
-            '\\ ... \\ — missing closing \\. Emitting buffered '
-            'content as text.',
-            col=col, end_col=end_col,
-        )
-        leftover = ' '.join(p for p in math_buf if p != '').strip()
-        if leftover:
-            _append_output(_render_text_line(ctx, leftover, math_start), math_start, math_start)
-
-    # Warn if a block was never closed.
-    # An unclosed block silently swallows its buffered lines, so fail
-    # the build loudly instead of reporting success with missing content.
-    unclosed_block = in_f_block
-    if in_f_block:
-        report_with_context(
-            'ERROR',
-            "Unclosed block '(' detected — content inside was not emitted. "
-            "Add the missing ')' to fix.",
-            line_no=block_start_line,
-        )
+    _finish_line_loop(state, ctx)
 
     # ------------------------------------------------------------------
     # Generate Typst file
     # ------------------------------------------------------------------
-    base, _ = os.path.splitext(input_str)
-    typst_file = base + '.typ'
-    if os.path.isfile(typst_file):
-        try:
-            with open(typst_file, 'r', encoding='utf-8') as _tf_check:
-                # Read the whole tail instead of seeking: text-mode seek
-                # cookies are not byte arithmetic, and Windows writes the
-                # file with \r\n translation — cookie math would decode
-                # mid-UTF-8-sequence and raise UnicodeDecodeError.
-                _tail = _tf_check.read()[-(len(_BUILD_ARTIFACT_MARKER) + 64):]
-        except OSError:
-            _tail = ''
-        if _BUILD_ARTIFACT_MARKER not in _tail:
-            report(
-                'ERROR', None,
-                f"{typst_file!r} already exists and was not "
-                f"generated by easy-math-lang — refusing to overwrite it. "
-                f"Rename or remove it and retry.",
-            )
-            return False
-    if os.path.abspath(typst_file) == os.path.abspath(input_str):
-        # Input already ends with .typ: writing the intermediate back
-        # would destroy the source. Fail loudly instead.
-        report(
-            'ERROR', None,
-            f"Input file {input_str!r} would be overwritten by the "
-            f"intermediate Typst output — rename it to .ezmath and retry.",
-        )
+    _written = _write_typst_file(
+        ctx, input_str, _src_id, raw_source_lines,
+        state.output.lines, state.output.spans,
+        embed_source_comments, embed_source_links,
+    )
+    if _written is None:
         return False
-
-    if ctx.doc_font_family is not None:
-        _font_rule = (f'#set text(font: ("{ctx.doc_font_family}",), '
-                      f'size: {ctx.doc_font_size or DEFAULT_DOC_FONT_SIZE})')
-    else:
-        _font_rule = '#set text(size: 12pt)'
-    typst_content: list[str] = [
-        _font_rule,
-        '#set page(paper: "a4", margin: 2cm)',
-    ]
-    # Parallel to typst_content: .eml span for mapped lines, None for
-    # generated-only lines (headers without source, blank, separators,
-    # source comments). Used to build the sidecar source map below.
-    _typ_span_for_line: list[SourceSpan | None] = [None, None]
-    _title_span_meta: SourceSpan | None = None
-    _title_span_head: SourceSpan | None = None
-    if ctx.doc_title_raw is not None and ctx.doc_title_line:
-        try:
-            _title_span_meta = _eml_line_span(
-                _src_id, ctx.doc_title_line, ctx.doc_title_line,
-                raw_source_lines,
-            )
-            _title_span_head = _eml_line_span(
-                _src_id, ctx.doc_title_line, ctx.doc_title_line,
-                raw_source_lines,
-            )
-        except Exception:
-            _title_span_meta = _title_span_head = None
-    if ctx.doc_title_raw is not None:
-        _rendered_title = _escape_doc_title_brackets(
-            _render_text_line(
-                ctx, ctx.doc_title_raw, ctx.doc_title_line or 1,
-                _side_effects=False,
-            )
-        )
-        _plain_title = _doc_title_plain(ctx, ctx.doc_title_raw)
-        _escaped_meta = _plain_title.replace('\\', '\\\\').replace('"', '\\"')
-        typst_content.append(f'#set document(title: "{_escaped_meta}")')
-        _typ_span_for_line.append(_title_span_meta)
-        typst_content.append(f'#align(center)[= {_rendered_title}]')
-        _typ_span_for_line.append(_title_span_head)
-    else:
-        typst_content.append('#set document(title: "Easy Math Document")')
-        _typ_span_for_line.append(None)
-        typst_content.append('#align(center)[= Easy Math Document]')
-        _typ_span_for_line.append(None)
-    typst_content.append('')
-    _typ_span_for_line.append(None)
-
-    def _eml_comment_for(span: SourceSpan | None) -> str | None:
-        if span is None:
-            return None
-        try:
-            return (
-                f"// eml:{span.source_file}:"
-                f"{span.start.line + 1}:{span.start.column + 1}-"
-                f"{span.end.line + 1}:{span.end.column + 1}"
-            )
-        except Exception:
-            return None
-
-    for index, out_line in enumerate(output_lines):
-        span: SourceSpan | None = None
-        try:
-            span = output_spans[index] if index < len(output_spans) else None
-        except Exception:
-            span = None
-        if embed_source_comments:
-            comment = _eml_comment_for(span)
-            if comment is not None:
-                typst_content.append(comment)
-                _typ_span_for_line.append(None)
-        sublines = str(out_line).split('\n')
-        # Source-link wrapping (preview click navigation): pin the block to
-        # its Typst start position. Inline only — no new lines, so the
-        # sidecar map stays identical. Skipped for unmapped blocks and for
-        # bodies that already contain a link (no nested #link).
-        _link_open = ''
-        if (embed_source_links and span is not None
-                and '#link(' not in str(out_line)):
-            try:
-                _link_open = _source_link_prefix(len(typst_content), 0)
-            except Exception:
-                _link_open = ''
-        for si, sub in enumerate(sublines):
-            if si == 0 and _link_open:
-                sub = _link_open + sub
-            if si < len(sublines) - 1:
-                typst_content.append(sub)
-            elif _link_open:
-                # Close the link BEFORE the linebreak marker: `\]`
-                # would parse as an escaped literal bracket and leave
-                # the link body unclosed.
-                typst_content.append(sub + '] \\')
-            else:
-                typst_content.append(sub + ' \\')
-            _typ_span_for_line.append(span)
-        if index < len(output_lines) - 1:
-            typst_content.append('#v(0.65em)')
-            _typ_span_for_line.append(None)
-
-    # Marker line LAST: prepending it would shift every generated line
-    # index the sidecar source map records. It marks the file as ours.
-    typst_content.append(_BUILD_ARTIFACT_MARKER)
-    try:
-        with open(typst_file, 'w', encoding='utf-8', newline='\n') as tf:
-            tf.write('\n'.join(typst_content) + '\n')
-    except OSError as e:
-        report('ERROR', None,
-               f'Cannot write intermediate file {typst_file!r}: {e}')
-        return False
+    typst_file = _written.typst_file
+    typst_content = _written.typst_content
+    _typ_span_for_line = _written.typ_span_for_line
 
     # --- Sidecar source map (additive; never breaks the build) ---
     # In-memory source map (used by the Typst-failure path to render a
     # context block for the .ezmath line); None when the map is off or
     # was refused for this build.
-    typ_source_map = None
-    try:
-        _map_path: str | None = None
-        if source_map_path is not None:
-            _map_path = os.fspath(source_map_path)
-        elif source_map:
-            _map_path = default_map_path(typst_file)
-        if _map_path and os.path.isfile(_map_path):
-            try:
-                with open(_map_path, 'r', encoding='utf-8') as _mf:
-                    import json as _json
-                    _mdata = _json.load(_mf)
-                _ours = (isinstance(_mdata, dict)
-                         and isinstance(_mdata.get('entries'), list)
-                         and 'source_file' in _mdata)
-            except Exception:
-                _ours = False
-            if not _ours:
-                report(
-                    'ERROR', None,
-                    f"Source map {_map_path!r} already exists and "
-                    f"was not written by easy-math-lang — keeping it and "
-                    f"skipping the source map for this build.",
-                )
-                _map_path = None
-        if _map_path:
-            _smap = TypstSourceMap(
-                source_file=_src_id,
-                typ_file=os.path.abspath(typst_file),
-            )
-            # Coalesce consecutive typ lines sharing the same span object
-            # into one range entry (multi-line draw -> one .eml span).
-            # Distinct output entries keep distinct entries even when spans
-            # are equal by value (one .eml -> multiple typ regions, e.g.
-            # the two title lines above stay separate).
-            _run_span: SourceSpan | None = None
-            _run_start = 0
-            for _ti, _sp in enumerate(_typ_span_for_line):
-                if _sp is None:
-                    if _run_span is not None:
-                        _end_line = _ti - 1
-                        _smap.add(
-                            SourcePosition(_run_start, 0),
-                            SourcePosition(
-                                _end_line, len(typst_content[_end_line])),
-                            _run_span,
-                        )
-                        _run_span = None
-                    continue
-                if _run_span is None:
-                    _run_span = _sp
-                    _run_start = _ti
-                elif _sp is not _run_span:
-                    _end_line = _ti - 1
-                    _smap.add(
-                        SourcePosition(_run_start, 0),
-                        SourcePosition(
-                            _end_line, len(typst_content[_end_line])),
-                        _run_span,
-                    )
-                    _run_span = _sp
-                    _run_start = _ti
-                # else: same object -> extend run
-            if _run_span is not None:
-                _end_line = len(_typ_span_for_line) - 1
-                _smap.add(
-                    SourcePosition(_run_start, 0),
-                    SourcePosition(_end_line, len(typst_content[_end_line])),
-                    _run_span,
-                )
-            _smap.save(_map_path)
-            typ_source_map = _smap
-    except Exception as exc:  # additive only: log and continue
-        report('Warning', None, f'could not write source map: {exc}')
+    typ_source_map = _build_source_map(
+        _output_paths.map_path, typst_file, _src_id,
+        _typ_span_for_line, typst_content,
+    )
 
     try:
         # Drop CPython's source-line cache (tracebacks/warnings during
@@ -1328,20 +744,7 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
 
     print(f'Generated intermediate file: {typst_file}')
 
-    if unclosed_block:
-        report(
-            'ERROR', None,
-            'Build failed: unclosed block — output PDF not attempted. '
-            "Add the missing ')' and retry.",
-        )
-        return False
-
-    if draw_failed:
-        report(
-            'ERROR', None,
-            'Build failed: invalid *draw block — output PDF not attempted. '
-            'Fix the geometry errors above and retry.',
-        )
+    if _report_build_problems(state.unclosed_block, state.draw_failed):
         return False
 
     # ------------------------------------------------------------------

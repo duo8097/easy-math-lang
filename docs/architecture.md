@@ -114,6 +114,8 @@ modules — never fork the syntax into a second implementation.
 |---|---|
 | `pipeline.py` | The compile loop, per-line orchestration, Typst output, export and CLI. `compile_ezmath()` is the public entry point. |
 | `pipeline_parts/text.py` | The pure per-line text phases (raw segments, tables, plots, doc controls, `*draw` expansion) split out of `pipeline.py`. Typst export and the CLI stay in `pipeline.py`. |
+| `pipeline_parts/stages.py` | Compile stages split out of `compile_ezmath`: path/format resolution, `*use` mod loading, Typst document assembly, source-map writing and build-problem reporting. |
+| `pipeline_parts/line_loop.py` | `LineLoopState` / `OutputCollector` plus the ordered per-line handlers (`LINE_HANDLERS`) of the `compile_ezmath` loop. Order is behavior. |
 | `state.py` | `CompileContext` — per-run state (variables, defines, doc title/font, plot counters, original source lines for diagnostics) |
 | `comments.py` | `//` stripping |
 | `statements.py` | `*define(...)`, `<x> = ...`, `let x = 5` normalization |
@@ -135,7 +137,7 @@ modules — never fork the syntax into a second implementation.
 `math_commands.py` and `pipeline.py` stay the public entry points and
 re-export their implementations, so the two biggest modules no longer
 hold all the code: `math/` groups command families and `pipeline_parts/`
-holds the pure per-line phases.
+holds the compile stages and pure per-line phases.
 
 ---
 
@@ -268,7 +270,7 @@ diagram. Start here:
 |---|---|
 | Add/change a math command (`*foo`) | `compiler/math/` (add a spec in `math/orchestrate.py::math_call_specs` or a dedicated `replace_*_calls` in the matching family), register the name in `diagnostics.KNOWN_COMMANDS`, then add tests + docs (`rule.txt`, `docs/algebra.md`, `lsp/builtins.py`) |
 | Add a symbol (`*foo` → glyph, or `->` → →) | `compiler/symbols.py` (`SYMBOL_REPLACEMENTS` / `WORD_REPLACEMENTS`) — completion picks it up from `symbol_registry.py` / `lsp/builtins.py` |
-| Change how lines are processed | `compiler/pipeline_parts/text.py` (`_render_text_line` phases — keep the order, it is documented in the docstring) |
+| Change how lines are processed | `compiler/pipeline_parts/line_loop.py` (handler order in `LINE_HANDLERS`) and `compiler/pipeline_parts/text.py` (`_render_text_line` phases — keep the order, it is documented in the docstring) |
 | Add a geometry command | `geometry/commands.py` (+ `KNOWN_GEOMETRY_COMMANDS`), codegen in `geometry/codegen.py` |
 | Add/change a `*draw` gallery card (example, group, wording) | `editor/draw_catalog.py` (`_EXAMPLES` + specs) and `lsp/builtins.py` (`GEOMETRY_DOCS`), then re-render the thumbnails: `uv run python scripts/build_draw_previews.py` — the manifest hash mismatch fails `tests/test_draw_catalog.py` until you do |
 | Fix an error message / add a hint | `compiler/diagnostics.py` (and the matching row in `docs/troubleshooting.md`) |
