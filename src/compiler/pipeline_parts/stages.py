@@ -12,7 +12,12 @@ from dataclasses import dataclass
 
 from ..diagnostics import report
 from ..source_links import link_prefix as _source_link_prefix
-from ..source_map import SourceSpan, default_map_path
+from ..source_map import (
+    SourcePosition,
+    SourceSpan,
+    TypstSourceMap,
+    default_map_path,
+)
 from .. import plots as _plots
 from .text import (
     DEFAULT_DOC_FONT_SIZE,
@@ -312,3 +317,85 @@ def _write_typst_file(ctx, input_str, src_id, raw_source_lines,
         typst_content=typst_content,
         typ_span_for_line=_typ_span_for_line,
     )
+
+
+def _build_source_map(map_path, typst_file, src_id, typ_span_for_line,
+                      typst_content):
+    """Write the ``.smap.json`` sidecar and return the in-memory map.
+
+    Returns ``None`` when the map is off, when an existing file was not
+    written by easy-math-lang (reported and kept untouched), or when any
+    step fails (a Warning is reported). This stage is additive: it never
+    breaks the build. The returned map is what the Typst-failure path uses
+    to render a context block for the ``.ezmath`` line.
+    """
+    try:
+        if map_path and os.path.isfile(map_path):
+            try:
+                with open(map_path, 'r', encoding='utf-8') as mf:
+                    import json
+                    mdata = json.load(mf)
+                ours = (isinstance(mdata, dict)
+                        and isinstance(mdata.get('entries'), list)
+                        and 'source_file' in mdata)
+            except Exception:
+                ours = False
+            if not ours:
+                report(
+                    'ERROR', None,
+                    f"Source map {map_path!r} already exists and "
+                    f"was not written by easy-math-lang — keeping it and "
+                    f"skipping the source map for this build.",
+                )
+                map_path = None
+        if not map_path:
+            return None
+        smap = TypstSourceMap(
+            source_file=src_id,
+            typ_file=os.path.abspath(typst_file),
+        )
+        # Coalesce consecutive typ lines sharing the same span object
+        # into one range entry (multi-line draw -> one .eml span).
+        # Distinct output entries keep distinct entries even when spans
+        # are equal by value (one .eml -> multiple typ regions, e.g.
+        # the two title lines above stay separate).
+        run_span = None
+        run_start = 0
+        for ti, sp in enumerate(typ_span_for_line):
+            if sp is None:
+                if run_span is not None:
+                    end_line = ti - 1
+                    smap.add(
+                        SourcePosition(run_start, 0),
+                        SourcePosition(
+                            end_line, len(typst_content[end_line])),
+                        run_span,
+                    )
+                    run_span = None
+                continue
+            if run_span is None:
+                run_span = sp
+                run_start = ti
+            elif sp is not run_span:
+                end_line = ti - 1
+                smap.add(
+                    SourcePosition(run_start, 0),
+                    SourcePosition(
+                        end_line, len(typst_content[end_line])),
+                    run_span,
+                )
+                run_span = sp
+                run_start = ti
+            # else: same object -> extend run
+        if run_span is not None:
+            end_line = len(typ_span_for_line) - 1
+            smap.add(
+                SourcePosition(run_start, 0),
+                SourcePosition(end_line, len(typst_content[end_line])),
+                run_span,
+            )
+        smap.save(map_path)
+        return smap
+    except Exception as exc:  # additive only: log and continue
+        report('Warning', None, f'could not write source map: {exc}')
+        return None
