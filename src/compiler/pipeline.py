@@ -108,13 +108,11 @@ from .pipeline_parts.text import (
     _expand_plots,
     _expand_tables_and_matrices,
     _extract_p_segments,
-    _first_unescaped_bs,
     _is_draw_error_placeholder,
     _match_doc_font,
     _match_doc_title,
     _parse_doc_font,
     _parse_draw_safe,
-    _render_math_inner_multiline,
     _render_text_line,
     _try_friendly_block,
     _valid_doc_font_family,
@@ -126,6 +124,7 @@ from .pipeline_parts.line_loop import (
     OutputCollector,
     _handle_blank_line,
     _handle_code_fence,
+    _handle_multiline_math,
     _handle_use_line,
 )
 from .pipeline_parts.stages import (
@@ -723,45 +722,7 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
             continue
 
         # --- Multiline math continuation (control lines suspended) ---
-        if state.in_math:
-            det = _detection_text(state.line)
-            closing = _first_unescaped_bs(det)
-            if closing is None:
-                state.math_buf.append(state.line)
-                continue
-            head, tail = state.line[:closing], state.line[closing + 1:]
-            state.math_buf.append(head)
-            full_raw = ' '.join(p for p in state.math_buf if p != '').strip()
-            wrapped = _render_math_inner_multiline(ctx, full_raw, state.math_start)
-            opened_at = state.math_start
-            state.in_math = False
-            state.math_buf = []
-            rendered_tail = ''
-            if tail.strip():
-                # The tail is normal text that may hold further math
-                # pairs. An odd delimiter count means its last opener is
-                # still unclosed: buffer it for the following lines,
-                # exactly like the single-line opener detection below,
-                # instead of reporting it as unclosed right now.
-                tail_positions = find_unescaped(_detection_text(tail))
-                if len(tail_positions) % 2 == 1:
-                    opening = tail_positions[-1]
-                    tail_head, rest = tail[:opening], tail[opening + 1:]
-                    if tail_head.strip():
-                        rendered_tail = _render_text_line(ctx, tail_head, state.line_no)
-                    state.math_buf = [rest]
-                    state.math_start = state.line_no
-                    state.in_math = True
-                else:
-                    rendered_tail = _render_text_line(ctx, tail, state.line_no)
-            # Wrapped is already $...$ — never re-run it through
-            # _render_text_line (its dollars would be escaped to \$).
-            if wrapped:
-                combined = (wrapped + ' ' + rendered_tail).strip()
-                if combined:
-                    state.output.append(combined, opened_at, state.line_no)
-            elif rendered_tail:
-                state.output.append(rendered_tail, state.line_no, state.line_no)
+        if _handle_multiline_math(state, ctx):
             continue
 
         # Friendly: let/var and bare *define without parens.

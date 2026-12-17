@@ -10,6 +10,7 @@ does not widen.
 from dataclasses import dataclass, field
 
 from ..escaping import escape_typst_outside_math
+from ..inline_math import find_unescaped
 from ..source_map import SourceSpan
 
 
@@ -85,3 +86,54 @@ def _handle_blank_line(state, ctx):
     """Strip the line; consume it when nothing is left."""
     state.line = state.line.strip()
     return not state.line
+
+
+def _handle_multiline_math(state, ctx):
+    """Buffer or close multiline math; control lines stay suspended."""
+    if not state.in_math:
+        return False
+    from .text import (
+        _detection_text,
+        _first_unescaped_bs,
+        _render_math_inner_multiline,
+        _render_text_line,
+    )
+    det = _detection_text(state.line)
+    closing = _first_unescaped_bs(det)
+    if closing is None:
+        state.math_buf.append(state.line)
+        return True
+    head, tail = state.line[:closing], state.line[closing + 1:]
+    state.math_buf.append(head)
+    full_raw = ' '.join(p for p in state.math_buf if p != '').strip()
+    wrapped = _render_math_inner_multiline(ctx, full_raw, state.math_start)
+    opened_at = state.math_start
+    state.in_math = False
+    state.math_buf = []
+    rendered_tail = ''
+    if tail.strip():
+        # The tail is normal text that may hold further math pairs. An
+        # odd delimiter count means its last opener is still unclosed:
+        # buffer it for the following lines, exactly like the single-line
+        # opener detection below, instead of reporting it as unclosed now.
+        tail_positions = find_unescaped(_detection_text(tail))
+        if len(tail_positions) % 2 == 1:
+            opening = tail_positions[-1]
+            tail_head, rest = tail[:opening], tail[opening + 1:]
+            if tail_head.strip():
+                rendered_tail = _render_text_line(
+                    ctx, tail_head, state.line_no)
+            state.math_buf = [rest]
+            state.math_start = state.line_no
+            state.in_math = True
+        else:
+            rendered_tail = _render_text_line(ctx, tail, state.line_no)
+    # Wrapped is already $...$ — never re-run it through
+    # _render_text_line (its dollars would be escaped to \$).
+    if wrapped:
+        combined = (wrapped + ' ' + rendered_tail).strip()
+        if combined:
+            state.output.append(combined, opened_at, state.line_no)
+    elif rendered_tail:
+        state.output.append(rendered_tail, state.line_no, state.line_no)
+    return True
