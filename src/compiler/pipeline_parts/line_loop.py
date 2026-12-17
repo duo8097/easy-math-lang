@@ -11,7 +11,13 @@ import re
 from dataclasses import dataclass, field
 
 from ..calc import apply_calc_in_string
-from ..diagnostics import _call_pattern, report, source_col_for
+from ..diagnostics import (
+    _call_pattern,
+    last_unescaped_bs_col,
+    report,
+    report_with_context,
+    source_col_for,
+)
 from ..escaping import escape_typst_outside_math
 from ..inline_math import find_unescaped
 from ..source_map import SourceSpan
@@ -391,3 +397,67 @@ def _handle_friendly_block(state, ctx):
         return False
     state.output.append(friendly, state.line_no, state.line_no)
     return True
+
+
+def _handle_inline_math_opener(state, ctx):
+    """Buffer an unclosed inline-math opener; render the head now."""
+    from .text import _detection_text, _render_text_line
+    positions = find_unescaped(_detection_text(state.line))
+    if len(positions) % 2 == 0:
+        return False
+    # Unclosed opener: render head now, buffer the rest.
+    # Only simple case (one opener, closer on a later line) is
+    # buffered; multiple pairs plus a trailing opener still
+    # buffers just the tail after the last opener for simplicity:
+    # find last opener when odd count.
+    opening = positions[-1]
+    head, rest = state.line[:opening], state.line[opening + 1:]
+    # Render any balanced pairs inside head normally.
+    if head.strip():
+        state.output.append(
+            _render_text_line(ctx, head, state.line_no),
+            state.line_no, state.line_no)
+    state.math_buf = [rest]
+    state.math_start = state.line_no
+    state.in_math = True
+    return True
+
+
+def _handle_normal_text(state, ctx):
+    """Render the line as ordinary text (always consumes)."""
+    from .text import _render_text_line
+    state.output.append(
+        _render_text_line(ctx, state.line, state.line_no),
+        state.line_no, state.line_no)
+    return True
+
+
+def _finish_line_loop(state, ctx):
+    """Flush leftover math and report an unclosed block after the loop."""
+    if state.in_math:
+        from .text import _render_text_line
+        col, end_col = last_unescaped_bs_col(state.math_start)
+        report(
+            'Error', state.math_start,
+            'unclosed math delimiter '
+            '\\ ... \\ — missing closing \\. Emitting buffered '
+            'content as text.',
+            col=col, end_col=end_col,
+        )
+        leftover = ' '.join(p for p in state.math_buf if p != '').strip()
+        if leftover:
+            state.output.append(
+                _render_text_line(ctx, leftover, state.math_start),
+                state.math_start, state.math_start)
+
+    # Warn if a block was never closed.
+    # An unclosed block silently swallows its buffered lines, so fail
+    # the build loudly instead of reporting success with missing content.
+    state.unclosed_block = state.in_f_block
+    if state.in_f_block:
+        report_with_context(
+            'ERROR',
+            "Unclosed block '(' detected — content inside was not emitted. "
+            "Add the missing ')' to fix.",
+            line_no=state.block_start_line,
+        )

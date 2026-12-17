@@ -67,9 +67,9 @@ except ImportError:  # embedded layout: sources imported as one package
     from ..typst_bundle import cetz_spec, vendored_packages_dir
 
 from .comments import strip_comments
-from .diagnostics import warn_unknown_commands, report, report_with_context, last_unescaped_bs_col
+from .diagnostics import warn_unknown_commands, report
 from .escaping import index_replacer, mask_urls, merge_math, restore_urls
-from .inline_math import find_unescaped, process_math_inner
+from .inline_math import process_math_inner
 from .command_registry import DEFAULT_REGISTRY
 from .math_commands import (
     clean_inner_math,
@@ -98,12 +98,14 @@ from .pipeline_parts.text import (
     _DOC_FONT_OPEN_RE,
     _DOC_FONT_SIZE_RE,
     _DOC_TITLE_OPEN_RE,
-    _detection_text,
     _eml_line_span,
     _expand_plots,
     _expand_tables_and_matrices,
     _extract_p_segments,
-    _render_text_line,
+    # Kept as pipeline re-exports: lsp/analysis_parts/line_loop.py imports
+    # these two from compiler.pipeline.
+    _valid_doc_font_family,
+    _valid_doc_font_size,
 )
 
 from .pipeline_parts.line_loop import (
@@ -118,11 +120,14 @@ from .pipeline_parts.line_loop import (
     _handle_doc_title,
     _handle_friendly_block,
     _handle_friendly_statement,
+    _handle_inline_math_opener,
     _handle_multiline_math,
+    _handle_normal_text,
     _handle_single_line_block,
     _handle_single_line_define,
     _handle_single_line_draw,
     _handle_use_line,
+    _finish_line_loop,
 )
 from .pipeline_parts.stages import (
     _build_source_map,
@@ -762,51 +767,13 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
             continue
 
         # --- Inline-math multiline opener detection ---
-        det = _detection_text(state.line)
-        positions = find_unescaped(det)
-        if len(positions) % 2 == 1:
-            # Unclosed opener: render head now, buffer the rest.
-            # Only simple case (one opener, closer on a later line) is
-            # buffered; multiple pairs plus a trailing opener still
-            # buffers just the tail after the last opener for simplicity:
-            # find last opener when odd count.
-            opening = positions[-1]
-            head, rest = state.line[:opening], state.line[opening + 1:]
-            # Render any balanced pairs inside head normally.
-            if head.strip():
-                state.output.append(_render_text_line(ctx, head, state.line_no), state.line_no, state.line_no)
-            state.math_buf = [rest]
-            state.math_start = state.line_no
-            state.in_math = True
+        if _handle_inline_math_opener(state, ctx):
             continue
 
         # --- Normal single-line text ---
-        state.output.append(_render_text_line(ctx, state.line, state.line_no), state.line_no, state.line_no)
+        _handle_normal_text(state, ctx)
 
-    if state.in_math:
-        col, end_col = last_unescaped_bs_col(state.math_start)
-        report(
-            'Error', state.math_start,
-            'unclosed math delimiter '
-            '\\ ... \\ — missing closing \\. Emitting buffered '
-            'content as text.',
-            col=col, end_col=end_col,
-        )
-        leftover = ' '.join(p for p in state.math_buf if p != '').strip()
-        if leftover:
-            state.output.append(_render_text_line(ctx, leftover, state.math_start), state.math_start, state.math_start)
-
-    # Warn if a block was never closed.
-    # An unclosed block silently swallows its buffered lines, so fail
-    # the build loudly instead of reporting success with missing content.
-    state.unclosed_block = state.in_f_block
-    if state.in_f_block:
-        report_with_context(
-            'ERROR',
-            "Unclosed block '(' detected — content inside was not emitted. "
-            "Add the missing ')' to fix.",
-            line_no=state.block_start_line,
-        )
+    _finish_line_loop(state, ctx)
 
     # ------------------------------------------------------------------
     # Generate Typst file
