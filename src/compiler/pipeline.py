@@ -125,7 +125,7 @@ from .pipeline_parts.text import (
     _valid_doc_font_size,
 )
 
-from .pipeline_parts.stages import _resolve_output_paths
+from .pipeline_parts.stages import _load_user_mods, _resolve_output_paths
 
 # First line of every generated intermediate .typ: lets the compiler
 # recognize its own artifacts so a pre-existing hand-written file is
@@ -730,43 +730,16 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
 
     # Document-level *use("file.toml") mod loading (pre-pass so line order
     # does not matter). The *use lines themselves emit no output.
-    _use_lines = {}
-    for _i, _raw in enumerate(lines, start=1):
-        _m = re.match(r'^\*use\s*\((.*)\)\s*$', _raw.strip())
-        if not _m:
-            continue
-        _inner = _m.group(1).strip()
-        if (len(_inner) >= 2 and _inner[0] in '\"\''
-                and _inner[-1] == _inner[0]):
-            _path = _inner[1:-1]
-        else:
-            _path = _inner
-        _use_lines[_i] = _path
-
-    _loaded_mods = []
-    for _line_no, _rel in _use_lines.items():
-        if os.path.isabs(_rel):
-            _full = _rel
-        else:
-            _full = os.path.join(os.path.dirname(ctx.source_file), _rel)
-        if not os.path.isfile(_full):
-            report('Error', _line_no,
-                   f'cannot find mod file {_rel!r}')
-            continue
-        from .command_registry import load_mod_file
-        _specs = load_mod_file(_full, allow_builtin=False,
-                               line_no=_line_no)
-        _loaded_mods.append((_rel, _specs))
-
-    if _loaded_mods:
+    _user_mods = _load_user_mods(lines, ctx.source_file)
+    if _user_mods.loaded:
         from .command_registry import merge_registries
         ctx.registry = merge_registries(
             getattr(ctx, 'registry', None) or DEFAULT_REGISTRY,
-            _loaded_mods,
+            list(_user_mods.loaded),
         )
 
     for line_no, line in enumerate(lines, start=1):
-        if line_no in _use_lines:
+        if line_no in _user_mods.consumed_lines:
             continue
         stripped_fence = line.strip()
         if stripped_fence.startswith('```'):

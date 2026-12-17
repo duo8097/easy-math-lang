@@ -7,6 +7,7 @@ Pure helpers live here so ``compile_ezmath`` stays a readable orchestrator.
 """
 
 import os
+import re
 from dataclasses import dataclass
 
 from ..diagnostics import report
@@ -74,3 +75,54 @@ def _resolve_output_paths(input_str, out_arg, explicit_format, explicit_ppi,
         plot_stem=_plots.sanitized_stem(
             os.path.splitext(os.path.basename(typst_file))[0] or 'doc'),
     )
+
+
+@dataclass(frozen=True)
+class UserMods:
+    """``*use(...)`` mod files loaded for one document."""
+
+    loaded: tuple
+    consumed_lines: frozenset
+
+
+_USE_LINE_RE = re.compile(r'^\*use\s*\((.*)\)\s*$')
+
+
+def _load_user_mods(lines, source_file):
+    """Load document-level ``*use("file.toml")`` mods before the line loop.
+
+    The pre-pass makes file order irrelevant; the ``*use`` lines themselves
+    emit no output, so their line numbers are returned as
+    :attr:`UserMods.consumed_lines` for the loop to skip. Relative paths
+    resolve against *source_file*'s directory. Missing files are reported
+    and skipped, exactly like the inline loop did.
+    """
+    use_lines = {}
+    for line_no, raw in enumerate(lines, start=1):
+        match = _USE_LINE_RE.match(raw.strip())
+        if not match:
+            continue
+        inner = match.group(1).strip()
+        if (len(inner) >= 2 and inner[0] in '\"\''
+                and inner[-1] == inner[0]):
+            path = inner[1:-1]
+        else:
+            path = inner
+        use_lines[line_no] = path
+
+    loaded = []
+    for line_no, rel in use_lines.items():
+        if os.path.isabs(rel):
+            full = rel
+        else:
+            full = os.path.join(os.path.dirname(source_file), rel)
+        if not os.path.isfile(full):
+            report('Error', line_no,
+                   f'cannot find mod file {rel!r}')
+            continue
+        from ..command_registry import load_mod_file
+        specs = load_mod_file(full, allow_builtin=False,
+                              line_no=line_no)
+        loaded.append((rel, specs))
+    return UserMods(loaded=tuple(loaded),
+                    consumed_lines=frozenset(use_lines))
