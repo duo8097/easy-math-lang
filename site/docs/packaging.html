@@ -99,7 +99,7 @@
 </ol>
 <p><code>SHA256SUMS.txt</code>, and verifies SHA-256 (and, immediately before the</p>
 <p>installer runs, again — see</p>
-<p><a href="https://github.com/duo8097/easy-math-lang/blob/main/SECURITY.md#updating--verification">Security</a>).</p>
+<p><a href="https://github.com/duo8097/easy-math-lang/blob/stable/SECURITY.md#updating--verification">Security</a>).</p>
 <ol>
 <li>It spawns the helper (<code>easy-math-lang(.exe) --apply-update &lt;plan&gt;</code>)</li>
 </ol>
@@ -387,7 +387,7 @@ bash installer/build_linux.sh all           # all three (default)</code></pre>
 <hr>
 <h2 id="releasing">Releasing</h2>
 <p>The single supported way to bump the version is</p>
-<p><code>scripts/bump_version.py</code> (see <a href="https://github.com/duo8097/easy-math-lang/blob/main/CONTRIBUTING.md#5-releasing">Contributing</a>):</p>
+<p><code>scripts/bump_version.py</code> (see <a href="https://github.com/duo8097/easy-math-lang/blob/stable/CONTRIBUTING.md#5-releasing">Contributing</a>):</p>
 <pre class="code"><code>uv run python scripts/bump_version.py &lt;major|minor|patch|X.Y.Z[-rc.N]&gt; \
     [--dry-run] [--no-changelog] [--commit] [--date YYYY-MM-DD] [--force]</code></pre>
 <p>It rewrites <code>pyproject.toml</code> (the source of truth), <code>uv.lock</code> (via</p>
@@ -497,7 +497,7 @@ bash installer/build_linux.sh all           # all three (default)</code></pre>
 <p><code>/usr/share/licenses/&lt;pkg&gt;</code>; macOS: <code>Contents/Resources/</code> in the</p>
 <p><code>.app</code>). The packages stay unmodified plain <code>.typ</code> files so users can</p>
 <p>inspect and replace them. See</p>
-<p><a href="https://github.com/duo8097/easy-math-lang/blob/main/THIRD_PARTY_LICENSES">THIRD_PARTY_LICENSES</a>.</p>
+<p><a href="https://github.com/duo8097/easy-math-lang/blob/stable/THIRD_PARTY_LICENSES">THIRD_PARTY_LICENSES</a>.</p>
 <hr>
 <h2 id="how-the-editor-finds-its-helpers-at-runtime">How the editor finds its helpers at runtime</h2>
 <p>All resolution lives in <code>src/editor/paths.py</code> (stdlib only, so it bundles</p>
