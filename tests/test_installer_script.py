@@ -317,9 +317,18 @@ def test_symbolic_component_is_optional_and_described(iss_text):
                if line.strip() and not line.strip().startswith(';')]
     entry = next(e for e in entries if re.search(r'(?i)\bName:\s*"symbolic"', e))
     assert 'Symbolic engine (SymPy)' in entry
-    assert re.search(r'(?i)\bunchecked\b', entry), \
-        'the symbolic engine must be opt-in'
     assert 'MB' in entry, 'the component must mention its size cost'
+    # "unchecked" is a [Tasks] flag, not a [Components] one (ISCC rejects it).
+    # Without a Types entry the component is unchecked by default.
+    assert not re.search(r'(?i)\bunchecked\b', entry)
+    assert not re.search(r'(?i)\bTypes:', entry)
+
+
+def test_setup_defines_a_custom_type_for_component_overrides(iss_text):
+    # Inno ignores /COMPONENTS unless a custom type is defined.
+    types = _section(iss_text, 'Types')
+    assert re.search(
+        r'(?im)^Name:\s*"custom".*Flags:\s*iscustom', types)
 
 
 def test_symbolic_addon_installs_beside_the_cli(iss_text):

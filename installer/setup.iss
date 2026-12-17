@@ -39,11 +39,20 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ; programs pick up the optional user-PATH change from [Registry] below.
 ChangesEnvironment=yes
 
+[Types]
+; A custom type must exist for Inno's /COMPONENTS=... override (used by the
+; silent updater to keep an already installed add-on). The standard type
+; leaves every optional component unchecked.
+Name: "standard"; Description: "Standard installation"
+Name: "custom"; Description: "Custom installation"; Flags: iscustom
+
 [Components]
 ; The compiler/LSP/editor payload stays unconditional (as before). The
 ; symbolic engine is the one optional add-on: a self-contained
-; symbolic/ directory built by scripts/build_symbolic_addon.py.
-Name: "symbolic"; Description: "Symbolic engine (SymPy) for the interactive calculator (about 31 MB on disk)"; Types: full custom; Flags: unchecked
+; symbolic/ directory built by scripts/build_symbolic_addon.py. It has no
+; Types entry, so it is unchecked unless the user ticks it (or the updater
+; passes /COMPONENTS=symbolic).
+Name: "symbolic"; Description: "Symbolic engine (SymPy) for the interactive calculator (about 17 MB on disk)"
 
 [Files]
 ; Shared PyInstaller onedir bundle (one _internal with all heavy
