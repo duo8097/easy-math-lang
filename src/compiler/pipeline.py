@@ -67,7 +67,6 @@ try:
 except ImportError:  # embedded layout: sources imported as one package
     from ..typst_bundle import cetz_spec, vendored_packages_dir
 
-from .calc import apply_calc_in_string
 from .comments import strip_comments
 from .diagnostics import warn_unknown_commands, report, report_with_context, source_col_for, _call_pattern, last_unescaped_bs_col
 from .escaping import index_replacer, mask_urls, merge_math, restore_urls
@@ -90,7 +89,7 @@ from .math_commands import (
 from .statements import _normalize_friendly_statement, process_assignment_or_define
 from .state import CompileContext
 from .symbols import replace_symbol_shortcuts
-from .variables import check_undefined_vars, replace_defines, replace_vars
+from .variables import check_undefined_vars
 from . import tables as _tables
 from . import plots as _plots
 from . import text_commands as _textcmds
@@ -124,7 +123,10 @@ from .pipeline_parts.line_loop import (
     OutputCollector,
     _handle_blank_line,
     _handle_code_fence,
+    _handle_friendly_statement,
     _handle_multiline_math,
+    _handle_single_line_define,
+    _handle_single_line_draw,
     _handle_use_line,
 )
 from .pipeline_parts.stages import (
@@ -728,31 +730,15 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
         # Friendly: let/var and bare *define without parens.
         # _normalize_friendly_statement rewrites e.g. "let x = 5" to
         # "<x> = 5" and "*define x = 5" to "define(x = 5)".
-        _norm_stmt = _normalize_friendly_statement(state.line)
-        if _norm_stmt != state.line and (
-            _norm_stmt.startswith('define(')
-            or re.match(r'^<[^<>]+>\s*=', _norm_stmt)
-        ):
-            process_assignment_or_define(ctx, _norm_stmt, line_no=state.line_no)
+        if _handle_friendly_statement(state, ctx):
             continue
 
         # Handle single-line *define(...) or define(...) (space-tolerant).
-        _m_def = re.match(r'^(\*?define)\s*\((.*)\)\s*$', state.line)
-        if _m_def and _m_def.group(2) is not None:
-            inner_stmt = _m_def.group(2)
-            process_assignment_or_define(ctx, 'define(' + inner_stmt + ')', line_no=state.line_no)
+        if _handle_single_line_define(state, ctx):
             continue
 
         # Single-line *draw(...) — parse inner block directly
-        if state.line.startswith('*draw(') and state.line.endswith(')'):
-            inner = state.line[6:-1]
-            inner = replace_vars(ctx, inner)
-            inner = replace_defines(ctx, inner)
-            inner = apply_calc_in_string(ctx, inner, line_no=state.line_no)
-            drawn = _parse_draw_safe(inner, line_no=state.line_no)
-            state.output.append(drawn, state.line_no, state.line_no)
-            if _is_draw_error_placeholder(drawn):
-                state.draw_failed = True
+        if _handle_single_line_draw(state, ctx):
             continue
 
         # Multi-line blocks: *( or *f( or f( or *draw(

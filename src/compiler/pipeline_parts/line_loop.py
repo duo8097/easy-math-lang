@@ -7,11 +7,15 @@ inside functions so the existing module-level
 does not widen.
 """
 
+import re
 from dataclasses import dataclass, field
 
+from ..calc import apply_calc_in_string
 from ..escaping import escape_typst_outside_math
 from ..inline_math import find_unescaped
 from ..source_map import SourceSpan
+from ..statements import _normalize_friendly_statement, process_assignment_or_define
+from ..variables import replace_defines, replace_vars
 
 
 class OutputCollector:
@@ -136,4 +140,47 @@ def _handle_multiline_math(state, ctx):
             state.output.append(combined, opened_at, state.line_no)
     elif rendered_tail:
         state.output.append(rendered_tail, state.line_no, state.line_no)
+    return True
+
+
+def _handle_friendly_statement(state, ctx):
+    """Consume friendly let/var and bare *define statements.
+
+    The line is only replaced when the statement is consumed; on
+    fall-through the original line continues, exactly as before.
+    """
+    norm_stmt = _normalize_friendly_statement(state.line)
+    if norm_stmt != state.line and (
+        norm_stmt.startswith('define(')
+        or re.match(r'^<[^<>]+>\s*=', norm_stmt)
+    ):
+        process_assignment_or_define(ctx, norm_stmt, line_no=state.line_no)
+        return True
+    return False
+
+
+def _handle_single_line_define(state, ctx):
+    """Consume single-line ``*define(...)`` / ``define(...)``."""
+    match = re.match(r'^(\*?define)\s*\((.*)\)\s*$', state.line)
+    if match and match.group(2) is not None:
+        inner_stmt = match.group(2)
+        process_assignment_or_define(
+            ctx, 'define(' + inner_stmt + ')', line_no=state.line_no)
+        return True
+    return False
+
+
+def _handle_single_line_draw(state, ctx):
+    """Consume single-line ``*draw(...)`` by parsing its inner block."""
+    if not (state.line.startswith('*draw(') and state.line.endswith(')')):
+        return False
+    inner = state.line[6:-1]
+    inner = replace_vars(ctx, inner)
+    inner = replace_defines(ctx, inner)
+    inner = apply_calc_in_string(ctx, inner, line_no=state.line_no)
+    from .text import _is_draw_error_placeholder, _parse_draw_safe
+    drawn = _parse_draw_safe(inner, line_no=state.line_no)
+    state.output.append(drawn, state.line_no, state.line_no)
+    if _is_draw_error_placeholder(drawn):
+        state.draw_failed = True
     return True
