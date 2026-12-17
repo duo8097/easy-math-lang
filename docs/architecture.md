@@ -253,7 +253,9 @@ Run everything with `uv run pytest tests/ -v`.
 | Workflow | Trigger | What it does |
 |---|---|---|
 | `tests.yml` | every push + PR | `uv sync --frozen`, then the full test suite on **ubuntu + windows** (Python 3.12, `QT_QPA_PLATFORM=offscreen`) |
-| `build-installers.yml` | push, PR, nightly cron, tags | builds DMG / deb+rpm / Windows Inno Setup / Arch packages, re-runs tests as a gate, and on a tag matching the `pyproject.toml` version publishes a release |
+| `build-installers.yml` | push (all branches except `nightly`), PR, nightly cron, tags, `workflow_call` | builds DMG / deb+rpm / Windows Inno Setup / Arch packages, re-runs tests as a gate, and on a `v*` tag matching the `pyproject.toml` version publishes a stable release |
+| `nightly.yml` | push to `nightly`, manual dispatch | calls `build-installers.yml` and publishes its installers as a `nightly-*` pre-release (never "latest"; keeps the 5 newest) |
+| `pages.yml` | push to `stable` (site/docs paths), manual dispatch | builds and deploys the GitHub Pages site |
 
 `scripts/check_tag_version.py` fails the release if the tag and
 `pyproject.toml` version disagree. Details: [Packaging and releases](packaging.md).

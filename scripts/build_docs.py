@@ -62,7 +62,7 @@ def inline(text: str) -> str:
             github_path = path
             if github_path.endswith('.html'):
                 github_path = github_path[:-5] + '.md'
-            url = ('https://github.com/duo8097/easy-math-lang/blob/main/'
+            url = ('https://github.com/duo8097/easy-math-lang/blob/stable/'
                    + github_path + anchor)
         return '<a href="' + html.escape(url, quote=True) + '">' + m.group(1) + '</a>'
     text = re.sub(r'\[([^\]]+)\]\(([^)]+)\)', _link, text)

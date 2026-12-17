@@ -2,10 +2,20 @@ name: Build Installers
 
 on:
   push:
+    # Every branch except `nightly` builds directly. `nightly` is built
+    # exactly once by nightly.yml (workflow_call), so its installer jobs
+    # never run twice; PRs targeting any branch, including nightly, still
+    # build through the unfiltered pull_request trigger below.
+    # Nightly tags are excluded too: nightly.yml creates them, and they
+    # must never reach the stable release job (which only runs for tags).
+    branches-ignore: [nightly]
+    tags-ignore: ['nightly-*']
   pull_request:
   workflow_dispatch: {}
   schedule:
     - cron: "0 2 * * *"
+  # Called by nightly.yml; the triggers above keep working unchanged.
+  workflow_call:
 
 # Least privilege: only the release job writes to the repository.
 permissions:
@@ -777,7 +787,10 @@ jobs:
   release:
     name: Publish GitHub Release
     needs: [build-macos, build-linux-binary, build-deb, build-rpm, build-windows, build-arch]
-    if: startsWith(github.ref, 'refs/tags/')
+    # Stable releases only. Nightly pre-releases are published by
+    # nightly.yml, never by this job (belt and braces on top of the
+    # tags-ignore trigger filter).
+    if: startsWith(github.ref, 'refs/tags/') && !startsWith(github.ref_name, 'nightly-')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

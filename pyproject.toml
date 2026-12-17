@@ -48,7 +48,7 @@ repl = ["prompt-toolkit>=3.0"]
 [project.urls]
 Homepage = "https://github.com/duo8097/easy-math-lang"
 Documentation = "https://github.com/duo8097/easy-math-lang#readme"
-Changelog = "https://github.com/duo8097/easy-math-lang/blob/main/CHANGELOG.md"
+Changelog = "https://github.com/duo8097/easy-math-lang/blob/stable/CHANGELOG.md"
 Issues = "https://github.com/duo8097/easy-math-lang/issues"
 Source = "https://github.com/duo8097/easy-math-lang"
 
