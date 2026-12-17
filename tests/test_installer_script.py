@@ -301,6 +301,54 @@ def test_setup_ships_third_party_licenses(iss_text):
 
 
 # ----------------------------------------------------------------------
+# Optional symbolic engine component
+# ----------------------------------------------------------------------
+
+def _section(iss_text, name):
+    match = re.search(
+        rf'(?ms)^\[{re.escape(name)}\]\s*\n(.*?)(?=^\[|\Z)', iss_text)
+    assert match, f'no [{name}] section found'
+    return match.group(1)
+
+
+def test_symbolic_component_is_optional_and_described(iss_text):
+    entries = [line.strip() for line in _section(iss_text, 'Components')
+               .splitlines()
+               if line.strip() and not line.strip().startswith(';')]
+    entry = next(e for e in entries if re.search(r'(?i)\bName:\s*"symbolic"', e))
+    assert 'Symbolic engine (SymPy)' in entry
+    assert 'MB' in entry, 'the component must mention its size cost'
+    # "unchecked" is a [Tasks] flag, not a [Components] one (ISCC rejects it).
+    # Without a Types entry the component is unchecked by default.
+    assert not re.search(r'(?i)\bunchecked\b', entry)
+    assert not re.search(r'(?i)\bTypes:', entry)
+
+
+def test_setup_defines_a_custom_type_for_component_overrides(iss_text):
+    # Inno ignores /COMPONENTS unless a custom type is defined.
+    types = _section(iss_text, 'Types')
+    assert re.search(
+        r'(?im)^Name:\s*"custom".*Flags:\s*iscustom', types)
+
+
+def test_symbolic_addon_installs_beside_the_cli(iss_text):
+    entries = [e for e in _files_entries(iss_text)
+               if re.search(r'(?i)dist[\\/]symbolic', e)]
+    assert len(entries) == 1, entries
+    entry = entries[0]
+    assert _dest_dir(entry) == r'{app}\bin\symbolic'
+    assert re.search(r'(?i)\bComponents:\s*symbolic\b', entry)
+
+
+def test_symbolic_addon_is_cleaned_on_install_and_uninstall(iss_text):
+    for section in ('InstallDelete', 'UninstallDelete'):
+        text = _section(iss_text, section)
+        assert re.search(
+            r'(?i)Name:\s*"\{app\}\\bin\\symbolic"', text), \
+            f'[{section}] must remove {app}\\bin\\symbolic'
+
+
+# ----------------------------------------------------------------------
 # Shared PyInstaller _internal directory (onedir layout)
 # ----------------------------------------------------------------------
 

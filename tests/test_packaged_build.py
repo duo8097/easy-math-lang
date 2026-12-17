@@ -146,8 +146,9 @@ def test_frozen_alias_exports_plots(tmp_path, fmt):
 
 
 @pytest.mark.parametrize('binary,excluded', [
-    (LANG_EXE, ('PySide6', 'PyQt6', 'tkinter')),
-    (LSP_EXE, ('PySide6', 'PyQt6', 'tkinter', 'typst', 'matplotlib')),
+    (LANG_EXE, ('PySide6', 'PyQt6', 'tkinter', 'sympy', 'mpmath')),
+    (LSP_EXE, ('PySide6', 'PyQt6', 'tkinter', 'typst', 'matplotlib',
+               'sympy', 'mpmath')),
 ])
 def test_helpers_omit_unused_packages(binary, excluded):
     _require_dist()
@@ -186,6 +187,50 @@ def test_frozen_editor_starts(tmp_path):
             except ProcessLookupError:
                 pass
             editor.wait(timeout=15)
+
+
+# --------------------------------------------------------------------------
+# REPL symbolic add-on
+# --------------------------------------------------------------------------
+
+def _run_repl(text, env=None):
+    """Feed lines to the frozen REPL and return the completed process."""
+    _require_dist()
+    run_env = dict(os.environ)
+    run_env.pop('EASYMATH_SYMBOLIC_PATH', None)
+    if env:
+        run_env.update(env)
+    return subprocess.run(
+        [LANG_EXE, 'repl', '--no-prompt', '--no-history'],
+        input=text, capture_output=True, text=True, timeout=300,
+        env=run_env)
+
+
+def test_frozen_repl_without_symbolic_addon():
+    """Numeric stays available; symbolic explains how to install it."""
+    beside = os.path.join(SHARED_DIR, 'symbolic')
+    if os.path.isdir(beside):
+        pytest.skip('a symbolic add-on is installed beside the frozen CLI')
+    result = _run_repl('diff(x^2, x)\n1 + 1\n:quit\n')
+    assert result.returncode == 0, result.stderr
+    combined = result.stdout + result.stderr
+    assert 'Symbolic engine (SymPy)' in combined
+    assert 'EASYMATH_SYMBOLIC_PATH' in combined
+    assert '2' in result.stdout
+
+
+def test_frozen_repl_with_symbolic_addon():
+    """diff/solve work when EASYMATH_SYMBOLIC_PATH points at the add-on."""
+    addon_dir = os.path.join(DIST, 'symbolic')
+    if not os.path.isfile(os.path.join(addon_dir, 'manifest.json')):
+        pytest.skip('build the symbolic add-on first '
+                    '(scripts/build_symbolic_addon.py)')
+    result = _run_repl(
+        'diff(x^2, x)\nsolve(x^2 = 4, x)\n:quit\n',
+        env={'EASYMATH_SYMBOLIC_PATH': addon_dir})
+    assert result.returncode == 0, result.stderr
+    assert '2*x' in result.stdout
+    assert 'x = -2, x = 2' in result.stdout
 
 
 # --------------------------------------------------------------------------

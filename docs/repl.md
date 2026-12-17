@@ -184,14 +184,32 @@ x + 1
 ### The symbolic extra
 
 SymPy is optional and never imported unless a symbolic operation runs.
-Install it with:
+How you get it depends on the install:
 
-```sh
-pip install easy-math-lang[symbolic]
-```
+- **pip / uv**: `pip install "easy-math-lang[symbolic]"` (or
+  `uv sync --extra symbolic`).
+- **Windows installer**: tick **Symbolic engine (SymPy)** in the
+  installer's component list. It is unticked by default and adds about
+  17 MB on disk; it is installed as `symbolic\` beside the CLI binary.
+- **Frozen builds** (portable installs, Linux packages, macOS): the
+  engine is a self-contained `symbolic/` directory (SymPy, mpmath and a
+  `manifest.json`). Build one with
+  `uv run --extra symbolic python scripts/build_symbolic_addon.py`.
+  The REPL looks for it in this order:
+  1. `EASYMATH_SYMBOLIC_PATH` (the add-on directory; useful for portable
+     installs),
+  2. `<directory of the executable>/symbolic`,
+  3. the platform location, such as `/usr/lib/easy-math-lang/symbolic`
+     on Linux, `Contents/Resources/symbolic` in a macOS app, or the
+     Program Files install directory on Windows.
 
-Without it, everything numeric still works; symbolic commands print a
-message telling you to install the extra.
+  The manifest is checked before anything is imported: the add-on
+  format, the Python minor version and the easy-math-lang version must
+  match. A stale or mismatched add-on is reported with the exact
+  mismatch instead of being loaded.
+
+Without the engine, everything numeric still works; symbolic commands
+print a message telling you how to install it for your install type.
 
 ## Variables, functions and ans
 

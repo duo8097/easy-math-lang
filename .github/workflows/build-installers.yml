@@ -103,6 +103,43 @@ jobs:
           # Installer payloads are already compressed.
           compression-level: 0
 
+  # The symbolic engine is a pure-Python add-on, built once and handed to
+  # the Windows installer job. It is deliberately NOT part of the
+  # PyInstaller bundles.
+  build-symbolic-addon:
+    name: Build symbolic add-on
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install project + symbolic extra
+        run: uv sync --frozen --extra symbolic
+
+      - name: Build the add-on
+        run: uv run --frozen python scripts/build_symbolic_addon.py --output dist/symbolic
+
+      - name: Upload the add-on
+        uses: actions/upload-artifact@v7
+        with:
+          name: symbolic-addon
+          path: dist/symbolic
+          if-no-files-found: error
+          retention-days: 14
+
   build-linux-binary:
     name: Build Linux binary bundle (amd64)
     strategy:
@@ -455,6 +492,7 @@ jobs:
 
   build-windows:
     name: Build Windows installer
+    needs: build-symbolic-addon
     runs-on: windows-2022
     timeout-minutes: 60
 
@@ -486,6 +524,23 @@ jobs:
       # --- PyInstaller builds ------------------------------------------------
       - name: Build binaries
         run: ./scripts/build_local.ps1 -Jobs "$env:EASYMATH_BUILD_JOBS"
+
+      # The add-on is built once in build-symbolic-addon and consumed here.
+      - name: Download the symbolic add-on
+        uses: actions/download-artifact@v8
+        with:
+          name: symbolic-addon
+          path: dist/symbolic
+
+      - name: Verify the symbolic add-on
+        shell: pwsh
+        run: |
+          $manifest = Join-Path $PWD 'dist\symbolic\manifest.json'
+          if (-not (Test-Path $manifest)) {
+            Write-Host "::error::symbolic add-on manifest missing at $manifest"
+            exit 1
+          }
+          Get-Content $manifest
 
       # --- Inno Setup --------------------------------------------------------
       - name: Smoke test frozen Windows binaries

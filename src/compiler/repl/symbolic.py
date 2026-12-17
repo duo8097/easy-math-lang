@@ -3,15 +3,21 @@
 SymPy is an optional extra. It is imported only when a symbolic
 operation actually runs, so numeric sessions - and the CLI, LSP and
 editor startup paths - never pay its import cost. The frozen binaries do
-not bundle it (see ``scripts/build_binaries.py``).
+not bundle it (see ``scripts/build_binaries.py``); they load the optional
+add-on described in :mod:`compiler.repl.addon` instead.
 
 When the import fails, callers get :class:`SymbolicUnavailable` whose
-message tells the user to install ``easy-math-lang[symbolic]``.
+message depends on the install type: pip users are told to install
+``easy-math-lang[symbolic]``, frozen users are told to re-run the
+installer with the symbolic component (or fix a mismatched add-on).
 """
 
 from __future__ import annotations
 
 import re
+import sys
+
+from . import addon
 
 INSTALL_HINT = (
     'Symbolic evaluation needs the optional SymPy backend.\n'
@@ -20,29 +26,50 @@ INSTALL_HINT = (
 
 
 class SymbolicUnavailable(Exception):
-    """Raised when a symbolic operation runs without SymPy installed."""
+    """Raised when a symbolic operation cannot load its SymPy backend."""
 
-    def __init__(self, message=INSTALL_HINT):
+    def __init__(self, message=None, hint=None):
+        message = message or INSTALL_HINT
         super().__init__(message)
-        self.hint = INSTALL_HINT
+        self.hint = hint if hint is not None else INSTALL_HINT
 
 
 _sympy = None
 _failed = False
+_failure = None
 
 
 def load_sympy():
     """Import and return SymPy once; raise SymbolicUnavailable on failure."""
-    global _sympy, _failed
+    global _sympy, _failed, _failure
     if _sympy is not None:
         return _sympy
     if _failed:
+        if _failure is not None:
+            raise SymbolicUnavailable(*_failure)
         raise SymbolicUnavailable()
+    addon_path = None
+    if addon.is_frozen():
+        try:
+            addon_path = addon.activate()
+        except addon.AddonProblem as exc:
+            _failed = True
+            _failure = (str(exc), exc.hint)
+            raise SymbolicUnavailable(*_failure) from None
+        if addon_path not in sys.path:
+            sys.path.insert(0, addon_path)
     try:
         import sympy  # noqa: F401 - imported lazily on purpose
-    except Exception:
+    except Exception as exc:
         _failed = True
-        raise SymbolicUnavailable() from None
+        if addon_path is not None:
+            _failure = (
+                'the symbolic engine could not be loaded',
+                f'{addon_path}: {exc}\n'
+                f'Reinstall the "{addon.INSTALL_COMPONENT}" component.')
+        else:
+            _failure = (INSTALL_HINT, INSTALL_HINT)
+        raise SymbolicUnavailable(*_failure) from None
     _sympy = sympy
     return _sympy
 
@@ -58,9 +85,10 @@ def is_available():
 
 def reset_cache():
     """Forget the cached import result (tests only)."""
-    global _sympy, _failed
+    global _sympy, _failed, _failure
     _sympy = None
     _failed = False
+    _failure = None
 
 
 def is_symbolic_value(value):
