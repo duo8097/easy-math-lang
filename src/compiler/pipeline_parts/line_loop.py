@@ -15,6 +15,7 @@ from ..escaping import escape_typst_outside_math
 from ..inline_math import find_unescaped
 from ..source_map import SourceSpan
 from ..statements import _normalize_friendly_statement, process_assignment_or_define
+from ..tables import join_block_lines
 from ..variables import replace_defines, replace_vars
 
 
@@ -183,4 +184,89 @@ def _handle_single_line_draw(state, ctx):
     state.output.append(drawn, state.line_no, state.line_no)
     if _is_draw_error_placeholder(drawn):
         state.draw_failed = True
+    return True
+
+
+def _handle_single_line_block(state, ctx):
+    """Consume single-line silent blocks ``*(...)``, ``*f(...)``, ``f(...)``."""
+    line = state.line
+    if line.startswith('*f(') and line.endswith(')'):
+        inner = line[3:-1].strip()
+        if not (inner.startswith('frac(') or inner.startswith('root(')):
+            process_assignment_or_define(ctx, inner, line_no=state.line_no)
+            return True
+    elif ((line.startswith('*(') and line.endswith(')')
+           and len(line) > 3)
+          or (line.startswith('f(') and line.endswith(')')
+              and len(line) > 3 and not line.startswith('frac('))):
+        if line.startswith('*('):
+            inner = line[2:-1].strip()
+        else:  # f(...)
+            inner = line[2:-1].strip()
+        if inner and not inner.startswith('*'):
+            # Heuristic: only treat as a silent block when it looks
+            # like an assignment/define, otherwise fall through to
+            # normal text (e.g. math grouping). Friendly let/var
+            # (let x = 5 -> <x> = 5) counts as an assignment so
+            # single-line *(let x = 5) matches the LSP and the
+            # multi-line block path (which normalizes inside
+            # process_assignment_or_define).
+            inner_norm = _normalize_friendly_statement(inner)
+            if (re.match(r'^<[^<>]+>\s*=', inner) or inner.startswith('define(')
+                    or inner_norm != inner):
+                process_assignment_or_define(ctx, inner, line_no=state.line_no)
+                return True
+    return False
+
+
+_BLOCK_OPENERS = ('*(', '*f(', 'f(', '*draw(', '*table(', '*matrix(', '*mat(',
+                  '*cases(', '*align(', '*vec(')
+_CONTAINER_BLOCKS = ('*table(', '*matrix(', '*mat(', '*cases(', '*align(', '*vec(')
+
+
+def _handle_block_delimiters(state, ctx):
+    """Open a multiline block, or close the current one with ``)``."""
+    line = state.line
+    if line in _BLOCK_OPENERS:
+        state.in_f_block = True
+        state.block_type = line
+        state.block_content = []
+        state.block_start_line = state.line_no
+        return True
+    if line != ')' or not state.in_f_block:
+        return False
+    if state.block_type == '*draw(':
+        from .text import _is_draw_error_placeholder, _parse_draw_safe
+        # Multi-line *draw blocks report at the opening line.
+        drawn = _parse_draw_safe('\n'.join(state.block_content),
+                                 line_no=state.block_start_line)
+        state.output.append(drawn, state.block_start_line, state.line_no)
+        if _is_draw_error_placeholder(drawn):
+            state.draw_failed = True
+    elif state.block_type in _CONTAINER_BLOCKS:
+        from .text import _render_text_line
+        cmd_name = state.block_type[1:-1]
+        if cmd_name == 'vec':
+            # One component per line: newlines are the
+            # separator (like *matrix rows), not "|".
+            joined = join_block_lines(state.block_content, sep='; ')
+        else:
+            joined = join_block_lines(state.block_content)
+        single = f'*{cmd_name}({joined})'
+        state.output.append(
+            _render_text_line(ctx, single, state.line_no),
+            state.block_start_line, state.line_no,
+        )
+    else:
+        for stmt in state.block_content:
+            process_assignment_or_define(ctx, stmt, line_no=state.line_no)
+    state.in_f_block = False
+    return True
+
+
+def _handle_block_body(state, ctx):
+    """Accumulate lines while a multiline block is open."""
+    if not state.in_f_block:
+        return False
+    state.block_content.append(state.line)
     return True

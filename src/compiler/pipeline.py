@@ -86,11 +86,10 @@ from .math_commands import (
     replace_vec_calls,
     split_top_level_args,
 )
-from .statements import _normalize_friendly_statement, process_assignment_or_define
+from .statements import process_assignment_or_define
 from .state import CompileContext
 from .symbols import replace_symbol_shortcuts
 from .variables import check_undefined_vars
-from . import tables as _tables
 from . import plots as _plots
 from . import text_commands as _textcmds
 
@@ -107,11 +106,9 @@ from .pipeline_parts.text import (
     _expand_plots,
     _expand_tables_and_matrices,
     _extract_p_segments,
-    _is_draw_error_placeholder,
     _match_doc_font,
     _match_doc_title,
     _parse_doc_font,
-    _parse_draw_safe,
     _render_text_line,
     _try_friendly_block,
     _valid_doc_font_family,
@@ -122,9 +119,12 @@ from .pipeline_parts.line_loop import (
     LineLoopState,
     OutputCollector,
     _handle_blank_line,
+    _handle_block_body,
+    _handle_block_delimiters,
     _handle_code_fence,
     _handle_friendly_statement,
     _handle_multiline_math,
+    _handle_single_line_block,
     _handle_single_line_define,
     _handle_single_line_draw,
     _handle_use_line,
@@ -744,70 +744,11 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
         # Multi-line blocks: *( or *f( or f( or *draw(
         # Single-line silent blocks: *(...), *f(...), f(...) holding
         # one assignment (e.g. *(<a> = 1)).
-        if state.line.startswith('*f(') and state.line.endswith(')'):
-            inner = state.line[3:-1].strip()
-            if not (inner.startswith('frac(') or inner.startswith('root(')):
-                process_assignment_or_define(ctx, inner, line_no=state.line_no)
-                continue
-        elif ((state.line.startswith('*(') and state.line.endswith(')')
-               and len(state.line) > 3)
-              or (state.line.startswith('f(') and state.line.endswith(')')
-                  and len(state.line) > 3 and not state.line.startswith('frac('))):
-            if state.line.startswith('*('):
-                inner = state.line[2:-1].strip()
-            else:  # f(...)
-                inner = state.line[2:-1].strip()
-            if inner and not inner.startswith('*'):
-                # Heuristic: only treat as a silent block when it looks
-                # like an assignment/define, otherwise fall through to
-                # normal text (e.g. math grouping). Friendly let/var
-                # (let x = 5 -> <x> = 5) counts as an assignment so
-                # single-line *(let x = 5) matches the LSP and the
-                # multi-line block path (which normalizes inside
-                # process_assignment_or_define).
-                _inner_norm = _normalize_friendly_statement(inner)
-                if (re.match(r'^<[^<>]+>\s*=', inner) or inner.startswith('define(')
-                        or _inner_norm != inner):
-                    process_assignment_or_define(ctx, inner, line_no=state.line_no)
-                    continue
-        if state.line in ('*(', '*f(', 'f(', '*draw(',
-                      '*table(', '*matrix(', '*mat(', '*cases(', '*align(',
-                      '*vec('):
-            state.in_f_block = True
-            state.block_type = state.line
-            state.block_content = []
-            state.block_start_line = state.line_no
+        if _handle_single_line_block(state, ctx):
             continue
-        elif state.line == ')' and state.in_f_block:
-            if state.block_type == '*draw(':
-                # Multi-line *draw blocks report at the opening line.
-                drawn = _parse_draw_safe('\n'.join(state.block_content),
-                                         line_no=state.block_start_line)
-                state.output.append(drawn, state.block_start_line, state.line_no)
-                if _is_draw_error_placeholder(drawn):
-                    state.draw_failed = True
-            elif state.block_type in ('*table(', '*matrix(', '*mat(', '*cases(',
-                                '*align(', '*vec('):
-                cmd_name = state.block_type[1:-1]
-                if cmd_name == 'vec':
-                    # One component per line: newlines are the
-                    # separator (like *matrix rows), not "|".
-                    joined = _tables.join_block_lines(state.block_content, sep='; ')
-                else:
-                    joined = _tables.join_block_lines(state.block_content)
-                single = f'*{cmd_name}({joined})'
-                state.output.append(
-                    _render_text_line(ctx, single, state.line_no),
-                    state.block_start_line, state.line_no,
-                )
-            else:
-                for stmt in state.block_content:
-                    process_assignment_or_define(ctx, stmt, line_no=state.line_no)
-            state.in_f_block = False
+        if _handle_block_delimiters(state, ctx):
             continue
-
-        if state.in_f_block:
-            state.block_content.append(state.line)
+        if _handle_block_body(state, ctx):
             continue
 
         if re.match(r'^<[^<>]+>\s*=', state.line):
