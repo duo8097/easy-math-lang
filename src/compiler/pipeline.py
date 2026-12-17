@@ -125,6 +125,8 @@ from .pipeline_parts.text import (
     _valid_doc_font_size,
 )
 
+from .pipeline_parts.stages import _resolve_output_paths
+
 # First line of every generated intermediate .typ: lets the compiler
 # recognize its own artifacts so a pre-existing hand-written file is
 # never overwritten silently (see the guard in compile_ezmath).
@@ -669,35 +671,19 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
     ctx = CompileContext()
     # Plot SVGs live next to the intermediate .typ file; the Typst
     # output only embeds basenames so the build stays relocatable.
-    _typ_base, _ = os.path.splitext(input_str)
-    _typ_file_early = _typ_base + '.typ'
-    _out_path, _fmt, _ppi = _resolve_export(
-        _out_arg, _explicit_format, _explicit_ppi, input_str=input_str)
-    if _out_path is None:
+    _output_paths = _resolve_output_paths(
+        input_str, _out_arg, _explicit_format, _explicit_ppi,
+        source_map, source_map_path,
+        resolve_export=_resolve_export, paths_alias=_paths_alias,
+    )
+    if _output_paths is None:
         return False
-    try:
-        _map_dest = (os.fspath(source_map_path) if source_map_path is not None
-                     else default_map_path(_typ_file_early) if source_map else None)
-    except (TypeError, ValueError) as exc:
-        report('Error', None, f'Invalid source-map path: {exc}')
-        return False
-    # Validate before generating diagrams, intermediate source or the map:
-    # an output alias must never destroy the user's input document.
-    for destination in (_out_path, _typ_file_early, _map_dest):
-        if destination is not None and _paths_alias(input_str, destination):
-            report('Error', None,
-                   f'Output would overwrite input file {input_str!r}')
-            return False
-    if ((_fmt != 'typ' and _paths_alias(_out_path, _typ_file_early))
-            or (_map_dest is not None and (
-                _paths_alias(_map_dest, _typ_file_early)
-                or _paths_alias(_map_dest, _out_path)))):
-        report('Error', None,
-               'Output and intermediate/source-map paths must be distinct')
-        return False
-    ctx.plot_dir = os.path.dirname(os.path.abspath(_typ_file_early)) or '.'
-    ctx.plot_stem = _plots.sanitized_stem(
-        os.path.splitext(os.path.basename(_typ_file_early))[0] or 'doc')
+    _out_path = _output_paths.output_path
+    _fmt = _output_paths.fmt
+    _ppi = _output_paths.ppi
+    _typ_file_early = _output_paths.typst_file
+    ctx.plot_dir = _output_paths.plot_dir
+    ctx.plot_stem = _output_paths.plot_stem
     ctx.plot_index = 0
 
     try:
