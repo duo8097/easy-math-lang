@@ -36,7 +36,6 @@ docs/architecture.md.
 """
 
 import os
-import re
 import sys
 import threading
 
@@ -68,7 +67,7 @@ except ImportError:  # embedded layout: sources imported as one package
     from ..typst_bundle import cetz_spec, vendored_packages_dir
 
 from .comments import strip_comments
-from .diagnostics import warn_unknown_commands, report, report_with_context, source_col_for, _call_pattern, last_unescaped_bs_col
+from .diagnostics import warn_unknown_commands, report, report_with_context, last_unescaped_bs_col
 from .escaping import index_replacer, mask_urls, merge_math, restore_urls
 from .inline_math import find_unescaped, process_math_inner
 from .command_registry import DEFAULT_REGISTRY
@@ -86,7 +85,6 @@ from .math_commands import (
     replace_vec_calls,
     split_top_level_args,
 )
-from .statements import process_assignment_or_define
 from .state import CompileContext
 from .symbols import replace_symbol_shortcuts
 from .variables import check_undefined_vars
@@ -94,7 +92,6 @@ from . import plots as _plots
 from . import text_commands as _textcmds
 
 from .pipeline_parts.text import (
-    DEFAULT_DOC_FONT_SIZE,
     DOC_FONT_NAMES,
     DOC_TITLE_NAMES,
     _DOC_FONT_FAMILY_RE,
@@ -106,22 +103,20 @@ from .pipeline_parts.text import (
     _expand_plots,
     _expand_tables_and_matrices,
     _extract_p_segments,
-    _match_doc_font,
-    _match_doc_title,
-    _parse_doc_font,
     _render_text_line,
-    _try_friendly_block,
-    _valid_doc_font_family,
-    _valid_doc_font_size,
 )
 
 from .pipeline_parts.line_loop import (
     LineLoopState,
     OutputCollector,
+    _handle_assignment_line,
     _handle_blank_line,
     _handle_block_body,
     _handle_block_delimiters,
     _handle_code_fence,
+    _handle_doc_font,
+    _handle_doc_title,
+    _handle_friendly_block,
     _handle_friendly_statement,
     _handle_multiline_math,
     _handle_single_line_block,
@@ -751,107 +746,19 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
         if _handle_block_body(state, ctx):
             continue
 
-        if re.match(r'^<[^<>]+>\s*=', state.line):
-            process_assignment_or_define(ctx, state.line, line_no=state.line_no)
+        if _handle_assignment_line(state, ctx):
             continue
 
         # --- Document title: *doc_title(...) is a control line (consumed) ---
-        _doc = _match_doc_title(state.line)
-        if _doc is not None:
-            if _doc[0] == 'unclosed':
-                col, end_col = source_col_for(
-                    state.line_no, _call_pattern(_doc[1]), 0)
-                report(
-                    'Warning', state.line_no,
-                    f'unclosed *{_doc[1]}(... — '
-                    f'missing closing parenthesis',
-                    col=col, end_col=end_col,
-                )
-            else:
-                _, _name, _inner = _doc
-                if not _inner.strip():
-                    col, end_col = source_col_for(
-                        state.line_no, _call_pattern(_name), 0)
-                    report(
-                        'Warning', state.line_no,
-                        f'*{_name}(...) is empty — '
-                        f'using default title',
-                        col=col, end_col=end_col,
-                    )
-                    continue
-                else:
-                    if ctx.doc_title_raw is not None:
-                        col, end_col = source_col_for(
-                            state.line_no, _call_pattern(_name), 0)
-                        report(
-                            'Warning', state.line_no,
-                            f'multiple *doc_title(...) — '
-                            f'using last one',
-                            col=col, end_col=end_col,
-                        )
-                    ctx.doc_title_raw = _inner.strip()
-                    ctx.doc_title_line = state.line_no
-                    continue
-                # Unclosed titles fall through to normal text so the
-                # user still sees the line instead of silent loss.
+        if _handle_doc_title(state, ctx):
+            continue
 
         # --- Document font: *doc_font(...) is a control line (consumed) ---
-        _font = _match_doc_font(state.line)
-        if _font is not None:
-            if _font[0] == 'unclosed':
-                col, end_col = source_col_for(
-                    state.line_no, _call_pattern(_font[1]), 0)
-                report(
-                    'Warning', state.line_no,
-                    f'unclosed *{_font[1]}(... — '
-                    f'missing closing parenthesis',
-                    col=col, end_col=end_col,
-                )
-            else:
-                _, _fname, _finner = _font
-                if not _finner.strip():
-                    col, end_col = source_col_for(
-                        state.line_no, _call_pattern(_fname), 0)
-                    report(
-                        'Warning', state.line_no,
-                        f'*{_fname}(...) is empty — '
-                        f'using default font',
-                        col=col, end_col=end_col,
-                    )
-                    continue
-                _family_raw, _size_raw = _parse_doc_font(_finner)
-                _family = _valid_doc_font_family(_family_raw)
-                _size = _valid_doc_font_size(_size_raw) if _size_raw else \
-                    DEFAULT_DOC_FONT_SIZE
-                if _family is None or (_size_raw and _size is None):
-                    col, end_col = source_col_for(
-                        state.line_no, _call_pattern(_fname), 0)
-                    report(
-                        'Warning', state.line_no,
-                        f'invalid *{_fname}(...) — '
-                        f'ignored: {state.line!r}',
-                        col=col, end_col=end_col,
-                    )
-                    continue
-                if ctx.doc_font_family is not None:
-                    col, end_col = source_col_for(
-                        state.line_no, _call_pattern(_fname), 0)
-                    report(
-                        'Warning', state.line_no,
-                        f'multiple *doc_font(...) — '
-                        f'using last one',
-                        col=col, end_col=end_col,
-                    )
-                ctx.doc_font_family = _family
-                ctx.doc_font_size = _size
-                continue
-                # Unclosed font lines fall through to normal text so the
-                # user still sees the line instead of silent loss.
+        if _handle_doc_font(state, ctx):
+            continue
 
         # --- Friendly blocks: # headings, - / + lists, 1. enums, = headings ---
-        _friendly = _try_friendly_block(ctx, state.line, state.line_no)
-        if _friendly is not None:
-            state.output.append(_friendly, state.line_no, state.line_no)
+        if _handle_friendly_block(state, ctx):
             continue
 
         # --- Inline-math multiline opener detection ---

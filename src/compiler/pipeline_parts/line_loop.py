@@ -11,6 +11,7 @@ import re
 from dataclasses import dataclass, field
 
 from ..calc import apply_calc_in_string
+from ..diagnostics import _call_pattern, report, source_col_for
 from ..escaping import escape_typst_outside_math
 from ..inline_math import find_unescaped
 from ..source_map import SourceSpan
@@ -269,4 +270,124 @@ def _handle_block_body(state, ctx):
     if not state.in_f_block:
         return False
     state.block_content.append(state.line)
+    return True
+
+
+def _handle_assignment_line(state, ctx):
+    """Consume ``<name> = ...`` assignment lines."""
+    if re.match(r'^<[^<>]+>\s*=', state.line):
+        process_assignment_or_define(ctx, state.line, line_no=state.line_no)
+        return True
+    return False
+
+
+def _handle_doc_title(state, ctx):
+    """Consume ``*doc_title(...)`` control lines.
+
+    An unclosed title reports a warning and falls through to normal text
+    so the user still sees the line instead of losing it silently.
+    """
+    from .text import _match_doc_title
+    doc = _match_doc_title(state.line)
+    if doc is None:
+        return False
+    if doc[0] == 'unclosed':
+        col, end_col = source_col_for(
+            state.line_no, _call_pattern(doc[1]), 0)
+        report(
+            'Warning', state.line_no,
+            f'unclosed *{doc[1]}(... — missing closing parenthesis',
+            col=col, end_col=end_col,
+        )
+        return False
+    _, name, inner = doc
+    if not inner.strip():
+        col, end_col = source_col_for(
+            state.line_no, _call_pattern(name), 0)
+        report(
+            'Warning', state.line_no,
+            f'*{name}(...) is empty — using default title',
+            col=col, end_col=end_col,
+        )
+        return True
+    if ctx.doc_title_raw is not None:
+        col, end_col = source_col_for(
+            state.line_no, _call_pattern(name), 0)
+        report(
+            'Warning', state.line_no,
+            f'multiple *doc_title(...) — using last one',
+            col=col, end_col=end_col,
+        )
+    ctx.doc_title_raw = inner.strip()
+    ctx.doc_title_line = state.line_no
+    return True
+
+
+def _handle_doc_font(state, ctx):
+    """Consume ``*doc_font(...)`` control lines.
+
+    An unclosed font line reports a warning and falls through to normal
+    text so the user still sees the line instead of losing it silently.
+    """
+    from .text import (
+        DEFAULT_DOC_FONT_SIZE,
+        _match_doc_font,
+        _parse_doc_font,
+        _valid_doc_font_family,
+        _valid_doc_font_size,
+    )
+    font = _match_doc_font(state.line)
+    if font is None:
+        return False
+    if font[0] == 'unclosed':
+        col, end_col = source_col_for(
+            state.line_no, _call_pattern(font[1]), 0)
+        report(
+            'Warning', state.line_no,
+            f'unclosed *{font[1]}(... — missing closing parenthesis',
+            col=col, end_col=end_col,
+        )
+        return False
+    _, fname, finner = font
+    if not finner.strip():
+        col, end_col = source_col_for(
+            state.line_no, _call_pattern(fname), 0)
+        report(
+            'Warning', state.line_no,
+            f'*{fname}(...) is empty — using default font',
+            col=col, end_col=end_col,
+        )
+        return True
+    family_raw, size_raw = _parse_doc_font(finner)
+    family = _valid_doc_font_family(family_raw)
+    size = _valid_doc_font_size(size_raw) if size_raw else DEFAULT_DOC_FONT_SIZE
+    if family is None or (size_raw and size is None):
+        col, end_col = source_col_for(
+            state.line_no, _call_pattern(fname), 0)
+        report(
+            'Warning', state.line_no,
+            f'invalid *{fname}(...) — ignored: {state.line!r}',
+            col=col, end_col=end_col,
+        )
+        return True
+    if ctx.doc_font_family is not None:
+        col, end_col = source_col_for(
+            state.line_no, _call_pattern(fname), 0)
+        report(
+            'Warning', state.line_no,
+            f'multiple *doc_font(...) — using last one',
+            col=col, end_col=end_col,
+        )
+    ctx.doc_font_family = family
+    ctx.doc_font_size = size
+    return True
+
+
+def _handle_friendly_block(state, ctx):
+    """Consume # headings, - / + lists, 1. enums and = headings."""
+    from .text import _try_friendly_block
+    friendly = _try_friendly_block(ctx, state.line, state.line_no)
+    if friendly is None:
+        return False
+    state.output.append(friendly, state.line_no, state.line_no)
     return True
