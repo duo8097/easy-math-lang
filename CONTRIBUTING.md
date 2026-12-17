@@ -48,7 +48,8 @@ request for the project maintainers to review and merge your change.
    shown in the setup section above.
 3. Create a branch with a short name, such as
    `git switch -c docs/clearer-install-step`. A branch is a separate line of
-   work; it keeps your change apart from `main`.
+   work; it keeps your change apart from the long-lived `stable` and
+   `nightly` branches.
 4. Edit one sentence in a documentation file. For example, correct a typo in
    `docs/glossary.md`. Save the file, then run `uv run pytest tests/ -v` to
    check that the project still works.
@@ -169,14 +170,15 @@ Checklist:
       ("Fix subscript clash inside *matrix cells", not "update").
 
 CI: `.github/workflows/tests.yml` runs the suite on every push and
-pull request. Nightly installers are built by
-`build-installers.yml` — see [Packaging](docs/packaging.md).
+pull request. Nightly installer pre-releases are published by
+`nightly.yml`, which reuses `build-installers.yml` — see
+[Packaging](docs/packaging.md).
 
 ---
 
 ## 5. Releasing
 
-Releases are cut from `main` with one script: `scripts/bump_version.py`.
+Releases are cut from `stable` with one script: `scripts/bump_version.py`.
 It is the only supported way to bump the version — it keeps every copy
 in sync (`pyproject.toml`, `uv.lock` via `uv lock`, the fallback
 constants, the PKGBUILD placeholder, the bug-report template, and the

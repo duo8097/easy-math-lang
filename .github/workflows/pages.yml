@@ -2,7 +2,8 @@ name: Deploy GitHub Pages
 
 on:
   push:
-    branches: [ main ]
+    # The published site is built from the production branch.
+    branches: [ stable ]
     paths:
       - 'site/**'
       - 'docs/**'

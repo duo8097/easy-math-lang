@@ -19,6 +19,7 @@ even if you have never set up a programming tool before.
 - [Step 4 — Install the project dependencies](#step-4--install-the-project-dependencies)
 - [You're ready!](#youre-ready)
 - [Updating later](#updating-later)
+- [Nightly builds](#nightly-builds)
 - [Something went wrong?](#something-went-wrong)
 <!-- /toc -->
 
@@ -41,8 +42,9 @@ even if you have never set up a programming tool before.
 > No Python needed (x86_64, glibc 2.39 or newer — the packages are built
 > on Ubuntu 24.04 and will not run on older distros).
 >
-> **Nightly builds** (fresh off `main`) are under Actions as run
-> Artifacts (expire after 14 days) — see each option below.
+> **Nightly builds** are pre-releases built from the `nightly` branch
+> (see [Nightly builds](#nightly-builds)) — stable releases are
+> recommended for normal use.
 
 ---
 
@@ -53,7 +55,7 @@ Requires **Windows 10 version 1809 (build 17763) or newer, 64-bit**
 
 1. Download `EasyMathLang-Windows-x64-Setup.exe` from the latest stable release on the
    [GitHub Releases page](https://github.com/duo8097/easy-math-lang/releases)
-   (or the nightly artifact under Actions -> "Build Installers").
+   (or a nightly pre-release from the Releases page).
 2. Run it and follow the steps. Three options are offered:
    - *Create a desktop shortcut* (off by default).
    - *Add compiler/LSP to PATH* (off by default) — tick this only if you
@@ -84,7 +86,7 @@ does not run on Intel Macs or on macOS 13 (Ventura).
 
 1. Download `EasyMathLang-macOS-arm64.dmg` from the latest stable release
    on the [GitHub Releases page](https://github.com/duo8097/easy-math-lang/releases)
-   (or the nightly artifact under Actions -> "Build Installers").
+   (or a nightly pre-release from the Releases page).
 2. Open the `.dmg` and drag `easy-math-editor.app` to `Applications`
    (a shortcut to `Applications` is included in the image for this).
    The disk image contains:
@@ -127,7 +129,7 @@ not run them.
    openSUSE and derivatives) from the latest
    stable release on the
    [GitHub Releases page](https://github.com/duo8097/easy-math-lang/releases)
-   (or the nightly artifact under Actions -> "Build Installers").
+   (or a nightly pre-release from the Releases page).
 2. Install it:
    ```
    sudo dpkg -i EasyMathLang-Debian-amd64.deb       # Debian/Ubuntu/Mint
@@ -154,7 +156,7 @@ satisfies this by default).
 1. Download `easy-math-lang-git-<version>-<rel>-x86_64.pkg.tar.zst` from
    the latest stable release on the
    [GitHub Releases page](https://github.com/duo8097/easy-math-lang/releases)
-   (or the nightly artifact under Actions -> "Build Installers").
+   (or a nightly pre-release from the Releases page).
 2. Install it:
    ```
    sudo pacman -U easy-math-lang-git-<version>-<rel>-x86_64.pkg.tar.zst
@@ -368,6 +370,21 @@ the download was not corrupted or swapped in transit — it does **not** prove
 authenticity (anyone who can publish a release could also publish a matching
 sum); code signing / notarization is future work. See
 [SECURITY.md](../SECURITY.md#updating--verification).
+
+## Nightly builds
+
+Nightly builds are automatically built from every push to the
+`nightly` branch and published as GitHub **pre-releases** on the
+[Releases page](https://github.com/duo8097/easy-math-lang/releases)
+(tags look like `nightly-20261217-abc1234-r42`).
+
+- They contain the newest changes and **may break** — they are not
+  tested as thoroughly as a release.
+- Stable releases (tags like `v8.0.4`) are production-ready builds;
+  use those for normal work.
+- The update checker only follows stable releases, so a nightly install
+  is not offered updates automatically; download a new nightly by hand
+  if you want to follow it.
 
 ## Something went wrong?
 

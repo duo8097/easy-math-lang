@@ -17,6 +17,6 @@ Fixes #
 - [ ] New behavior has tests; fixed bugs have a regression test
 - [ ] User-facing docs updated (`rule.txt`, `docs/`) if the change
       affects what people write — see the docs table in
-      [CONTRIBUTING.md](https://github.com/duo8097/easy-math-lang/blob/main/CONTRIBUTING.md)
+      [CONTRIBUTING.md](https://github.com/duo8097/easy-math-lang/blob/stable/CONTRIBUTING.md)
 - [ ] No new runtime dependencies without prior discussion
 - [ ] Commit messages are short sentences describing the effect

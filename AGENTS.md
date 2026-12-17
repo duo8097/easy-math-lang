@@ -40,7 +40,8 @@ Broken relative links in `README.md`, `CONTRIBUTING.md`, `docs/*.md`, and
 ## Repository rules
 
 - Write all code, comments, docs, and commit messages in English.
-- `main` is protected. Work on a branch, push it, and open a pull request.
+- `stable` and `nightly` are protected. Work on a branch, push it, and open a
+  pull request (feature work targets `nightly`; `stable` is production).
 - Keep one logical change per commit. Do not mix cleanup with a feature or docs PR.
 - Add an entry under `## [Unreleased]` in `CHANGELOG.md` for user-visible changes.
 - Do not hand-edit generated content:
@@ -82,7 +83,7 @@ file: follow the closest existing feature and its tests.
 ## Known gotchas
 
 - `tests/test_install_detect.py::test_macos_readonly_bundle_falls_back` fails
-  when tests run as root; it also fails on `main`. Do not change it as part of
+  when tests run as root; it also fails on `stable`. Do not change it as part of
   unrelated work.
 - `pytest` is configured to use xdist with `--dist loadfile`. For serial
   debugging, `pyproject.toml` documents `-p no:xdist -o addopts=`.

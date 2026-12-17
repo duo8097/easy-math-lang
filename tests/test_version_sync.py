@@ -80,6 +80,15 @@ def test_tag_guard_passes_on_synced_tree():
     assert check_tag_version.main(['refs/tags/v0.0.0']) == 1
 
 
+def test_tag_guard_ignores_nightly_tags():
+    """Nightly pre-release tags are not stable releases."""
+    check_tag_version = _load_check_tag_version()
+    tag = 'refs/tags/nightly-20261217-abc1234-r42'
+    assert check_tag_version.main([tag]) == 0
+    # With --all the synced locations are still checked.
+    assert check_tag_version.main(['--all', tag]) == 0
+
+
 def test_tag_guard_rejects_stale_location(monkeypatch):
     check_tag_version = _load_check_tag_version()
     monkeypatch.setattr(

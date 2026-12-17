@@ -83,10 +83,15 @@ def test_workflow_exists():
     assert os.path.isfile(PACKAGE), "macOS packaging script missing"
 
 
-def test_workflow_runs_on_every_commit(workflow_text):
-    # Unfiltered push: every commit builds. Tag pushes additionally
-    # publish the stable GitHub Release (see Create GitHub Release).
+def test_workflow_runs_on_every_branch_except_nightly(workflow_text):
+    # Every branch builds directly except `nightly`, which is built exactly
+    # once by nightly.yml (workflow_call) so installers are not built twice.
+    # PRs targeting nightly still build through the unfiltered
+    # pull_request trigger. Tag pushes additionally publish the stable
+    # GitHub Release (see Create GitHub Release).
     assert "workflow_dispatch" in workflow_text
+    assert "branches-ignore: [nightly]" in workflow_text
+    assert "pull_request" in workflow_text
     assert "tags:" not in workflow_text
     assert "softprops/action-gh-release" in workflow_text
     assert "startsWith(github.ref, 'refs/tags/')" in workflow_text
