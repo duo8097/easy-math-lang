@@ -36,7 +36,6 @@ docs/architecture.md.
 """
 
 import os
-import re
 import sys
 import threading
 
@@ -67,11 +66,10 @@ try:
 except ImportError:  # embedded layout: sources imported as one package
     from ..typst_bundle import cetz_spec, vendored_packages_dir
 
-from .calc import apply_calc_in_string
 from .comments import strip_comments
-from .diagnostics import warn_unknown_commands, report, report_with_context, source_col_for, _call_pattern, last_unescaped_bs_col
-from .escaping import escape_typst_outside_math, index_replacer, mask_urls, merge_math, restore_urls
-from .inline_math import find_unescaped, process_math_inner
+from .diagnostics import warn_unknown_commands, report
+from .escaping import index_replacer, mask_urls, merge_math, restore_urls
+from .inline_math import process_math_inner
 from .command_registry import DEFAULT_REGISTRY
 from .math_commands import (
     clean_inner_math,
@@ -87,41 +85,35 @@ from .math_commands import (
     replace_vec_calls,
     split_top_level_args,
 )
-from .statements import _normalize_friendly_statement, process_assignment_or_define
-from .source_map import SourceSpan
 from .state import CompileContext
 from .symbols import replace_symbol_shortcuts
-from .variables import check_undefined_vars, replace_defines, replace_vars
-from . import tables as _tables
+from .variables import check_undefined_vars
 from . import plots as _plots
 from . import text_commands as _textcmds
 
 from .pipeline_parts.text import (
-    DEFAULT_DOC_FONT_SIZE,
     DOC_FONT_NAMES,
     DOC_TITLE_NAMES,
     _DOC_FONT_FAMILY_RE,
     _DOC_FONT_OPEN_RE,
     _DOC_FONT_SIZE_RE,
     _DOC_TITLE_OPEN_RE,
-    _detection_text,
     _eml_line_span,
     _expand_plots,
     _expand_tables_and_matrices,
     _extract_p_segments,
-    _first_unescaped_bs,
-    _is_draw_error_placeholder,
-    _match_doc_font,
-    _match_doc_title,
-    _parse_doc_font,
-    _parse_draw_safe,
-    _render_math_inner_multiline,
-    _render_text_line,
-    _try_friendly_block,
+    # Kept as pipeline re-exports: lsp/analysis_parts/line_loop.py imports
+    # these two from compiler.pipeline.
     _valid_doc_font_family,
     _valid_doc_font_size,
 )
 
+from .pipeline_parts.line_loop import (
+    LINE_HANDLERS,
+    LineLoopState,
+    OutputCollector,
+    _finish_line_loop,
+)
 from .pipeline_parts.stages import (
     _build_source_map,
     _load_user_mods,
@@ -687,31 +679,11 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
     ctx.source_name = input_str
     from . import diagnostics as _diagnostics
     _diagnostics.bind_source(ctx)
-    # Parallel to output_lines: original .eml span for each entry (None
-    # for consumed control lines, which produce no output).
-    output_lines: list[str] = []
-    output_spans: list[SourceSpan | None] = []
     # Absolute source id stored in spans (preview uses a temp copy; the
     # editor maps it back to the live document by line/col).
     _src_id = os.path.abspath(input_str)
     ctx.source_file = _src_id
     ctx.image_base_dir = image_base_dir
-    draw_failed = False
-    in_f_block = False
-    block_type = None
-    block_content: list[str] = []
-    block_start_line = 0
-    in_math = False
-    math_buf = []
-    math_start = 0
-    in_fence = False
-
-    def _append_output(text: str, start_1: int, end_1: int):
-        output_lines.append(text)
-        try:
-            output_spans.append(_eml_line_span(_src_id, start_1, end_1, raw_source_lines))
-        except Exception:
-            output_spans.append(None)
 
     # Document-level *use("file.toml") mod loading (pre-pass so line order
     # does not matter). The *use lines themselves emit no output.
@@ -723,326 +695,26 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
             list(_user_mods.loaded),
         )
 
-    for line_no, line in enumerate(lines, start=1):
-        if line_no in _user_mods.consumed_lines:
-            continue
-        stripped_fence = line.strip()
-        if stripped_fence.startswith('```'):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            # Fenced code blocks are literal: no assignments, no math,
-            # no Typst structure. Treat every character as literal text
-            # (including '$' and anything that would otherwise look like
-            # a math span) so special Typst characters are all escaped.
-            _fenced = line.rstrip('\n')
-            _ph = '\x00'
-            _append_output(
-                escape_typst_outside_math(_fenced.replace('$', _ph)).replace(_ph, r'\$'),
-                line_no, line_no,
-            )
-            continue
-        line = line.strip()
-        if not line:
-            continue
+    state = LineLoopState(
+        output=OutputCollector(_src_id, raw_source_lines),
+        consumed_lines=_user_mods.consumed_lines,
+    )
 
-        # --- Multiline math continuation (control lines suspended) ---
-        if in_math:
-            det = _detection_text(line)
-            closing = _first_unescaped_bs(det)
-            if closing is None:
-                math_buf.append(line)
-                continue
-            head, tail = line[:closing], line[closing + 1:]
-            math_buf.append(head)
-            full_raw = ' '.join(p for p in math_buf if p != '').strip()
-            wrapped = _render_math_inner_multiline(ctx, full_raw, math_start)
-            opened_at = math_start
-            in_math = False
-            math_buf = []
-            rendered_tail = ''
-            if tail.strip():
-                # The tail is normal text that may hold further math
-                # pairs. An odd delimiter count means its last opener is
-                # still unclosed: buffer it for the following lines,
-                # exactly like the single-line opener detection below,
-                # instead of reporting it as unclosed right now.
-                tail_positions = find_unescaped(_detection_text(tail))
-                if len(tail_positions) % 2 == 1:
-                    opening = tail_positions[-1]
-                    tail_head, rest = tail[:opening], tail[opening + 1:]
-                    if tail_head.strip():
-                        rendered_tail = _render_text_line(ctx, tail_head, line_no)
-                    math_buf = [rest]
-                    math_start = line_no
-                    in_math = True
-                else:
-                    rendered_tail = _render_text_line(ctx, tail, line_no)
-            # Wrapped is already $...$ — never re-run it through
-            # _render_text_line (its dollars would be escaped to \$).
-            if wrapped:
-                combined = (wrapped + ' ' + rendered_tail).strip()
-                if combined:
-                    _append_output(combined, opened_at, line_no)
-            elif rendered_tail:
-                _append_output(rendered_tail, line_no, line_no)
-            continue
+    # Ordered chain: a handler returns True when it consumed the line,
+    # exactly like the old `continue`. Order is behavior (see LINE_HANDLERS).
+    for state.line_no, state.line in enumerate(lines, start=1):
+        for handler in LINE_HANDLERS:
+            if handler(state, ctx):
+                break
 
-        # Friendly: let/var and bare *define without parens.
-        # _normalize_friendly_statement rewrites e.g. "let x = 5" to
-        # "<x> = 5" and "*define x = 5" to "define(x = 5)".
-        _norm_stmt = _normalize_friendly_statement(line)
-        if _norm_stmt != line and (
-            _norm_stmt.startswith('define(')
-            or re.match(r'^<[^<>]+>\s*=', _norm_stmt)
-        ):
-            process_assignment_or_define(ctx, _norm_stmt, line_no=line_no)
-            continue
-
-        # Handle single-line *define(...) or define(...) (space-tolerant).
-        _m_def = re.match(r'^(\*?define)\s*\((.*)\)\s*$', line)
-        if _m_def and _m_def.group(2) is not None:
-            inner_stmt = _m_def.group(2)
-            process_assignment_or_define(ctx, 'define(' + inner_stmt + ')', line_no=line_no)
-            continue
-
-        # Single-line *draw(...) — parse inner block directly
-        if line.startswith('*draw(') and line.endswith(')'):
-            inner = line[6:-1]
-            inner = replace_vars(ctx, inner)
-            inner = replace_defines(ctx, inner)
-            inner = apply_calc_in_string(ctx, inner, line_no=line_no)
-            drawn = _parse_draw_safe(inner, line_no=line_no)
-            _append_output(drawn, line_no, line_no)
-            if _is_draw_error_placeholder(drawn):
-                draw_failed = True
-            continue
-
-        # Multi-line blocks: *( or *f( or f( or *draw(
-        # Single-line silent blocks: *(...), *f(...), f(...) holding
-        # one assignment (e.g. *(<a> = 1)).
-        if line.startswith('*f(') and line.endswith(')'):
-            inner = line[3:-1].strip()
-            if not (inner.startswith('frac(') or inner.startswith('root(')):
-                process_assignment_or_define(ctx, inner, line_no=line_no)
-                continue
-        elif ((line.startswith('*(') and line.endswith(')')
-               and len(line) > 3)
-              or (line.startswith('f(') and line.endswith(')')
-                  and len(line) > 3 and not line.startswith('frac('))):
-            if line.startswith('*('):
-                inner = line[2:-1].strip()
-            else:  # f(...)
-                inner = line[2:-1].strip()
-            if inner and not inner.startswith('*'):
-                # Heuristic: only treat as a silent block when it looks
-                # like an assignment/define, otherwise fall through to
-                # normal text (e.g. math grouping). Friendly let/var
-                # (let x = 5 -> <x> = 5) counts as an assignment so
-                # single-line *(let x = 5) matches the LSP and the
-                # multi-line block path (which normalizes inside
-                # process_assignment_or_define).
-                _inner_norm = _normalize_friendly_statement(inner)
-                if (re.match(r'^<[^<>]+>\s*=', inner) or inner.startswith('define(')
-                        or _inner_norm != inner):
-                    process_assignment_or_define(ctx, inner, line_no=line_no)
-                    continue
-        if line in ('*(', '*f(', 'f(', '*draw(',
-                      '*table(', '*matrix(', '*mat(', '*cases(', '*align(',
-                      '*vec('):
-            in_f_block = True
-            block_type = line
-            block_content = []
-            block_start_line = line_no
-            continue
-        elif line == ')' and in_f_block:
-            if block_type == '*draw(':
-                # Multi-line *draw blocks report at the opening line.
-                drawn = _parse_draw_safe('\n'.join(block_content),
-                                         line_no=block_start_line)
-                _append_output(drawn, block_start_line, line_no)
-                if _is_draw_error_placeholder(drawn):
-                    draw_failed = True
-            elif block_type in ('*table(', '*matrix(', '*mat(', '*cases(',
-                                '*align(', '*vec('):
-                cmd_name = block_type[1:-1]
-                if cmd_name == 'vec':
-                    # One component per line: newlines are the
-                    # separator (like *matrix rows), not "|".
-                    joined = _tables.join_block_lines(block_content, sep='; ')
-                else:
-                    joined = _tables.join_block_lines(block_content)
-                single = f'*{cmd_name}({joined})'
-                _append_output(
-                    _render_text_line(ctx, single, line_no),
-                    block_start_line, line_no,
-                )
-            else:
-                for stmt in block_content:
-                    process_assignment_or_define(ctx, stmt, line_no=line_no)
-            in_f_block = False
-            continue
-
-        if in_f_block:
-            block_content.append(line)
-            continue
-
-        if re.match(r'^<[^<>]+>\s*=', line):
-            process_assignment_or_define(ctx, line, line_no=line_no)
-            continue
-
-        # --- Document title: *doc_title(...) is a control line (consumed) ---
-        _doc = _match_doc_title(line)
-        if _doc is not None:
-            if _doc[0] == 'unclosed':
-                col, end_col = source_col_for(
-                    line_no, _call_pattern(_doc[1]), 0)
-                report(
-                    'Warning', line_no,
-                    f'unclosed *{_doc[1]}(... — '
-                    f'missing closing parenthesis',
-                    col=col, end_col=end_col,
-                )
-            else:
-                _, _name, _inner = _doc
-                if not _inner.strip():
-                    col, end_col = source_col_for(
-                        line_no, _call_pattern(_name), 0)
-                    report(
-                        'Warning', line_no,
-                        f'*{_name}(...) is empty — '
-                        f'using default title',
-                        col=col, end_col=end_col,
-                    )
-                    continue
-                else:
-                    if ctx.doc_title_raw is not None:
-                        col, end_col = source_col_for(
-                            line_no, _call_pattern(_name), 0)
-                        report(
-                            'Warning', line_no,
-                            f'multiple *doc_title(...) — '
-                            f'using last one',
-                            col=col, end_col=end_col,
-                        )
-                    ctx.doc_title_raw = _inner.strip()
-                    ctx.doc_title_line = line_no
-                    continue
-                # Unclosed titles fall through to normal text so the
-                # user still sees the line instead of silent loss.
-
-        # --- Document font: *doc_font(...) is a control line (consumed) ---
-        _font = _match_doc_font(line)
-        if _font is not None:
-            if _font[0] == 'unclosed':
-                col, end_col = source_col_for(
-                    line_no, _call_pattern(_font[1]), 0)
-                report(
-                    'Warning', line_no,
-                    f'unclosed *{_font[1]}(... — '
-                    f'missing closing parenthesis',
-                    col=col, end_col=end_col,
-                )
-            else:
-                _, _fname, _finner = _font
-                if not _finner.strip():
-                    col, end_col = source_col_for(
-                        line_no, _call_pattern(_fname), 0)
-                    report(
-                        'Warning', line_no,
-                        f'*{_fname}(...) is empty — '
-                        f'using default font',
-                        col=col, end_col=end_col,
-                    )
-                    continue
-                _family_raw, _size_raw = _parse_doc_font(_finner)
-                _family = _valid_doc_font_family(_family_raw)
-                _size = _valid_doc_font_size(_size_raw) if _size_raw else \
-                    DEFAULT_DOC_FONT_SIZE
-                if _family is None or (_size_raw and _size is None):
-                    col, end_col = source_col_for(
-                        line_no, _call_pattern(_fname), 0)
-                    report(
-                        'Warning', line_no,
-                        f'invalid *{_fname}(...) — '
-                        f'ignored: {line!r}',
-                        col=col, end_col=end_col,
-                    )
-                    continue
-                if ctx.doc_font_family is not None:
-                    col, end_col = source_col_for(
-                        line_no, _call_pattern(_fname), 0)
-                    report(
-                        'Warning', line_no,
-                        f'multiple *doc_font(...) — '
-                        f'using last one',
-                        col=col, end_col=end_col,
-                    )
-                ctx.doc_font_family = _family
-                ctx.doc_font_size = _size
-                continue
-                # Unclosed font lines fall through to normal text so the
-                # user still sees the line instead of silent loss.
-
-        # --- Friendly blocks: # headings, - / + lists, 1. enums, = headings ---
-        _friendly = _try_friendly_block(ctx, line, line_no)
-        if _friendly is not None:
-            _append_output(_friendly, line_no, line_no)
-            continue
-
-        # --- Inline-math multiline opener detection ---
-        det = _detection_text(line)
-        positions = find_unescaped(det)
-        if len(positions) % 2 == 1:
-            # Unclosed opener: render head now, buffer the rest.
-            # Only simple case (one opener, closer on a later line) is
-            # buffered; multiple pairs plus a trailing opener still
-            # buffers just the tail after the last opener for simplicity:
-            # find last opener when odd count.
-            opening = positions[-1]
-            head, rest = line[:opening], line[opening + 1:]
-            # Render any balanced pairs inside head normally.
-            if head.strip():
-                _append_output(_render_text_line(ctx, head, line_no), line_no, line_no)
-            math_buf = [rest]
-            math_start = line_no
-            in_math = True
-            continue
-
-        # --- Normal single-line text ---
-        _append_output(_render_text_line(ctx, line, line_no), line_no, line_no)
-
-    if in_math:
-        col, end_col = last_unescaped_bs_col(math_start)
-        report(
-            'Error', math_start,
-            'unclosed math delimiter '
-            '\\ ... \\ — missing closing \\. Emitting buffered '
-            'content as text.',
-            col=col, end_col=end_col,
-        )
-        leftover = ' '.join(p for p in math_buf if p != '').strip()
-        if leftover:
-            _append_output(_render_text_line(ctx, leftover, math_start), math_start, math_start)
-
-    # Warn if a block was never closed.
-    # An unclosed block silently swallows its buffered lines, so fail
-    # the build loudly instead of reporting success with missing content.
-    unclosed_block = in_f_block
-    if in_f_block:
-        report_with_context(
-            'ERROR',
-            "Unclosed block '(' detected — content inside was not emitted. "
-            "Add the missing ')' to fix.",
-            line_no=block_start_line,
-        )
+    _finish_line_loop(state, ctx)
 
     # ------------------------------------------------------------------
     # Generate Typst file
     # ------------------------------------------------------------------
     _written = _write_typst_file(
         ctx, input_str, _src_id, raw_source_lines,
-        output_lines, output_spans,
+        state.output.lines, state.output.spans,
         embed_source_comments, embed_source_links,
     )
     if _written is None:
@@ -1072,7 +744,7 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
 
     print(f'Generated intermediate file: {typst_file}')
 
-    if _report_build_problems(unclosed_block, draw_failed):
+    if _report_build_problems(state.unclosed_block, state.draw_failed):
         return False
 
     # ------------------------------------------------------------------
