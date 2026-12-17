@@ -59,7 +59,7 @@ Inno Setup (`installer/setup.iss`) packs the shared bundle into
 ```
 
 The **Symbolic engine (SymPy)** component is optional and unticked by
-default; it adds about 31 MB on disk. `scripts/build_symbolic_addon.py`
+default; it adds about 17 MB on disk. `scripts/build_symbolic_addon.py`
 creates `dist/symbolic/`, and `setup.iss` installs it to
 `{app}\bin\symbolic` only when the component is selected. The main
 PyInstaller bundles keep excluding `sympy`/`mpmath`, so the default

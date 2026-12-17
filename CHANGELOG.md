@@ -28,7 +28,7 @@ for those.
 - An optional `eval` field for command mod entries so a command's
   display and evaluation rules live in the same TOML entry.
 - An optional **Symbolic engine (SymPy)** component for the Windows
-  installer (about 31 MB on disk). Frozen builds discover a validated
+  installer (about 17 MB on disk). Frozen builds discover a validated
   `symbolic/` add-on via `EASYMATH_SYMBOLIC_PATH`, beside the executable,
   or in the platform location; the main PyInstaller bundles still exclude
   SymPy.

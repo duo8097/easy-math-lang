@@ -120,6 +120,7 @@ def _smoke_test(output):
     """Import the copied packages from *output* in a clean interpreter."""
     env = dict(os.environ)
     env['PYTHONPATH'] = str(output)
+    env['PYTHONDONTWRITEBYTECODE'] = '1'
     script = ('import mpmath, sympy; '
               'print(sympy.__version__, mpmath.__version__)')
     result = subprocess.run(
@@ -129,6 +130,18 @@ def _smoke_test(output):
         raise SystemExit(
             'the copied add-on cannot be imported:\n'
             + (result.stderr or result.stdout).strip())
+
+
+def _clean_caches(path):
+    """Remove bytecode caches the smoke import may have left behind."""
+    root = Path(path)
+    for cache in root.rglob('__pycache__'):
+        shutil.rmtree(cache, ignore_errors=True)
+    for bytecode in root.rglob('*.py[co]'):
+        try:
+            bytecode.unlink()
+        except OSError:  # pragma: no cover - defensive
+            pass
 
 
 def build(output=DEFAULT_OUTPUT, *, quiet=False):
@@ -145,6 +158,7 @@ def build(output=DEFAULT_OUTPUT, *, quiet=False):
         json.dump(expected, handle, indent=2)
         handle.write('\n')
     _smoke_test(output)
+    _clean_caches(output)
     size, count = directory_size(output)
     if not quiet:
         print(f'Built {output}')

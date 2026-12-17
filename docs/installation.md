@@ -62,7 +62,7 @@ Requires **Windows 10 version 1809 (build 17763) or newer, 64-bit**
      for that step.
    - *Symbolic engine (SymPy)* (off by default) — adds symbolic
      evaluation (`diff`, `integrate`, `solve`, ...) to `ezmath repl`
-     for about 31 MB on disk. Numeric evaluation works without it.
+     for about 17 MB on disk. Numeric evaluation works without it.
 3. Launch **Easy Math Editor** from the Start Menu.
 
 No further setup is needed: the editor finds its helper programs

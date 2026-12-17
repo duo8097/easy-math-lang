@@ -204,13 +204,19 @@ def test_frozen_symbolic_failure_keeps_the_session_alive(monkeypatch, tmp_path):
 # ----------------------------------------------------------------------
 
 
-def test_build_manifest_uses_pyproject_and_lockfile():
+def _load_build_script():
     root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
     spec = importlib.util.spec_from_file_location(
         'build_symbolic_addon',
         os.path.join(root, 'scripts', 'build_symbolic_addon.py'))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+def test_build_manifest_uses_pyproject_and_lockfile():
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+    module = _load_build_script()
     data = module.manifest()
     with open(os.path.join(root, 'pyproject.toml'), 'rb') as handle:
         project_version = tomllib.load(handle)['project']['version']
@@ -224,3 +230,15 @@ def test_build_manifest_uses_pyproject_and_lockfile():
         expected_python = '.'.join(handle.read().strip().split('.')[:2])
     assert data['python'] == expected_python
     assert data['format'] == addon.ADDON_FORMAT_VERSION
+
+
+def test_build_strips_bytecode_caches(tmp_path):
+    module = _load_build_script()
+    package = tmp_path / 'sympy'
+    cache = package / '__pycache__'
+    cache.mkdir(parents=True)
+    (cache / 'core.cpython-312.pyc').write_bytes(b'bytecode')
+    (package / 'core.py').write_text('x = 1\n', encoding='utf-8')
+    module._clean_caches(tmp_path)
+    assert not cache.exists()
+    assert (package / 'core.py').is_file()

@@ -190,7 +190,7 @@ How you get it depends on the install:
   `uv sync --extra symbolic`).
 - **Windows installer**: tick **Symbolic engine (SymPy)** in the
   installer's component list. It is unticked by default and adds about
-  31 MB on disk; it is installed as `symbolic\` beside the CLI binary.
+  17 MB on disk; it is installed as `symbolic\` beside the CLI binary.
 - **Frozen builds** (portable installs, Linux packages, macOS): the
   engine is a self-contained `symbolic/` directory (SymPy, mpmath and a
   `manifest.json`). Build one with
