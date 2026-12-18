@@ -78,13 +78,14 @@ SUPPORTED_SUFFIXES = ('.ezmath', '.eml')
 _RETIRED_THREADS = []
 
 
-def _retire_thread(thread, worker=None):
+def _retire_thread(thread, worker=None, on_finished=None):
     """Detach a still-running QThread so window teardown cannot destroy it.
 
     ``QThread.terminate()`` while Python code runs is unsafe, and
     destroying a running QThread is fatal in Qt. Reparenting the thread
     and holding it here lets it finish naturally; the entry is dropped on
-    its ``finished`` signal.
+    its ``finished`` signal. ``on_finished`` runs exactly once, even when
+    the thread finished before this call (the signal is already gone).
     """
     if thread is None:
         return
@@ -94,17 +95,37 @@ def _retire_thread(thread, worker=None):
         return
     entry = (thread, worker)
     _RETIRED_THREADS.append(entry)
+    # pop() is atomic under the GIL: the finished signal and the
+    # already-finished check below may both call _cleanup.
+    pending = [on_finished]
 
     def _cleanup():
         try:
             _RETIRED_THREADS.remove(entry)
         except ValueError:
             pass
+        try:
+            callback = pending.pop()
+        except IndexError:
+            return
+        if callback is not None:
+            try:
+                callback()
+            except Exception:
+                pass
 
     try:
         thread.finished.connect(_cleanup)
     except RuntimeError:
         pass
+    # The thread may have finished between wait() and the connection
+    # above; isFinished() closes that race.
+    try:
+        finished = thread.isFinished()
+    except RuntimeError:
+        finished = True
+    if finished:
+        _cleanup()
 
 
 # LSP SymbolKind values occasionally arrive as ints; show readable names.
@@ -2801,20 +2822,14 @@ class MainWindow(QtWidgets.QMainWindow):
             if not thread.wait(3000):
                 # Compile still running: never terminate Python code and
                 # never let window teardown destroy a live QThread.
-                _retire_thread(thread, worker)
+                workdir = getattr(self, '_preview_workdir', None)
+                cleanup = ((lambda: shutil.rmtree(workdir, ignore_errors=True))
+                           if workdir else None)
+                _retire_thread(thread, worker, on_finished=cleanup)
                 retired = True
         workdir = getattr(self, '_preview_workdir', None)
-        if workdir:
-            if retired and thread is not None:
-                # The worker may still be writing there; clean up when it
-                # finally finishes instead of racing it.
-                try:
-                    thread.finished.connect(
-                        lambda: shutil.rmtree(workdir, ignore_errors=True))
-                except RuntimeError:
-                    pass
-            else:
-                shutil.rmtree(workdir, ignore_errors=True)
+        if workdir and not retired:
+            shutil.rmtree(workdir, ignore_errors=True)
         self._shutdown_update_threads()
 
     def _shutdown_update_threads(self):

@@ -195,3 +195,21 @@ def test_running_thread_is_retired_instead_of_terminated(qapp):
     qapp.processEvents()
     assert not any(entry[0] is thread
                    for entry in main_window._RETIRED_THREADS)
+
+
+def test_retire_thread_already_finished_runs_cleanup(qapp):
+    """A thread that finished before retirement still cleans up once."""
+    from PySide6 import QtCore
+    from editor import main_window
+
+    thread = QtCore.QThread()
+    thread.start()
+    thread.quit()
+    assert thread.wait(5000)
+    cleaned = []
+    main_window._retire_thread(
+        thread, None, on_finished=lambda: cleaned.append(True))
+    qapp.processEvents()
+    assert cleaned == [True]
+    assert not any(entry[0] is thread
+                   for entry in main_window._RETIRED_THREADS)
