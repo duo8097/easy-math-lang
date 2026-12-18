@@ -36,7 +36,10 @@ AUTO_INSTALL_ENV = 'EZMATH_AUTO_INSTALL'
 #: ones. Update these together with the installer add-on.
 INSTALL_PINS = ('sympy==1.14.0', 'mpmath==1.3.0')
 INSTALL_PROMPT = 'SymPy is needed for symbolic mode. Install it now? [Y/n] '
-
+#: Shown on the next symbolic attempt after an explicit "n"/"no".
+DECLINED_HINT = (
+    'SymPy install was declined earlier. Restart the REPL, or run '
+    '`:install-symbolic` to be asked again.')
 
 
 class SymbolicUnavailable(Exception):
@@ -48,9 +51,18 @@ class SymbolicUnavailable(Exception):
         self.hint = hint if hint is not None else INSTALL_HINT
 
 
+class InstallCancelled(Exception):
+    """The install prompt was cancelled with Ctrl-C or Ctrl-D.
+
+    This only cancels the current command: nothing is cached, so the
+    next symbolic attempt asks again.
+    """
+
+
 _sympy = None
 _failed = False
 _failure = None
+_declined = False
 
 
 # ----------------------------------------------------------------------
@@ -106,25 +118,47 @@ def install_command():
     if _has_pip():
         return [sys.executable, '-m', 'pip', 'install', *INSTALL_PINS]
     if shutil.which('uv'):
-        return ['uv', 'pip', 'install', *INSTALL_PINS]
+        # --python: install into this venv even when VIRTUAL_ENV is unset.
+        return ['uv', 'pip', 'install', '--python', sys.executable,
+                *INSTALL_PINS]
     return None
 
 
 def manual_install_command():
-    """The exact copy-paste install command for this machine."""
-    command = install_command()
-    if command is None:
-        command = [sys.executable, '-m', 'pip', 'install', *INSTALL_PINS]
-    return subprocess.list2cmdline(command)
+    """The exact copy-paste install commands for this machine.
+
+    ``uv pip install --python <this interpreter>`` works in a venv
+    without pip; the interpreter's own ``-m pip`` is the alternative.
+    """
+    uv_command = ['uv', 'pip', 'install', '--python', sys.executable,
+                  *INSTALL_PINS]
+    pip_command = [sys.executable, '-m', 'pip', 'install', *INSTALL_PINS]
+    return (f'{subprocess.list2cmdline(uv_command)}\n'
+            f'or: {subprocess.list2cmdline(pip_command)}')
+
+
+def _manual(command):
+    """Indent a multi-line manual command under an 'Install it with:' line."""
+    return command.replace('\n', '\n  ')
 
 
 def _ask_install():
-    """Ask once; an empty answer means yes (the ``[Y/n]`` default)."""
-    try:
-        answer = input(INSTALL_PROMPT)
-    except (EOFError, KeyboardInterrupt):
-        return False
-    return answer.strip().lower() in ('', 'y', 'yes')
+    """Ask until the answer is yes or no.
+
+    Empty means yes (the ``[Y/n]`` default); anything that is not
+    y/yes/n/no is asked again. Ctrl-C and Ctrl-D raise
+    :class:`InstallCancelled` without recording a decision.
+    """
+    while True:
+        try:
+            answer = input(INSTALL_PROMPT)
+        except (EOFError, KeyboardInterrupt):
+            raise InstallCancelled() from None
+        value = answer.strip().lower()
+        if value in ('', 'y', 'yes'):
+            return True
+        if value in ('n', 'no'):
+            return False
 
 
 def _run_install(command):
@@ -143,52 +177,58 @@ def _install_and_retry():
 
     On failure the module-level ``_failure`` is set to a readable
     message plus an actionable hint, so callers raise
-    :class:`SymbolicUnavailable` instead of a raw traceback.
+    :class:`SymbolicUnavailable` instead of a raw traceback. A cancelled
+    prompt raises :class:`InstallCancelled` and records nothing.
     """
-    global _failed, _failure
+    global _failed, _failure, _declined
     command = manual_install_command()
     decision = install_decision()
 
     if decision == 'skip':
         reason = ('Automatic install is disabled (non-interactive terminal '
                   f'or {AUTO_INSTALL_ENV}=0).')
-    elif decision == 'prompt' and not _ask_install():
-        reason = 'Installation was declined.'
     else:
-        argv = install_command()
-        if argv is None:
-            reason = ('pip is not available in this interpreter and uv is '
-                      'not on PATH.')
+        accepted = True
+        if decision == 'prompt':
+            accepted = _ask_install()
+        if not accepted:
+            _declined = True
+            reason = 'Installation was declined.'
         else:
-            ok, output = _run_install(argv)
-            if not ok:
-                detail = output or 'the installer exited with an error.'
-                message = (
-                    'Symbolic mode could not install SymPy automatically.\n'
-                    f'{detail}\n'
-                    f'Install it by hand with:\n  {command}')
-                _failed = True
-                _failure = (message,
-                            f'Install it by hand with:\n  {command}')
-                return None
-            try:
-                return _import_sympy()
-            except Exception as exc:
-                message = (
-                    'SymPy was installed but still cannot be imported.\n'
-                    f'{exc}\n'
-                    f'Try installing it by hand with:\n  {command}')
-                _failed = True
-                _failure = (message,
-                            f'Install it by hand with:\n  {command}')
-                return None
+            argv = install_command()
+            if argv is None:
+                reason = ('pip is not available in this interpreter and uv '
+                          'is not on PATH.')
+            else:
+                ok, output = _run_install(argv)
+                if not ok:
+                    detail = output or 'the installer exited with an error.'
+                    message = (
+                        'Symbolic mode could not install SymPy automatically.\n'
+                        f'{detail}\n'
+                        f'Install it by hand with:\n  {_manual(command)}')
+                    _failed = True
+                    _failure = (message,
+                                f'Install it by hand with:\n  {_manual(command)}')
+                    return None
+                try:
+                    return _import_sympy()
+                except Exception as exc:
+                    message = (
+                        'SymPy was installed but still cannot be imported.\n'
+                        f'{exc}\n'
+                        f'Try installing it by hand with:\n  {_manual(command)}')
+                    _failed = True
+                    _failure = (message,
+                                f'Install it by hand with:\n  {_manual(command)}')
+                    return None
 
     message = (
         'Symbolic evaluation needs the optional SymPy backend.\n'
         f'{reason}\n'
-        f'Install it with:\n  {command}')
+        f'Install it with:\n  {_manual(command)}')
     _failed = True
-    _failure = (message, f'Install it with:\n  {command}')
+    _failure = (message, f'Install it with:\n  {_manual(command)}')
     return None
 
 
@@ -203,6 +243,11 @@ def load_sympy():
     if _sympy is not None:
         return _sympy
     if _failed:
+        if _declined:
+            raise SymbolicUnavailable(
+                'Symbolic evaluation needs the optional SymPy backend.\n'
+                'Installation was declined earlier.',
+                DECLINED_HINT)
         if _failure is not None:
             raise SymbolicUnavailable(*_failure)
         raise SymbolicUnavailable()
@@ -250,12 +295,19 @@ def is_available():
     return True
 
 
-def reset_cache():
-    """Forget the cached import result (tests only)."""
-    global _sympy, _failed, _failure
-    _sympy = None
+def clear_failure():
+    """Forget a cached failure/decline so the next attempt asks again."""
+    global _failed, _failure, _declined
     _failed = False
     _failure = None
+    _declined = False
+
+
+def reset_cache():
+    """Forget the cached import result (tests only)."""
+    global _sympy
+    _sympy = None
+    clear_failure()
 
 
 def is_symbolic_value(value):

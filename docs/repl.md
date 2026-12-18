@@ -224,11 +224,29 @@ SymPy is needed for symbolic mode. Install it now? [Y/n]
 ```
 
 Yes (or Enter) installs the pinned versions with the current
-interpreter (`python -m pip install sympy==1.14.0 mpmath==1.3.0`),
-falling back to `uv pip install` when the environment has no pip. The
-newly installed engine is imported immediately - no restart needed. A
-failed install prints a readable error and the exact command to run
-yourself.
+interpreter, using `python -m pip install sympy==1.14.0 mpmath==1.3.0`
+when pip is available and
+`uv pip install --python "<python>" sympy==1.14.0 mpmath==1.3.0`
+otherwise. The newly installed engine is imported immediately - no
+restart needed.
+
+The prompt accepts Enter/`y`/`yes` as yes and `n`/`no` as no; anything
+else asks again. Ctrl-C or Ctrl-D (Ctrl-Z then Enter on Windows) cancels
+only the current command: the REPL prints `Cancelled.` and asks again
+next time. An explicit `no` is remembered for the session; the next
+symbolic attempt says so and suggests `:install-symbolic`, which forgets
+that answer and asks again.
+
+When SymPy cannot be loaded or installed, the error prints both manual
+commands, for example:
+
+```text
+uv pip install --python "<python>" sympy==1.14.0 mpmath==1.3.0
+or: "<python>" -m pip install sympy==1.14.0 mpmath==1.3.0
+```
+
+The `uv` form works in a venv without pip; the `-m pip` form works
+wherever pip is installed.
 
 Non-interactive runs (no TTY, CI) and `EZMATH_AUTO_INSTALL=0` never
 prompt or install; they print the command instead. Set
@@ -316,6 +334,7 @@ arbitrary code.
 | `:tex <expr>` | Show the Typst the compiler would generate |
 | `:load <file>` | Run a `.ezmath` file or load a `.toml` mod |
 | `:mode numeric\|symbolic\|auto` | Change the evaluation mode |
+| `:install-symbolic` | Forget a declined install and ask again |
 | `:quit` | Leave (Ctrl-D also works) |
 
 ## Errors and interruption

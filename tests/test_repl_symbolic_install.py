@@ -4,6 +4,7 @@ Every test mocks the SymPy import and ``subprocess.run``; nothing is
 installed and no network is touched.
 """
 
+import io
 import os
 import sys
 import tomllib
@@ -15,6 +16,8 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 from compiler.repl import addon, symbolic
+from compiler.repl.shell import ReplShell
+from compiler.repl.state import ReplSession
 
 
 class FakeStream:
@@ -61,6 +64,34 @@ def failing_import(exc=None):
     return do_import
 
 
+def make_shell():
+    """A headless shell plus its captured stdout/stderr."""
+    out, err = io.StringIO(), io.StringIO()
+    shell = ReplShell(
+        ReplSession(), stdin=io.StringIO(''), stdout=out, stderr=err,
+        use_prompt_toolkit=False)
+    return shell, out, err
+
+
+def input_from(answers, prompts=None):
+    """A ``builtins.input`` replacement that pops *answers* in order.
+
+    An answer that is an exception instance is raised (to simulate
+    Ctrl-C / Ctrl-D).
+    """
+    answers = list(answers)
+
+    def fake_input(prompt=''):
+        if prompts is not None:
+            prompts.append(prompt)
+        answer = answers.pop(0)
+        if isinstance(answer, BaseException):
+            raise answer
+        return answer
+
+    return fake_input
+
+
 # ----------------------------------------------------------------------
 # The prompt / environment decision
 # ----------------------------------------------------------------------
@@ -100,13 +131,26 @@ def test_env_var_off_skips_even_with_a_tty(value):
         stdin=FakeStream(True), stdout=FakeStream(True)) == 'skip'
 
 
-def test_prompt_default_is_yes(monkeypatch):
-    monkeypatch.setattr('builtins.input', lambda prompt='': '')
+def test_prompt_answers_yes_no_and_default(monkeypatch):
+    for answer, expected in (('', True), ('y', True), ('yes', True),
+                             ('n', False), ('no', False)):
+        monkeypatch.setattr('builtins.input', lambda prompt='', a=answer: a)
+        assert symbolic._ask_install() is expected
+
+
+def test_prompt_reasks_on_anything_else(monkeypatch):
+    prompts = []
+    monkeypatch.setattr(
+        'builtins.input', input_from(['maybe', 'what?', 'y'], prompts))
     assert symbolic._ask_install() is True
-    monkeypatch.setattr('builtins.input', lambda prompt='': 'n')
-    assert symbolic._ask_install() is False
-    monkeypatch.setattr('builtins.input', lambda prompt='': 'yes')
-    assert symbolic._ask_install() is True
+    assert len(prompts) == 3
+
+
+@pytest.mark.parametrize('interrupt', [KeyboardInterrupt(), EOFError()])
+def test_prompt_cancel_raises_install_cancelled(monkeypatch, interrupt):
+    monkeypatch.setattr('builtins.input', input_from([interrupt]))
+    with pytest.raises(symbolic.InstallCancelled):
+        symbolic._ask_install()
 
 
 # ----------------------------------------------------------------------
@@ -125,14 +169,19 @@ def test_install_command_falls_back_to_uv(monkeypatch):
     monkeypatch.setattr(symbolic, '_has_pip', lambda: False)
     monkeypatch.setattr(
         symbolic.shutil, 'which', lambda name: 'C:/tools/uv.exe' if name == 'uv' else None)
-    assert symbolic.install_command()[:3] == ['uv', 'pip', 'install']
+    command = symbolic.install_command()
+    assert command[:5] == ['uv', 'pip', 'install', '--python', sys.executable]
+    assert command[5:] == list(symbolic.INSTALL_PINS)
 
 
-def test_no_installer_still_prints_a_manual_pip_command(monkeypatch):
+def test_manual_command_works_without_pip(monkeypatch):
     monkeypatch.setattr(symbolic, '_has_pip', lambda: False)
     monkeypatch.setattr(symbolic.shutil, 'which', lambda name: None)
     assert symbolic.install_command() is None
     manual = symbolic.manual_install_command()
+    # uv targets this interpreter explicitly, and pip is the alternative.
+    assert 'uv pip install --python' in manual
+    assert sys.executable in manual
     assert '-m pip install' in manual
     assert 'sympy==1.14.0' in manual
     assert 'mpmath==1.3.0' in manual
@@ -196,10 +245,39 @@ def test_prompt_no_does_not_install_and_is_asked_only_once(monkeypatch):
     assert 'mpmath==1.3.0' in info.value.hint
     assert asked == [True]
 
-    # The failure is cached: the user is not asked again in this session.
-    with pytest.raises(symbolic.SymbolicUnavailable):
+    # The failure is cached: the user is not asked again in this session,
+    # and the next attempt explains how to ask again.
+    with pytest.raises(symbolic.SymbolicUnavailable) as cached:
         symbolic.load_sympy()
     assert asked == [True]
+    assert symbolic.DECLINED_HINT in cached.value.hint
+    assert ':install-symbolic' in cached.value.hint
+
+
+def test_cancelled_prompt_is_not_cached(monkeypatch):
+    monkeypatch.setattr(symbolic, '_import_sympy', failing_import())
+    monkeypatch.setattr(symbolic, 'install_decision', lambda *a, **k: 'prompt')
+    answers = [symbolic.InstallCancelled(), False]
+
+    def ask():
+        answer = answers.pop(0)
+        if isinstance(answer, BaseException):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(symbolic, '_ask_install', ask)
+    monkeypatch.setattr(symbolic.subprocess, 'run', never_run)
+
+    with pytest.raises(symbolic.InstallCancelled):
+        symbolic.load_sympy()
+    assert symbolic._failed is False
+    assert symbolic._failure is None
+
+    # The next attempt asks again; an explicit no is then cached.
+    with pytest.raises(symbolic.SymbolicUnavailable):
+        symbolic.load_sympy()
+    assert symbolic._failed is True
+    assert symbolic._declined is True
 
 
 def test_non_tty_skips_without_prompting_or_installing(monkeypatch):
@@ -295,6 +373,62 @@ def test_successful_install_but_failed_import_is_readable(monkeypatch):
         symbolic.load_sympy()
     assert 'still cannot be imported' in str(info.value)
     assert 'cannot import name core' in str(info.value)
+
+
+# ----------------------------------------------------------------------
+# Shell behavior: cancel vs decline
+# ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize('interrupt', [KeyboardInterrupt(), EOFError()])
+def test_shell_cancel_prints_cancelled_and_does_not_cache(
+        monkeypatch, interrupt):
+    monkeypatch.setattr(symbolic, '_import_sympy', failing_import())
+    monkeypatch.setattr(symbolic, 'install_decision', lambda *a, **k: 'prompt')
+    monkeypatch.setattr(symbolic.subprocess, 'run', never_run)
+    prompts = []
+    monkeypatch.setattr(
+        'builtins.input', input_from([interrupt, 'n'], prompts))
+    shell, out, err = make_shell()
+
+    shell.handle_text('x + 1')
+    assert 'Cancelled.' in out.getvalue()
+    assert 'SymbolicError' not in err.getvalue()
+    assert symbolic._failed is False
+
+    # The next symbolic attempt asks again; an explicit no is cached.
+    shell.handle_text('x + 1')
+    assert len(prompts) == 2
+    assert symbolic._declined is True
+
+
+def test_install_symbolic_meta_command_clears_a_decline(monkeypatch):
+    engine = SimpleNamespace(name='fake-sympy')
+    results = [ImportError('No module named sympy'),
+               ImportError('No module named sympy'), engine]
+
+    def fake_import():
+        result = results.pop(0)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    monkeypatch.setattr(symbolic, '_import_sympy', fake_import)
+    monkeypatch.setattr(symbolic, 'install_decision', lambda *a, **k: 'prompt')
+    monkeypatch.setattr(symbolic, '_has_pip', lambda: True)
+    runner, calls = fake_runner()
+    monkeypatch.setattr(symbolic.subprocess, 'run', runner)
+    prompts = []
+    monkeypatch.setattr('builtins.input', input_from(['n', ''], prompts))
+    shell, out, _err = make_shell()
+
+    shell.handle_text('x + 1')
+    assert symbolic._declined is True
+
+    shell.handle_text(':install-symbolic')
+    assert len(prompts) == 2
+    assert len(calls) == 1
+    assert 'SymPy is ready.' in out.getvalue()
 
 
 # ----------------------------------------------------------------------

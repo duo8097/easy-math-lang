@@ -18,7 +18,7 @@ import re
 import sys
 
 from ..diagnostics import bind_source, report, unbind_source
-from . import catalog
+from . import catalog, symbolic
 from .evaluator import EvalResult, ReplError, evaluate_text
 from .state import ReplSession
 
@@ -35,7 +35,7 @@ _ASCII_FALLBACKS = {
 
 _META_COMMANDS = (
     ':help', ':vars', ':clear', ':reset', ':tex', ':load',
-    ':mode', ':quit',
+    ':mode', ':install-symbolic', ':quit',
 )
 
 
@@ -300,7 +300,11 @@ class ReplShell:
             with self._stderr_redirected():
                 stripped = text.strip()
                 if stripped.startswith(':'):
-                    self._handle_meta(stripped)
+                    try:
+                        self._handle_meta(stripped)
+                    except symbolic.InstallCancelled:
+                        self.out.write('Cancelled.\n')
+                        self.out.flush()
                     return
                 match = re.match(r'^\*use\s*\((.*)\)\s*$', stripped)
                 if match:
@@ -311,6 +315,10 @@ class ReplShell:
                     result = evaluate_text(self.session, text)
                 except ReplError as exc:
                     self._report_error(exc)
+                    return
+                except symbolic.InstallCancelled:
+                    self.out.write('Cancelled.\n')
+                    self.out.flush()
                     return
                 except KeyboardInterrupt:
                     self.out.write('^C interrupted\n')
@@ -390,6 +398,9 @@ class ReplShell:
         if name == 'mode':
             self._set_mode(rest)
             return
+        if name == 'install-symbolic':
+            self._install_symbolic()
+            return
         closest = catalog.suggest(
             name, [item.lstrip(':') for item in _META_COMMANDS])
         hint = f'Did you mean :{closest}? ' if closest else ''
@@ -445,6 +456,18 @@ class ReplShell:
                 str(exc), kind='MetaError', line=1, col=1))
             return
         self.out.write(f'Mode: {self.session.mode}\n')
+        self.out.flush()
+
+    def _install_symbolic(self):
+        """Clear a cached decline and ask again (installing if accepted)."""
+        symbolic.clear_failure()
+        try:
+            symbolic.load_sympy()
+        except symbolic.SymbolicUnavailable as exc:
+            self._report_error(ReplError(
+                str(exc), kind='SymbolicError', hint=exc.hint))
+            return
+        self.out.write('SymPy is ready.\n')
         self.out.flush()
 
     def _show_typst(self, rest):

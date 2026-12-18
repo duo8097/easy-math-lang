@@ -19,12 +19,12 @@ for those.
   commands (`:help`, `:vars`, `:tex`, `:load`, `:mode`, ...) and
   mod-driven `*command(...)` evaluation.
 - Source checkouts auto-install the symbolic engine on first use: if
-  SymPy is missing, `ezmath repl` asks once (interactive terminals only)
+  SymPy is missing, `ezmath repl` asks (interactive terminals only)
   and installs the pinned SymPy 1.14.0 + mpmath 1.3.0 with the current
-  interpreter, falling back to `uv pip install` when pip is absent.
-  `EZMATH_AUTO_INSTALL=1` installs without asking and `=0` only prints
-  the command; frozen builds never run pip and keep pointing at the
-  installer's symbolic component.
+  interpreter, using `uv pip install --python <interpreter>` when pip
+  is absent. `EZMATH_AUTO_INSTALL=1` installs without asking and `=0`
+  only prints the command; frozen builds never run pip and keep
+  pointing at the installer's symbolic component.
 - `scripts/extract_changelog.py` prints one `CHANGELOG.md` section body
   for GitHub release notes, and `scripts/bump_version.py --check`
   verifies the changelog has a section for the current version. Stable
@@ -63,6 +63,14 @@ for those.
 ### Documentation
 - New [REPL guide](docs/repl.md), linked from the README and the
   documentation index.
+
+### Fixed
+- The symbolic auto-install prompt no longer treats Ctrl-C or Ctrl-D as
+  a decline: it prints `Cancelled.` and is not remembered, so the next
+  attempt asks again. Only an explicit `n`/`no` is cached, and the new
+  `:install-symbolic` meta command forgets it. The manual commands now
+  include `uv pip install --python <interpreter>` so they work in a venv
+  without pip.
 
 ## [8.0.4] - 2026-12-13
 
