@@ -56,6 +56,18 @@ def test_release_uploads_the_sums_file():
     assert re.search(r'(?m)^\s+files: release-files/\*\s*$', WORKFLOW_TEXT)
 
 
+def test_release_body_is_the_changelog_section_for_the_tag():
+    release = _job_section(WORKFLOW_TEXT, 'release')
+    # Never GitHub's auto-generated notes.
+    assert 'generate_release_notes' not in release
+    assert re.search(r'(?m)^\s+body_path: release-notes\.md\s*$', release)
+    # Extracted before the artifacts are downloaded, so it fails early.
+    assert 'scripts/extract_changelog.py "${GITHUB_REF_NAME#v}"' in release
+    extract = release.index('scripts/extract_changelog.py')
+    download = release.index('actions/download-artifact')
+    assert extract < download
+
+
 def test_expected_assets_match_installer_outputs():
     """The documented asset names must be produced by the build jobs."""
     linux = (open(os.path.join(os.path.dirname(__file__), '..',

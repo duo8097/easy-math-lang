@@ -13,11 +13,16 @@ Usage (from the repo root)::
 
     uv run python scripts/bump_version.py <major|minor|patch|X.Y.Z[-rc.N]>
         [--dry-run] [--no-changelog] [--commit] [--date YYYY-MM-DD] [--force]
+    uv run python scripts/bump_version.py --check
 
 Rules:
   * The target must be strictly greater than the current version
     (semver ordering as implemented in ``compiler.update``), unless
     ``--force`` is given.
+  * ``--check`` verifies (without writing) that ``CHANGELOG.md`` has a
+    dated section for the version in ``pyproject.toml``, exactly one
+    ``## [Unreleased]`` heading and a matching compare link. CI uses it
+    to fail when a release was tagged without its changelog section.
   * Prereleases (``7.1.0-rc.1``) are supported. ``installer/PKGBUILD``
     carries a pacman-safe placeholder (``7.1.0rc1``) because ``pkgver``
     cannot contain ``-``.
@@ -294,6 +299,41 @@ def find_version_mismatches(root):
     return mismatches
 
 
+def check_changelog(root=ROOT):
+    """Return CHANGELOG.md problems for the current project version.
+
+    This is the read-only ``--check`` mode: it never writes, so CI can run
+    it on every PR (or before a release) to verify the changelog has the
+    section the release notes will be extracted from.
+    """
+    version = project_version(root)
+    try:
+        text = _read_text_or_raise(root, CHANGELOG)
+    except BumpError as exc:
+        return [str(exc)]
+
+    problems = []
+    headings = re.findall(r'(?m)^## \[([^\]]+)\]', text)
+    unreleased = headings.count('Unreleased')
+    if unreleased == 0:
+        problems.append('CHANGELOG.md has no "## [Unreleased]" section')
+    elif unreleased > 1:
+        problems.append(
+            'CHANGELOG.md has more than one "## [Unreleased]" section')
+    if not re.search(
+            r'(?m)^## \[' + re.escape(version) + r'\] - \d{4}-\d{2}-\d{2}$',
+            text):
+        problems.append(
+            f'CHANGELOG.md has no "## [{version}] - YYYY-MM-DD" section')
+    if not re.search(
+            r'(?m)^\[Unreleased\]: .*compare/v' + re.escape(version)
+            + r'\.\.\.HEAD$', text):
+        problems.append(
+            f'CHANGELOG.md [Unreleased] link does not compare from '
+            f'v{version}')
+    return problems
+
+
 def _atomic_write_file(path, text):
     """Write *text* to *path* atomically (temp file in same dir + replace)."""
     directory = path.parent
@@ -434,8 +474,11 @@ def build_parser():
     parser = argparse.ArgumentParser(
         prog='bump_version.py',
         description='Bump the project version everywhere in one command.')
-    parser.add_argument('target',
+    parser.add_argument('target', nargs='?',
                         help='major | minor | patch | X.Y.Z[-rc.N]')
+    parser.add_argument('--check', action='store_true',
+                        help='verify CHANGELOG.md has a section for the '
+                             'current version and write nothing')
     parser.add_argument('--dry-run', action='store_true',
                         help='print a unified diff and write nothing')
     parser.add_argument('--no-changelog', action='store_true',
@@ -460,6 +503,17 @@ def main(argv=None, *, root=None, uv_runner=None, out=print, err=None):
     err = err or (lambda msg: print(msg, file=sys.stderr))
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    if args.check:
+        problems = check_changelog(root_path)
+        if problems:
+            for problem in problems:
+                err(f'error: {problem}')
+            return 1
+        out(f'CHANGELOG.md has a section for {project_version(root_path)}')
+        return 0
+    if not args.target:
+        parser.error('the target argument is required unless --check is used')
 
     import datetime
 
