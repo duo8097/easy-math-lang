@@ -38,6 +38,7 @@ import re
 import shutil
 import sys
 import tempfile
+import warnings
 import weakref
 
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -68,6 +69,43 @@ from .qt_text import (critical as _qt_critical,
 from . import theme as app_theme
 
 SUPPORTED_SUFFIXES = ('.ezmath', '.eml')
+
+#: Threads still running after their window closed. Reparenting the
+#: QThread and keeping the Python references avoids destroying a live
+#: QThread (Qt aborts the process) and avoids ``terminate()`` on Python
+#: code (which can corrupt the interpreter). Each entry removes itself
+#: when the thread finishes.
+_RETIRED_THREADS = []
+
+
+def _retire_thread(thread, worker=None):
+    """Detach a still-running QThread so window teardown cannot destroy it.
+
+    ``QThread.terminate()`` while Python code runs is unsafe, and
+    destroying a running QThread is fatal in Qt. Reparenting the thread
+    and holding it here lets it finish naturally; the entry is dropped on
+    its ``finished`` signal.
+    """
+    if thread is None:
+        return
+    try:
+        thread.setParent(None)
+    except RuntimeError:
+        return
+    entry = (thread, worker)
+    _RETIRED_THREADS.append(entry)
+
+    def _cleanup():
+        try:
+            _RETIRED_THREADS.remove(entry)
+        except ValueError:
+            pass
+
+    try:
+        thread.finished.connect(_cleanup)
+    except RuntimeError:
+        pass
+
 
 # LSP SymbolKind values occasionally arrive as ints; show readable names.
 _SYMBOL_KIND_NAMES = {
@@ -2734,8 +2772,14 @@ class MainWindow(QtWidgets.QMainWindow):
             pass
         thread = getattr(self, '_preview_thread', None)
         worker = getattr(self, '_preview_worker', None)
+        retired = False
         if thread is not None:
+            # Never deliver a late result into a closing window.
             if worker is not None:
+                try:
+                    worker.finished.disconnect(self._on_preview_finished)
+                except (RuntimeError, TypeError):
+                    pass
                 try:
                     # Delete the worker inside its own thread, before
                     # the loop quits, so the deferred delete actually
@@ -2745,19 +2789,32 @@ class MainWindow(QtWidgets.QMainWindow):
                         QtCore.Qt.ConnectionType.QueuedConnection)
                 except RuntimeError:
                     pass
+            try:
+                # PySide6 reports a no-op disconnect as a RuntimeWarning,
+                # not an exception, when nothing is connected.
+                with warnings.catch_warnings():
+                    warnings.simplefilter('ignore', RuntimeWarning)
+                    self._preview_request.disconnect()
+            except (RuntimeError, TypeError):
+                pass
             thread.quit()
             if not thread.wait(3000):
-                # Compile running >3s: terminate to avoid destroying a
-                # live QThread (Qt fatal), then wait briefly and abandon
-                # (never block close indefinitely).
-                try:
-                    thread.terminate()
-                except RuntimeError:
-                    pass
-                thread.wait(3000)
+                # Compile still running: never terminate Python code and
+                # never let window teardown destroy a live QThread.
+                _retire_thread(thread, worker)
+                retired = True
         workdir = getattr(self, '_preview_workdir', None)
         if workdir:
-            shutil.rmtree(workdir, ignore_errors=True)
+            if retired and thread is not None:
+                # The worker may still be writing there; clean up when it
+                # finally finishes instead of racing it.
+                try:
+                    thread.finished.connect(
+                        lambda: shutil.rmtree(workdir, ignore_errors=True))
+                except RuntimeError:
+                    pass
+            else:
+                shutil.rmtree(workdir, ignore_errors=True)
         self._shutdown_update_threads()
 
     def _shutdown_update_threads(self):
@@ -2772,15 +2829,18 @@ class MainWindow(QtWidgets.QMainWindow):
                 worker.cancel()
             except RuntimeError:
                 pass
-        for attr in ('_update_check_thread', '_update_download_thread'):
+        for attr, worker_attr in (
+                ('_update_check_thread', '_update_check_worker'),
+                ('_update_download_thread', '_update_download_worker')):
             thread = getattr(self, attr, None)
             if thread is None:
                 continue
             try:
                 thread.quit()
                 if not thread.wait(3000):
-                    thread.terminate()
-                    thread.wait(1000)
+                    # Same rule as the preview thread: retire, never
+                    # terminate Python code or destroy a live QThread.
+                    _retire_thread(thread, getattr(self, worker_attr, None))
             except RuntimeError:
                 pass
         self._update_check_thread = None
