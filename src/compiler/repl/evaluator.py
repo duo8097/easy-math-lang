@@ -861,6 +861,8 @@ class _Runtime:
             if err.line is None:
                 err.line, err.col, err.end_col = self._node_position(node)
             raise
+        except symbolic.InstallCancelled:
+            raise
         except Exception as exc:
             line, col, end_col = self._node_position(node)
             raise ReplError(
@@ -1058,7 +1060,7 @@ class _Runtime:
             except ZeroDivisionError:
                 raise ReplError('division by zero',
                                 kind='ZeroDivisionError') from None
-            except KeyboardInterrupt:
+            except (KeyboardInterrupt, symbolic.InstallCancelled):
                 raise
             except Exception as exc:
                 raise ReplError(str(exc), kind=type(exc).__name__) from None
