@@ -344,7 +344,10 @@ def test_preview_shutdown_flag_exists_in_source():
     close_src = inspect.getsource(main_window.MainWindow.closeEvent)
     shutdown_src = inspect.getsource(main_window.MainWindow._shutdown_preview)
     assert '_preview_shutdown' in close_src or '_preview_shutdown' in shutdown_src
-    assert 'quit()' in shutdown_src or 'terminate()' in shutdown_src
+    assert 'quit()' in shutdown_src
+    # Never terminate() Python code, never destroy a live QThread.
+    assert 'terminate()' not in shutdown_src
+    assert '_retire_thread' in shutdown_src
 
 
 # --- AUDIT-002: deferred — threading/resource leaks (unverified in GUI) ---

@@ -65,6 +65,9 @@ for those.
   documentation index.
 
 ### Fixed
+- Closing the editor while a preview compile is still running no longer
+  force-terminates the worker thread. The thread is detached and cleaned
+  up when it finishes, avoiding a rare hard crash during shutdown.
 - The symbolic auto-install prompt no longer treats Ctrl-C or Ctrl-D as
   a decline: it prints `Cancelled.` and is not remembered, so the next
   attempt asks again. Only an explicit `n`/`no` is cached, and the new

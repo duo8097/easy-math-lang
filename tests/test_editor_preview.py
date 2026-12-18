@@ -175,3 +175,41 @@ def test_refresh_preview_multi_page(window, qapp):
     assert 'pages' in window.preview.status_label.text().lower()
     # Whole document stays scrollable after reload (not single-page).
     assert window.preview._view.pageMode() == QPdfView.PageMode.MultiPage
+
+
+def test_running_thread_is_retired_instead_of_terminated(qapp):
+    """A QThread that outlives its window is kept alive until it finishes."""
+    from PySide6 import QtCore
+    from editor import main_window
+
+    thread = QtCore.QThread()
+    thread.start()
+    try:
+        main_window._retire_thread(thread, None)
+        assert thread.parent() is None
+        assert any(entry[0] is thread
+                   for entry in main_window._RETIRED_THREADS)
+    finally:
+        thread.quit()
+        assert thread.wait(5000)
+    qapp.processEvents()
+    assert not any(entry[0] is thread
+                   for entry in main_window._RETIRED_THREADS)
+
+
+def test_retire_thread_already_finished_runs_cleanup(qapp):
+    """A thread that finished before retirement still cleans up once."""
+    from PySide6 import QtCore
+    from editor import main_window
+
+    thread = QtCore.QThread()
+    thread.start()
+    thread.quit()
+    assert thread.wait(5000)
+    cleaned = []
+    main_window._retire_thread(
+        thread, None, on_finished=lambda: cleaned.append(True))
+    qapp.processEvents()
+    assert cleaned == [True]
+    assert not any(entry[0] is thread
+                   for entry in main_window._RETIRED_THREADS)
