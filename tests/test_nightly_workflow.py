@@ -64,14 +64,19 @@ def test_release_downloads_all_installer_artifacts_merged():
     assert re.search(r'(?m)^          path: dist\s*$', release)
 
 
-def test_release_is_a_prerelease_with_generated_notes():
+def test_release_is_a_prerelease_with_changelog_notes():
     release = _job_section(WORKFLOW_TEXT, 'release')
     assert re.search(r'gh release create "\$TAG" dist/\*', release)
     # A pre-release can never be marked "latest".
     assert '--prerelease' in release
     assert '--target "$GITHUB_SHA"' in release
-    # The changelog comes from commits, not from a hand-written list.
-    assert 'git log' in release
+    # The body is the CHANGELOG [Unreleased] section, not commit history.
+    assert '--notes-file notes.md' in release
+    assert 'scripts/extract_changelog.py Unreleased' in release
+    assert 'git log' not in release
+    # The footer names the exact commit and the build date.
+    assert '${GITHUB_SHA}' in release
+    assert 'date -u' in release
 
 
 def test_tag_is_nightly_date_sha_and_run_number():

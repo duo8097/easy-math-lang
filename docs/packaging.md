@@ -448,6 +448,7 @@ The single supported way to bump the version is
 ```
 uv run python scripts/bump_version.py <major|minor|patch|X.Y.Z[-rc.N]> \
     [--dry-run] [--no-changelog] [--commit] [--date YYYY-MM-DD] [--force]
+uv run python scripts/bump_version.py --check
 ```
 
 It rewrites `pyproject.toml` (the source of truth), `uv.lock` (via
@@ -462,6 +463,18 @@ a version that is not strictly greater, and a lower/equal target needs
 CI publishes) and `scripts/check_tag_version.py`, which a tag build
 uses to fail when the tag or any synced location disagrees with
 `pyproject.toml`.
+
+`--check` is read-only: it verifies that `CHANGELOG.md` has a dated
+section for the version in `pyproject.toml`, exactly one
+`## [Unreleased]` heading and a matching compare link. CI runs it on
+every PR (`tests.yml`).
+
+GitHub release bodies come from `CHANGELOG.md`, never from
+auto-generated notes. `build-installers.yml` extracts the section for
+the tag's version with `scripts/extract_changelog.py` and fails the job
+early when it is missing or empty. `nightly.yml` uses `[Unreleased]`
+and appends a footer with the commit SHA and build date; an empty
+`[Unreleased]` becomes "No changelog entries yet" instead of failing.
 
 ---
 

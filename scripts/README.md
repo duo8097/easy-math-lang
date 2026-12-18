@@ -24,9 +24,13 @@ importing them as a package.
   startup and headless editor launch.
 - `check_tag_version.py` — verify a release tag matches the project
   version and every synced location agrees with `pyproject.toml`.
+- `extract_changelog.py` — print one `CHANGELOG.md` section body (no
+  heading) for GitHub release notes; exits 1 when the section is missing
+  or empty.
 - `bump_version.py` — update the version in `pyproject.toml`,
   `src/compiler/update.py`, `installer/PKGBUILD` and `CHANGELOG.md`, then
-  refresh `uv.lock` with `uv lock`.
+  refresh `uv.lock` with `uv lock`. `--check` verifies the changelog has
+  a section for the current version without writing anything.
 - `fcitx5_qt_ref.txt` — pinned fcitx5-qt reference used by the Linux build.
 - `pyinstaller_hooks/` — PyInstaller hook for matplotlib backends.
 

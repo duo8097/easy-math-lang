@@ -21,6 +21,7 @@ $ ezmath repl
 - [Numeric and symbolic modes](#numeric-and-symbolic-modes)
   - [How results are printed](#how-results-are-printed)
   - [The symbolic extra](#the-symbolic-extra)
+  - [Installing SymPy automatically (source runs)](#installing-sympy-automatically-source-runs)
 - [Variables, functions and ans](#variables-functions-and-ans)
 - [Commands, functions and aliases](#commands-functions-and-aliases)
 - [Commands come from mod files](#commands-come-from-mod-files)
@@ -210,6 +211,31 @@ How you get it depends on the install:
 
 Without the engine, everything numeric still works; symbolic commands
 print a message telling you how to install it for your install type.
+
+### Installing SymPy automatically (source runs)
+
+When you run from a source checkout (`uv run`, `pip install -e`,
+`python -m ...`), the first symbolic operation checks whether SymPy is
+importable. If it is missing and the terminal is interactive, the REPL
+asks once:
+
+```text
+SymPy is needed for symbolic mode. Install it now? [Y/n]
+```
+
+Yes (or Enter) installs the pinned versions with the current
+interpreter (`python -m pip install sympy==1.14.0 mpmath==1.3.0`),
+falling back to `uv pip install` when the environment has no pip. The
+newly installed engine is imported immediately - no restart needed. A
+failed install prints a readable error and the exact command to run
+yourself.
+
+Non-interactive runs (no TTY, CI) and `EZMATH_AUTO_INSTALL=0` never
+prompt or install; they print the command instead. Set
+`EZMATH_AUTO_INSTALL=1` to install without asking. Frozen builds (the
+installers and portable builds) never run pip: they use the `symbolic/`
+add-on described above, so re-run the installer and tick
+**Symbolic engine (SymPy)** when it is missing.
 
 ## Variables, functions and ans
 

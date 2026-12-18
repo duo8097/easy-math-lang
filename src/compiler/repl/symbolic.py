@@ -14,7 +14,11 @@ installer with the symbolic component (or fix a mismatched add-on).
 
 from __future__ import annotations
 
+import importlib.util
+import os
 import re
+import shutil
+import subprocess
 import sys
 
 from . import addon
@@ -23,6 +27,16 @@ INSTALL_HINT = (
     'Symbolic evaluation needs the optional SymPy backend.\n'
     'Install it with: pip install easy-math-lang[symbolic]'
 )
+
+#: Environment switch for the source-checkout auto-install:
+#: ``1`` installs without asking, ``0`` never installs.
+AUTO_INSTALL_ENV = 'EZMATH_AUTO_INSTALL'
+#: Kept in lockstep with the add-on manifest built from uv.lock
+#: (SymPy 1.14.0 + mpmath 1.3.0) so source installs behave like frozen
+#: ones. Update these together with the installer add-on.
+INSTALL_PINS = ('sympy==1.14.0', 'mpmath==1.3.0')
+INSTALL_PROMPT = 'SymPy is needed for symbolic mode. Install it now? [Y/n] '
+
 
 
 class SymbolicUnavailable(Exception):
@@ -39,8 +53,152 @@ _failed = False
 _failure = None
 
 
+# ----------------------------------------------------------------------
+# Source-checkout auto-install (never used by frozen builds)
+# ----------------------------------------------------------------------
+
+def _import_sympy():
+    """Import SymPy lazily (the one real import site; tests patch it)."""
+    import sympy
+    return sympy
+
+
+def _is_tty(stream):
+    """True when *stream* is an interactive terminal (never raises)."""
+    try:
+        return bool(stream.isatty())
+    except Exception:
+        return False
+
+
+def install_decision(environ=None, stdin=None, stdout=None):
+    """Return ``'install'``, ``'prompt'`` or ``'skip'`` for a missing SymPy.
+
+    ``EZMATH_AUTO_INSTALL=1`` installs without asking and ``=0`` never
+    installs. Otherwise a real terminal gets one prompt; CI and
+    redirected streams only get the manual command.
+    """
+    environ = os.environ if environ is None else environ
+    value = environ.get(AUTO_INSTALL_ENV, '').strip().lower()
+    if value in ('0', 'false', 'no', 'off'):
+        return 'skip'
+    if value in ('1', 'true', 'yes', 'on'):
+        return 'install'
+    if environ.get('CI'):
+        return 'skip'
+    stdin = sys.stdin if stdin is None else stdin
+    stdout = sys.stdout if stdout is None else stdout
+    if not (_is_tty(stdin) and _is_tty(stdout)):
+        return 'skip'
+    return 'prompt'
+
+
+def _has_pip():
+    """True when this interpreter can run ``-m pip``."""
+    try:
+        return importlib.util.find_spec('pip') is not None
+    except Exception:
+        return False
+
+
+def install_command():
+    """The argv that installs the pinned SymPy, or None if no tool exists."""
+    if _has_pip():
+        return [sys.executable, '-m', 'pip', 'install', *INSTALL_PINS]
+    if shutil.which('uv'):
+        return ['uv', 'pip', 'install', *INSTALL_PINS]
+    return None
+
+
+def manual_install_command():
+    """The exact copy-paste install command for this machine."""
+    command = install_command()
+    if command is None:
+        command = [sys.executable, '-m', 'pip', 'install', *INSTALL_PINS]
+    return subprocess.list2cmdline(command)
+
+
+def _ask_install():
+    """Ask once; an empty answer means yes (the ``[Y/n]`` default)."""
+    try:
+        answer = input(INSTALL_PROMPT)
+    except (EOFError, KeyboardInterrupt):
+        return False
+    return answer.strip().lower() in ('', 'y', 'yes')
+
+
+def _run_install(command):
+    """Run *command*; return ``(ok, output)`` and never raise."""
+    try:
+        result = subprocess.run(command, capture_output=True, text=True)
+    except Exception as exc:
+        return False, str(exc)
+    parts = [part.strip() for part in (result.stdout, result.stderr)
+             if part and part.strip()]
+    return result.returncode == 0, '\n'.join(parts)
+
+
+def _install_and_retry():
+    """Install SymPy from source and import it; None when that fails.
+
+    On failure the module-level ``_failure`` is set to a readable
+    message plus an actionable hint, so callers raise
+    :class:`SymbolicUnavailable` instead of a raw traceback.
+    """
+    global _failed, _failure
+    command = manual_install_command()
+    decision = install_decision()
+
+    if decision == 'skip':
+        reason = ('Automatic install is disabled (non-interactive terminal '
+                  f'or {AUTO_INSTALL_ENV}=0).')
+    elif decision == 'prompt' and not _ask_install():
+        reason = 'Installation was declined.'
+    else:
+        argv = install_command()
+        if argv is None:
+            reason = ('pip is not available in this interpreter and uv is '
+                      'not on PATH.')
+        else:
+            ok, output = _run_install(argv)
+            if not ok:
+                detail = output or 'the installer exited with an error.'
+                message = (
+                    'Symbolic mode could not install SymPy automatically.\n'
+                    f'{detail}\n'
+                    f'Install it by hand with:\n  {command}')
+                _failed = True
+                _failure = (message,
+                            f'Install it by hand with:\n  {command}')
+                return None
+            try:
+                return _import_sympy()
+            except Exception as exc:
+                message = (
+                    'SymPy was installed but still cannot be imported.\n'
+                    f'{exc}\n'
+                    f'Try installing it by hand with:\n  {command}')
+                _failed = True
+                _failure = (message,
+                            f'Install it by hand with:\n  {command}')
+                return None
+
+    message = (
+        'Symbolic evaluation needs the optional SymPy backend.\n'
+        f'{reason}\n'
+        f'Install it with:\n  {command}')
+    _failed = True
+    _failure = (message, f'Install it with:\n  {command}')
+    return None
+
+
 def load_sympy():
-    """Import and return SymPy once; raise SymbolicUnavailable on failure."""
+    """Import and return SymPy once; raise SymbolicUnavailable on failure.
+
+    Frozen builds load the optional add-on and never install anything.
+    Source checkouts offer a one-time pinned install when SymPy is
+    missing (see :func:`install_decision`), then retry the import.
+    """
     global _sympy, _failed, _failure
     if _sympy is not None:
         return _sympy
@@ -59,19 +217,28 @@ def load_sympy():
         if addon_path not in sys.path:
             sys.path.insert(0, addon_path)
     try:
-        import sympy  # noqa: F401 - imported lazily on purpose
+        sympy = _import_sympy()
     except Exception as exc:
-        _failed = True
         if addon_path is not None:
+            # Frozen build: never pip install. Point at the installer.
+            _failed = True
             _failure = (
                 'the symbolic engine could not be loaded',
                 f'{addon_path}: {exc}\n'
                 f'Reinstall the "{addon.INSTALL_COMPONENT}" component.')
-        else:
-            _failure = (INSTALL_HINT, INSTALL_HINT)
+            raise SymbolicUnavailable(*_failure) from None
+        if isinstance(exc, ImportError):
+            sympy = _install_and_retry()
+            if sympy is not None:
+                _sympy = sympy
+                return _sympy
+            raise SymbolicUnavailable(*_failure) from None
+        _failed = True
+        _failure = (INSTALL_HINT, INSTALL_HINT)
         raise SymbolicUnavailable(*_failure) from None
     _sympy = sympy
     return _sympy
+
 
 
 def is_available():

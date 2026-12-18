@@ -18,6 +18,18 @@ for those.
   variables, function definitions, `ans`, continuation prompts, meta
   commands (`:help`, `:vars`, `:tex`, `:load`, `:mode`, ...) and
   mod-driven `*command(...)` evaluation.
+- Source checkouts auto-install the symbolic engine on first use: if
+  SymPy is missing, `ezmath repl` asks once (interactive terminals only)
+  and installs the pinned SymPy 1.14.0 + mpmath 1.3.0 with the current
+  interpreter, falling back to `uv pip install` when pip is absent.
+  `EZMATH_AUTO_INSTALL=1` installs without asking and `=0` only prints
+  the command; frozen builds never run pip and keep pointing at the
+  installer's symbolic component.
+- `scripts/extract_changelog.py` prints one `CHANGELOG.md` section body
+  for GitHub release notes, and `scripts/bump_version.py --check`
+  verifies the changelog has a section for the current version. Stable
+  and nightly release bodies now come from `CHANGELOG.md` instead of
+  auto-generated notes.
 - A numeric NumPy backend (vectors, matrices, trigonometry, sums, ...)
   and an optional SymPy backend (`diff`, `integrate`, `solve`,
   `simplify`, `expand`, `factor`, `limit`) installed with

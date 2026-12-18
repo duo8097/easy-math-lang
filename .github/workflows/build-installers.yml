@@ -796,6 +796,18 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      # The release body is always the CHANGELOG.md section for this tag,
+      # never GitHub's auto-generated notes. This runs before the artifact
+      # download so a missing/empty section fails the job early.
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          set -euo pipefail
+          python3 scripts/extract_changelog.py "${GITHUB_REF_NAME#v}" > release-notes.md
+          cat release-notes.md
+
       - name: Download installer artifacts
         uses: actions/download-artifact@v8
         with:
@@ -840,7 +852,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           files: release-files/*
-          generate_release_notes: true
+          body_path: release-notes.md
           prerelease: ${{ contains(github.ref_name, '-') }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
