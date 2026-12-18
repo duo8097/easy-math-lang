@@ -142,6 +142,11 @@ If your change affects users, update in the same PR:
 | Internal restructuring | `docs/architecture.md` |
 | Anything user-visible | `CHANGELOG.md` (Unreleased section) |
 
+Write changelog entries under `## [Unreleased]` in **every** PR that
+changes user-visible behavior - not only in the release PR.
+`scripts/bump_version.py` moves them into the dated release section at
+release time.
+
 - If your change edits headings in a long doc
   (`docs/algebra.md`, `docs/architecture.md`, `docs/cheatsheet.md`,
   `docs/editor.md`, `docs/geometry.md`, `docs/installation.md`,
@@ -163,7 +168,8 @@ Checklist:
       windows**, Python 3.12, `tests/test_packaged_build.py` ignored).
 - [ ] New behavior has tests; fixed bugs have a regression test.
 - [ ] User-facing docs updated (table above).
-- [ ] `CHANGELOG.md` updated (Unreleased section) for user-visible changes.
+- [ ] `CHANGELOG.md` updated: write entries under `## [Unreleased]`
+      in every PR that changes user-visible behavior.
 - [ ] No new runtime dependencies without prior discussion — this
       project is small on purpose (and frozen-binary size matters).
 - [ ] Commit messages are short sentences describing the effect
@@ -192,7 +198,9 @@ uv run python scripts/bump_version.py patch --dry-run   # preview the diff
 The flow:
 
 1. Add your changes to `CHANGELOG.md` under `## [Unreleased]` (and mirror
-   nothing by hand — the script moves the section for you).
+   nothing by hand — the script moves the section for you). Write
+   changelog entries under `## [Unreleased]` in every PR, not just the
+   release PR.
 2. Run the bump command. Review the printed diff (`--dry-run` first if
    you like): it must touch exactly the release files it lists.
 3. `bump_version.py --commit` makes one `chore(release): vX.Y.Z` commit
@@ -207,8 +215,11 @@ The flow:
 
 6. `build-installers.yml` publishes the GitHub Release from the tag
    (tag guard: `scripts/check_tag_version.py` fails the build when the
-   tag and any synced location disagrees with `pyproject.toml`). Tags
-   containing `-` (e.g. `v7.1.0-rc.1`) publish as prereleases.
+   tag and any synced location disagrees with `pyproject.toml`). The
+   release body is the `CHANGELOG.md` section for the tag's version,
+   extracted by `scripts/extract_changelog.py`; a missing or empty
+   section fails the release job. Tags containing `-` (e.g.
+   `v7.1.0-rc.1`) publish as prereleases.
 
 The bump refuses a version that is not strictly greater than the
 current one (pass `--force` to override, or when the changelog's

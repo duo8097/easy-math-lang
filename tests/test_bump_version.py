@@ -377,3 +377,49 @@ def test_mismatches_detect_stale_tree(temp_repo):
         update_py.read_text().replace('7.0.0', '6.0.0'), encoding='utf-8')
     mismatches = bump_version.find_version_mismatches(temp_repo)
     assert any('FALLBACK_VERSION' in label for _path, label, _found in mismatches)
+
+
+# --------------------------------------------------------------------------
+# --check (read-only changelog guard for CI)
+# --------------------------------------------------------------------------
+
+def test_check_passes_for_current_version(temp_repo, capsys):
+    before = _snapshot_tree(temp_repo)
+    assert _run(temp_repo, '--check') == 0
+    assert '7.0.0' in capsys.readouterr().out
+    assert _snapshot_tree(temp_repo) == before
+
+
+def test_check_reports_a_missing_release_section(temp_repo, capsys):
+    _write(temp_repo, 'CHANGELOG.md', (
+        '# Changelog\n\n## [Unreleased]\n\n'
+        '[Unreleased]: https://github.com/duo8097/easy-math-lang/'
+        'compare/v7.0.0...HEAD\n'))
+    assert _run(temp_repo, '--check') == 1
+    assert 'no "## [7.0.0]' in capsys.readouterr().err
+
+
+def test_check_reports_a_stale_unreleased_link(temp_repo, capsys):
+    path = temp_repo / 'CHANGELOG.md'
+    path.write_text(
+        path.read_text().replace('compare/v7.0.0...HEAD',
+                                 'compare/v6.0.0...HEAD'),
+        encoding='utf-8')
+    assert _run(temp_repo, '--check') == 1
+    assert 'compare from v7.0.0' in capsys.readouterr().err
+
+
+def test_check_reports_duplicate_unreleased_headings(temp_repo, capsys):
+    path = temp_repo / 'CHANGELOG.md'
+    path.write_text(
+        path.read_text().replace('## [7.0.0]', '## [Unreleased]\n\n## [7.0.0]', 1),
+        encoding='utf-8')
+    assert _run(temp_repo, '--check') == 1
+    assert 'more than one' in capsys.readouterr().err
+
+
+def test_target_is_required_without_check(temp_repo):
+    with pytest.raises(SystemExit) as info:
+        _run(temp_repo)
+    assert info.value.code == 2
+

@@ -42,5 +42,8 @@ jobs:
       - name: Install project dependencies
         run: uv sync --frozen
 
+      - name: Check CHANGELOG has a section for the current version
+        run: uv run --frozen python scripts/bump_version.py --check
+
       - name: Run test suite (excluding opt-in packaged-build tests)
         run: uv run --frozen pytest tests/ --ignore=tests/test_packaged_build.py -q
