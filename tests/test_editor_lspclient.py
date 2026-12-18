@@ -87,6 +87,13 @@ def test_full_session(qapp):
         client.stop()
         pump_until(lambda: client.state == 'stopped', 'shutdown handshake')
     assert client.state == 'stopped'
+    # The 2s exit watchdog must be released with the process. When it
+    # stayed armed it fired after the process was reaped and deleting it
+    # aborted the interpreter (seen as a stuck ubuntu CI job).
+    assert client._stop_timer is None
+    loop = QtCore.QEventLoop()
+    QtCore.QTimer.singleShot(2100, loop.quit)
+    loop.exec()
 
 
 def test_request_timeout_without_response(qapp):

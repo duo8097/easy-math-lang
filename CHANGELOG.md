@@ -65,6 +65,10 @@ for those.
   documentation index.
 
 ### Fixed
+- The editor's LSP client now stops and releases its 2-second exit
+  watchdog as soon as the language server process ends. A watchdog left
+  armed after the process was reaped could abort the whole process, which
+  in CI showed up as a stuck Ubuntu test job.
 - Closing the editor while a preview compile is still running no longer
   force-terminates the worker thread. The thread is detached and cleaned
   up when it finishes, avoiding a rare hard crash during shutdown.

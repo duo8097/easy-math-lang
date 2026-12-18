@@ -36,7 +36,19 @@ class LspClient(QtCore.QObject):
         self._framing = protocol.FramingBuffer()
         self._ids = itertools.count(1)
         self._pending = {}  # id -> (callback, QTimer)
+        self._stop_timer = None  # watchdog started by _finish_stop
         self._state = 'stopped'  # stopped|starting|connected|stopping
+
+    def _cancel_stop_timer(self):
+        """Stop and release the exit watchdog, if it is still armed."""
+        timer, self._stop_timer = self._stop_timer, None
+        if timer is None:
+            return
+        try:
+            timer.stop()
+            timer.deleteLater()
+        except RuntimeError:  # Qt object already deleted
+            pass
 
     # ------------------------------------------------------------------
     # Process lifecycle
@@ -133,11 +145,13 @@ class LspClient(QtCore.QObject):
             except Exception:  # noqa: BLE001 - already going away
                 pass
             try:
+                self._cancel_stop_timer()
                 timer = QtCore.QTimer(self)
                 timer.setSingleShot(True)
                 timer.timeout.connect(lambda: self._ensure_reaped(process))
                 timer.timeout.connect(timer.deleteLater)
                 timer.start(2000)
+                self._stop_timer = timer
             except RuntimeError:
                 # Owner already deleted; reap synchronously.
                 self._ensure_reaped(process)
@@ -159,6 +173,7 @@ class LspClient(QtCore.QObject):
         on shutdown always terminates.
         """
         process, self._process = self._process, None
+        self._cancel_stop_timer()
         self._fail_all_pending('client aborted')
         if process is not None:
             try:
@@ -397,6 +412,7 @@ class LspClient(QtCore.QObject):
         self.server_started.emit()
 
     def _on_finished(self, exit_code, _status):
+        self._cancel_stop_timer()
         if self._process is None and self._state == 'stopped':
             # Already aborted/reaped; avoid double disconnected + spurious error.
             return
