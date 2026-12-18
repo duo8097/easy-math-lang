@@ -109,6 +109,9 @@ META_HELP = {
              'run a .ezmath file or load a .toml mod', ':load notes.ezmath'),
     'mode': ((), ':mode [numeric|symbolic|auto]',
              'show or change the evaluation mode', ':mode numeric'),
+    'install-symbolic': ((), ':install-symbolic',
+                         'ask again to install the symbolic engine',
+                         ':install-symbolic'),
     'quit': ((':q', ':exit'), ':quit',
              'leave the console (Ctrl-D also works)', ':quit'),
 }
