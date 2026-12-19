@@ -79,6 +79,10 @@ packages = ["src/compiler", "src/common", "src/editor", "src/geometry", "src/lsp
 # --dist load because concurrent pylsp subprocesses oversubscribe the CPU.
 # Disable with -p no:xdist -o addopts= for serial debugging.
 addopts = "-n auto --dist loadfile"
+# If a test blocks for two minutes, dump every thread's stack. A stuck
+# xdist worker then names the test it is running instead of leaving the
+# log at a bare "98%" until the job is canceled.
+faulthandler_timeout = 120
 
 [dependency-groups]
 dev = [
