@@ -15,6 +15,10 @@ jobs:
         # on real macOS runners.
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    # A hung xdist worker used to sit until GitHub's 6-hour default.
+    # With faulthandler_timeout in pyproject.toml the log gets stacks
+    # after two minutes, and this cap fails the job much sooner.
+    timeout-minutes: 30
     env:
       QT_QPA_PLATFORM: offscreen
 
