@@ -53,6 +53,12 @@ for those.
   details, ezmath-style output (`^` powers, `x = 2` from `solve`, 12-digit
   floats, aligned matrix grids), translated syntax errors with accurate
   carets, and interruptible long symbolic computations.
+- REPL numbers are exact by default: rational arithmetic stays a fraction
+  (`1/2`, `1/3 + 1/6` -> `1/2`), decimal literals are read as exact
+  rationals (`0.1` is `1/10`) and only irrational results fall back to
+  decimals. `:mode exact|float` switches number modes, `:frac` toggles an
+  optional decimal hint, and huge exponents are refused with a clear
+  error instead of hanging the console.
 - Development: bumped `pytest-xdist` from 3.8.0 to 3.9.0.
 - Nightly installer pre-releases: `nightly.yml` builds each push to
   `nightly` once (Windows/macOS/Linux/Arch installers) and publishes
