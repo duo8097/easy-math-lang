@@ -8,6 +8,7 @@ anything pays nothing.
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 
 _numpy = None
 
@@ -107,7 +108,117 @@ def _scalarize(value):
     return value
 
 
-def format_value(value):
+# ----------------------------------------------------------------------
+# Exact numbers (fractions)
+# ----------------------------------------------------------------------
+
+
+def as_fraction(value):
+    """Exact rational form of a numeric literal, or None.
+
+    Decimal literals are read through their shortest text form, so
+    ``0.1`` becomes ``1/10`` instead of the binary float that is only
+    close to it. Infinities and NaNs have no exact form.
+    """
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, bool):
+        return Fraction(int(value))
+    if isinstance(value, int):
+        return Fraction(value)
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            return None
+        return Fraction(str(value))
+    return None
+
+
+def exact_root(n, value):
+    """Exact rational ``n``-th root of *value*, or None when irrational.
+
+    ``sqrt(9)`` and ``sqrt(1/4)`` become ``3`` and ``1/2``; ``sqrt(2)``
+    returns None so the caller can fall back to its float function.
+    """
+    if isinstance(n, Fraction):
+        if n.denominator != 1:
+            return None
+        n = n.numerator
+    elif isinstance(n, float) and n.is_integer():
+        n = int(n)
+    if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
+        return None
+    fraction = as_fraction(value)
+    if fraction is None:
+        return None
+    if fraction == 0:
+        return Fraction(0)
+    negative = fraction < 0
+    if negative and n % 2 == 0:
+        return None
+    numerator = abs(fraction.numerator)
+    denominator = fraction.denominator
+    root_numerator = _integer_nth_root(numerator, n)
+    root_denominator = _integer_nth_root(denominator, n)
+    if root_numerator ** n != numerator:
+        return None
+    if root_denominator ** n != denominator:
+        return None
+    if negative:
+        root_numerator = -root_numerator
+    return Fraction(root_numerator, root_denominator)
+
+
+def _integer_nth_root(value, n):
+    """Largest integer ``r`` with ``r ** n <= value`` (value >= 0)."""
+    if value < 2:
+        return value
+    guess = 1 << ((value.bit_length() + n - 1) // n)
+    while True:
+        next_guess = ((n - 1) * guess + value // guess ** (n - 1)) // n
+        if next_guess >= guess:
+            break
+        guess = next_guess
+    while guess ** n > value:
+        guess -= 1
+    while (guess + 1) ** n <= value:
+        guess += 1
+    return guess
+
+
+def fraction_decimal(value, digits=12):
+    """Short decimal approximation of a Fraction, or None when useless."""
+    try:
+        number = float(value)
+    except (OverflowError, ValueError):
+        return None
+    if not math.isfinite(number):
+        return None
+    if number == 0 and value != 0:
+        # Underflow would show a misleading "0".
+        return None
+    text = _format_float(number)
+    if value != 0 and text in ('0', '-0'):
+        # The float formatter snaps tiny values to zero; skip the hint.
+        return None
+    return text
+
+
+def format_fraction(value, decimal_hint=False):
+    """``a/b`` text for a Fraction, optionally with a decimal hint.
+
+    ``Fraction`` already normalizes (lowest terms, positive denominator)
+    and prints a whole number without ``/1``.
+    """
+    text = str(value)
+    if not decimal_hint:
+        return text
+    approximation = fraction_decimal(value)
+    if approximation is None or approximation == text:
+        return text
+    return f'{text}  ≈ {approximation}'
+
+
+def format_value(value, decimal_hint=False):
     """Human-readable text for a numeric result."""
     module = type(value).__module__ or ''
     if module.startswith('numpy'):
@@ -127,6 +238,8 @@ def format_value(value):
             value = value.item()
     if isinstance(value, bool):
         return 'True' if value else 'False'
+    if isinstance(value, Fraction):
+        return format_fraction(value, decimal_hint)
     if isinstance(value, int):
         return str(value)
     if isinstance(value, float):

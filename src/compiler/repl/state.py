@@ -11,8 +11,12 @@ from __future__ import annotations
 from ..command_registry import DEFAULT_REGISTRY
 from ..state import CompileContext
 
-#: Evaluation modes accepted by ``:mode`` and ``ReplSession.set_mode``.
+#: Backend modes accepted by ``:mode`` and ``ReplSession.set_mode``.
 MODES = ('auto', 'numeric', 'symbolic')
+#: Number modes accepted by ``:mode`` and ``ReplSession.set_number_mode``.
+NUMBER_MODES = ('exact', 'float')
+#: Every value ``:mode`` accepts, in help order.
+ALL_MODES = MODES + NUMBER_MODES
 
 
 def value_to_source(value):
@@ -68,12 +72,15 @@ class UserFunction:
 
 
 class ReplSession:
-    """Variables, functions, answer and mode for one REPL run."""
+    """Variables, functions, answer and modes for one REPL run."""
 
-    def __init__(self, registry=None, mode='auto'):
+    def __init__(self, registry=None, mode='auto', number_mode='exact'):
         self.registry = registry or DEFAULT_REGISTRY
         self.mode = 'auto'
+        self.number_mode = 'exact'
+        self.decimal_hint = False
         self.set_mode(mode)
+        self.set_number_mode(number_mode)
         self.variables = {}
         self.functions = {}
         self.ans = None
@@ -85,7 +92,7 @@ class ReplSession:
     # -- state ---------------------------------------------------------
 
     def set_mode(self, mode):
-        """Set the evaluation mode; raises ValueError on an unknown one."""
+        """Set the backend mode; raises ValueError on an unknown one."""
         text = str(mode or '').strip().lower()
         if text not in MODES:
             from .catalog import suggest
@@ -95,12 +102,51 @@ class ReplSession:
                 f'unknown mode {mode!r}{hint} use one of: {", ".join(MODES)}')
         self.mode = text
 
+    def set_number_mode(self, mode):
+        """Set the number mode (``exact`` or ``float``)."""
+        text = str(mode or '').strip().lower()
+        if text not in NUMBER_MODES:
+            from .catalog import suggest
+            closest = suggest(text, NUMBER_MODES)
+            hint = f' - did you mean {closest!r}?' if closest else ''
+            raise ValueError(
+                f'unknown number mode {mode!r}{hint} use one of: '
+                f'{", ".join(NUMBER_MODES)}')
+        self.number_mode = text
+
+    def set_option(self, option):
+        """Set a ``:mode`` value: a backend mode or a number mode."""
+        text = str(option or '').strip().lower()
+        if text in NUMBER_MODES:
+            self.set_number_mode(text)
+            return
+        if text in MODES:
+            self.set_mode(text)
+            return
+        from .catalog import suggest
+        closest = suggest(text, ALL_MODES)
+        hint = f' - did you mean {closest!r}?' if closest else ''
+        raise ValueError(
+            f'unknown mode {option!r}{hint} use one of: '
+            f'{", ".join(ALL_MODES)}')
+
+    def mode_summary(self):
+        """One-line description of the backend and number modes."""
+        return f'{self.mode} (numbers: {self.number_mode})'
+
+    def toggle_decimal_hint(self):
+        """Turn the decimal approximation after fractions on or off."""
+        self.decimal_hint = not self.decimal_hint
+        return self.decimal_hint
+
     def reset(self):
-        """Forget variables, functions and ``ans``; go back to auto mode."""
+        """Forget variables, functions and ``ans``; go back to the defaults."""
         self.variables.clear()
         self.functions.clear()
         self.ans = None
         self.mode = 'auto'
+        self.number_mode = 'exact'
+        self.decimal_hint = False
         self.ctx.variables.clear()
         self.ctx.defines.clear()
         self.ctx._expansion_cache = {}
