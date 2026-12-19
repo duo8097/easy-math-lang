@@ -74,6 +74,8 @@ def window(qapp):
     win._apply_theme('light')
     yield win
     win._apply_theme('light')
+    # Stop the preview worker deterministically before teardown.
+    win._shutdown_preview()
     win.close()
 
 
