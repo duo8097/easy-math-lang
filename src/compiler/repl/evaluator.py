@@ -22,11 +22,12 @@ from __future__ import annotations
 import ast
 import math
 import re
+from fractions import Fraction
 
 from ..command_registry import DEFAULT_REGISTRY
 from ..comments import strip_comments
 from ..math_commands import normalize_friendly_calls, split_top_level_args
-from ..safemath import bounded_power, preprocess_math_expr
+from ..safemath import bounded_power, power_is_too_large, preprocess_math_expr
 from . import catalog, numeric, symbolic
 from .normalize import (
     insert_implicit_multiplication, normalize_separators, tokenize,
@@ -63,18 +64,22 @@ class ReplError(Exception):
 class EvalResult:
     """One successful evaluation: the value plus the backend that made it."""
 
-    __slots__ = ('value', 'mode')
+    __slots__ = ('value', 'mode', 'exact', 'decimal_hint')
 
-    def __init__(self, value, mode):
+    def __init__(self, value, mode, exact=False, decimal_hint=False):
         self.value = value
         self.mode = mode
+        self.exact = exact
+        self.decimal_hint = decimal_hint
 
     def format(self):
         """One-line display text for the value."""
         if (symbolic.is_symbolic_value(self.value)
                 or isinstance(self.value, symbolic.SolutionSet)):
-            return symbolic.format_expr(self.value)
-        return numeric.format_value(self.value)
+            return symbolic.format_expr(
+                self.value, exact=self.exact,
+                decimal_hint=self.decimal_hint)
+        return numeric.format_value(self.value, decimal_hint=self.decimal_hint)
 
     def __repr__(self):  # pragma: no cover - debugging aid
         return f'EvalResult({self.format()!r}, mode={self.mode!r})'
@@ -148,7 +153,9 @@ def _evaluate_text(session, text, *, mode=None, local_env=None, _depth=0):
         raise ReplError(str(exc), kind='SymbolicError',
                         hint=exc.hint) from None
     value = runtime.eval_node(tree.body)
-    result = EvalResult(value, effective_mode)
+    result = EvalResult(
+        value, effective_mode, exact=session.number_mode == 'exact',
+        decimal_hint=session.decimal_hint)
     if _depth == 0:
         session.set_answer(value)
     return result
@@ -814,6 +821,7 @@ class _Runtime:
         self.session = session
         self.mode = mode
         self.numeric = mode == 'numeric'
+        self.exact = session.number_mode == 'exact'
         self.local_env = dict(local_env or {})
         self.depth = depth
         self.source_map = source_map
@@ -895,6 +903,10 @@ class _Runtime:
                         origin = None
                 return SourcedString(node.value, origin)
             if isinstance(node.value, (bool, int, float, complex)):
+                if self.exact and isinstance(node.value, float):
+                    exact = numeric.as_fraction(node.value)
+                    if exact is not None:
+                        return exact
                 return node.value
             raise ReplError(
                 f'unsupported literal {node.value!r}', kind='SyntaxError')
@@ -966,6 +978,11 @@ class _Runtime:
 
     def _adapt_value(self, value):
         """In numeric mode, turn exact symbolic numbers into numbers."""
+        if (self.numeric and not self.exact
+                and isinstance(value, Fraction)):
+            # A value stored while exact mode was active becomes a plain
+            # float after :mode float, like any other numeric input.
+            return float(value)
         if not self.numeric or not symbolic.is_symbolic_value(value):
             return value
         sp = symbolic.load_sympy()
@@ -974,6 +991,8 @@ class _Runtime:
                 f'{sp.sstr(value)} is symbolic; switch to :mode auto or '
                 f'symbolic', kind='SymbolicError',
                 hint='The numeric backend cannot evaluate free symbols.')
+        if self.exact and getattr(value, 'is_Rational', False):
+            return Fraction(int(value.p), int(value.q))
         number = complex(sp.N(value))
         return number.real if number.imag == 0 else number
 
@@ -981,6 +1000,8 @@ class _Runtime:
 
     def _binop(self, op, left, right):
         if self.numeric:
+            if self.exact:
+                return _exact_binop(op, left, right)
             return _numeric_binop(op, left, right)
         return _symbolic_binop(op, left, right)
 
@@ -1050,6 +1071,8 @@ class _Runtime:
             try:
                 if self.numeric:
                     with numeric.errstate():
+                        if self.exact:
+                            return self._exact_call(name, fn, args)
                         return fn(*args)
                 return fn(*args)
             except ReplError:
@@ -1074,6 +1097,42 @@ class _Runtime:
         raise ReplError(
             f"name '{name}' is not defined", kind='NameError', hint=hint)
 
+    def _exact_call(self, name, fn, args):
+        """Numeric call in exact mode: rational where possible, else float."""
+        if name in ('sqrt', 'cbrt') and len(args) == 1:
+            index = 2 if name == 'sqrt' else 3
+            exact = numeric.exact_root(index, args[0])
+            if exact is not None:
+                return exact
+        elif name == 'root' and len(args) == 2:
+            exact = numeric.exact_root(args[0], args[1])
+            if exact is not None:
+                return exact
+        elif name in ('abs', 'floor', 'ceil') and len(args) == 1:
+            value = args[0]
+            if _is_exact_scalar(value):
+                if name == 'abs':
+                    return abs(value)
+                if name == 'floor':
+                    return math.floor(value)
+                return math.ceil(value)
+        elif name in ('gcd', 'lcm') and len(args) == 2:
+            if all(_is_integral_scalar(item) for item in args):
+                first, second = (int(item) for item in args)
+                if name == 'gcd':
+                    return math.gcd(first, second)
+                return math.lcm(first, second)
+        elif name == 'factorial' and len(args) == 1:
+            if _is_integral_scalar(args[0]):
+                return math.factorial(int(args[0]))
+        elif name == 'binom' and len(args) == 2:
+            if all(_is_integral_scalar(item) for item in args):
+                return math.comb(int(args[0]), int(args[1]))
+        elif name in ('max', 'min') and args and all(
+                _is_exact_scalar(item) for item in args):
+            return max(args) if name == 'max' else min(args)
+        return fn(*[_coerce_fraction(arg) for arg in args])
+
     def _call_user(self, user, args):
         if len(args) != len(user.params):
             raise ReplError(
@@ -1095,11 +1154,21 @@ class _Runtime:
 
     # -- collections ---------------------------------------------------
 
+    def _array(self, values):
+        """A NumPy array, made numeric when exact cells force object dtype."""
+        np = numeric.numpy()
+        array = np.array(values)
+        if self.exact and array.dtype == object:
+            try:
+                array = array.astype(float)
+            except (TypeError, ValueError):
+                pass
+        return array
+
     def _sequence(self, node, values):
         if self.numeric:
-            np = numeric.numpy()
             if isinstance(node, ast.List):
-                return np.array(values)
+                return self._array(values)
             return tuple(values)
         sp = symbolic.load_sympy()
         converted = [symbolic.to_symbolic(value) for value in values]
@@ -1293,8 +1362,7 @@ class _Runtime:
 
     def _vec(self, *components):
         if self.numeric:
-            np = numeric.numpy()
-            value = np.array(components)
+            value = self._array(components)
             if value.ndim == 1:
                 value = value.reshape(-1, 1)
             return value
@@ -1334,8 +1402,7 @@ class _Runtime:
             raise ReplError(
                 'matrix rows have different lengths', kind='ValueError')
         if self.numeric:
-            np = numeric.numpy()
-            return np.array(rows)
+            return self._array(rows)
         sp = symbolic.load_sympy()
         return sp.Matrix([[symbolic.to_symbolic(cell) for cell in row]
                           for row in rows])
@@ -1389,6 +1456,98 @@ class _Runtime:
 # ----------------------------------------------------------------------
 # Operator helpers
 # ----------------------------------------------------------------------
+
+
+def _is_exact_scalar(value):
+    """True for the scalar types exact arithmetic understands."""
+    return isinstance(value, (int, float, complex, Fraction))
+
+
+def _is_integral_scalar(value):
+    """True when *value* is a whole number (int, Fraction or float)."""
+    if isinstance(value, bool):
+        return True
+    if isinstance(value, int):
+        return True
+    if isinstance(value, Fraction):
+        return value.denominator == 1
+    if isinstance(value, float):
+        return math.isfinite(value) and value.is_integer()
+    return False
+
+
+def _coerce_fraction(value):
+    """Turn a Fraction into a float for the NumPy/float fallback path."""
+    if isinstance(value, Fraction):
+        return float(value)
+    return value
+
+
+def _exact_binop(op, left, right):
+    """Numeric operator that keeps rational values exact where it can."""
+    if not (_is_exact_scalar(left) and _is_exact_scalar(right)):
+        return _numeric_binop(
+            op, _coerce_fraction(left), _coerce_fraction(right))
+    if isinstance(op, ast.Pow):
+        return _exact_power(left, right)
+    try:
+        if isinstance(op, ast.Add):
+            return left + right
+        if isinstance(op, ast.Sub):
+            return left - right
+        if isinstance(op, ast.Mult):
+            return left * right
+        if isinstance(op, ast.Div):
+            if _is_zero(right):
+                raise ZeroDivisionError('division by zero')
+            if isinstance(left, int) and isinstance(right, int):
+                return Fraction(left, right)
+            return left / right
+        if isinstance(op, ast.FloorDiv):
+            if _is_zero(right):
+                raise ZeroDivisionError('division by zero')
+            return left // right
+        if isinstance(op, ast.Mod):
+            if _is_zero(right):
+                raise ZeroDivisionError('division by zero')
+            return left % right
+        if isinstance(op, ast.BitOr):
+            return left | right
+        if isinstance(op, ast.BitAnd):
+            return left & right
+    except ZeroDivisionError:
+        raise ReplError('division by zero',
+                        kind='ZeroDivisionError') from None
+    except ReplError:
+        raise
+    except Exception as exc:
+        raise ReplError(str(exc), kind=type(exc).__name__) from None
+    raise ReplError(
+        f'unsupported operator {type(op).__name__}', kind='SyntaxError')
+
+
+def _exact_power(base, exponent):
+    """Power with a guard against enormous exact results."""
+    if isinstance(exponent, Fraction) and exponent.denominator == 1:
+        exponent = exponent.numerator
+    if isinstance(exponent, int) and not isinstance(exponent, bool):
+        if power_is_too_large(base, exponent):
+            raise ReplError(
+                'exponent too large', kind='ValueError',
+                hint='The exact result would be too large to display.')
+        if exponent < 0 and isinstance(base, int):
+            base = Fraction(base)
+    try:
+        return base ** exponent
+    except ZeroDivisionError:
+        raise ReplError('division by zero',
+                        kind='ZeroDivisionError') from None
+    except OverflowError as exc:
+        raise ReplError(str(exc), kind='OverflowError') from None
+    except ReplError:
+        raise
+    except Exception as exc:
+        raise ReplError(str(exc), kind=type(exc).__name__) from None
 
 
 def _numeric_binop(op, left, right):

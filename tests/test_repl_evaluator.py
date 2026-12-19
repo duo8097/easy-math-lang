@@ -35,7 +35,7 @@ def value(text, session=None, mode=None):
     ('2 + 3 * 4', '14'),
     ('(2 + 3) * 4', '20'),
     ('2^10', '1024'),
-    ('10 / 4', '2.5'),
+    ('10 / 4', '5/2'),
     ('-3 + 1', '-2'),
     ('100,000 + 1', '100001'),
 ])
@@ -53,8 +53,8 @@ def test_numeric_functions_use_the_compiler_whitelist():
 
 
 def test_math_commands_evaluate_from_the_registry():
-    assert show('*frac(1; 2)') == '0.5'
-    assert show('*fraction(3; 4)') == '0.75'
+    assert show('*frac(1; 2)') == '1/2'
+    assert show('*fraction(3; 4)') == '3/4'
     assert show('*pow(2; 8)') == '256'
     assert show('*sqrt(81)') == '9'
     assert show('*root(3; 27)') == '3'
@@ -359,8 +359,15 @@ def test_solve_shows_the_variable_name():
     assert show('solve(x^2 + 1, x)', session) == 'x = -I, x = I'
 
 
-def test_float_noise_is_hidden():
+def test_exact_decimals_hide_float_noise():
     session = symbolic_session()
+    assert show('0.1 + 0.2', session) == '3/10'
+    assert show('1/3 + 0.1', session) == '13/30'
+
+
+def test_float_mode_still_rounds_noise():
+    session = symbolic_session()
+    session.set_option('float')
     assert show('0.1 + 0.2', session) == '0.3'
     assert show('1/3 + 0.1', session) == '0.433333333333'
 

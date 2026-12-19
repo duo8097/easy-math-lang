@@ -7,7 +7,7 @@ file or building a PDF.
 ```text
 $ ezmath repl
 >>> *frac(1 ; 2)
-0.5
+1/2
 >>> x = 3
 >>> x^2 + 1
 10
@@ -19,6 +19,7 @@ $ ezmath repl
   - [Implicit multiplication](#implicit-multiplication)
   - [Separators](#separators)
 - [Numeric and symbolic modes](#numeric-and-symbolic-modes)
+  - [Exact and float numbers](#exact-and-float-numbers)
   - [How results are printed](#how-results-are-printed)
   - [The symbolic extra](#the-symbolic-extra)
   - [Installing SymPy automatically (source runs)](#installing-sympy-automatically-source-runs)
@@ -46,7 +47,7 @@ uv run ezmath repl
 Options:
 
 ```text
---mode MODE     start in auto (default), numeric or symbolic
+--mode MODE     start in auto (default), numeric, symbolic, exact or float
 --no-prompt     do not print the >>> / ... prompts
 --no-history    do not read or write the history file
 ```
@@ -73,7 +74,7 @@ changes from `>>> ` to `... ` until you close it.
 ```text
 >>> *frac(1 +
 ... 1 ; 4)
-0.5
+1/2
 ```
 
 ### Implicit multiplication
@@ -136,6 +137,50 @@ an argument separator, not a thousands comma: `max(1;234)` is `234`.
 Switch explicitly with `:mode numeric` or `:mode symbolic`; `:mode auto`
 goes back. `:mode` alone prints the current mode.
 
+### Exact and float numbers
+
+Numbers are **exact** by default: integer and rational arithmetic stays a
+fraction instead of becoming a binary float.
+
+```text
+>>> 1/2
+1/2
+>>> 1/3 + 1/6
+1/2
+>>> 6/3
+2
+>>> 0.5 + 1/3
+5/6
+```
+
+Decimal literals are exact rationals in exact mode (`0.1` is `1/10`), so
+`1/3 + 0.1` is `13/30`. Results that cannot be rational - `sqrt(2)`,
+`pi`, `e`, `sin(1)` - fall back to a decimal, while perfect roots stay
+exact (`sqrt(9)` is `3`, `sqrt(1/4)` is `1/2`). Powers with integer
+exponents stay exact too, including negative ones (`(2/3)^2` is `4/9`,
+`2^-3` is `1/8`).
+
+`:mode float` restores the old decimal behavior and `:mode exact`
+switches back. `:mode` alone prints both the backend mode and the number
+mode:
+
+```text
+>>> :mode
+Mode: auto (numbers: exact)
+>>> :mode float
+Mode: auto (numbers: float)
+```
+
+The choice lasts for the session; `:reset` returns to the defaults.
+With the SymPy backend, exact rationals use `sympy.Rational`, and an
+irrational result keeps its symbolic form plus an approximation, for
+example `sqrt(2) ≈ 1.41421356237`.
+
+`:frac` toggles an optional decimal hint after fraction results
+(`1/3  ≈ 0.333333333333`); it is off by default. Very large exponents are
+refused with a clear error instead of hanging the console
+(`2^(10^9)` reports "exponent too large").
+
 The numeric backend covers vectors, column vectors (`*vec`), matrices
 (`*matrix`, `*det`), trigonometry, logarithms, roots, sums and products.
 `@` is matrix multiplication, while `*` is element-wise.
@@ -166,10 +211,11 @@ x + 1
 
 - Powers use the ezmath spelling: `3*x^2`, never `3*x**2`.
 - `solve` names the variable: `x = 2, x = 3`, or `x = (no solution)`.
-- Exact numbers add a decimal approximation when the two differ:
-  `sqrt(2) ≈ 1.41421356237`.
-- Floats are rounded to about 12 significant digits, so `0.1 + 0.2`
-  prints `0.3` instead of `0.30000000000000004`.
+- Irrational symbolic numbers add a decimal approximation when the two
+  differ: `sqrt(2) ≈ 1.41421356237`. Exact rationals print alone in exact
+  mode (`1/2`); `:frac` adds their approximation back.
+- Float results are rounded to about 12 significant digits, so in float
+  mode `0.1 + 0.2` prints `0.3` instead of `0.30000000000000004`.
 - Column vectors and matrices stay aligned grids:
 
   ```text
@@ -333,7 +379,8 @@ arbitrary code.
 | `:reset` | Forget variables, functions and `ans` |
 | `:tex <expr>` | Show the Typst the compiler would generate |
 | `:load <file>` | Run a `.ezmath` file or load a `.toml` mod |
-| `:mode numeric\|symbolic\|auto` | Change the evaluation mode |
+| `:mode exact\|float\|numeric\|symbolic\|auto` | Change the number mode or the evaluation backend |
+| `:frac` | Toggle decimal hints after fraction results |
 | `:install-symbolic` | Forget a declined install and ask again |
 | `:quit` | Leave (Ctrl-D also works) |
 
@@ -372,6 +419,9 @@ plain input. History is stored in `~/.config/ezmath/repl_history`.
 
 - Results are text, not typeset math; use `:tex` or compile a document
   for the final PDF.
+- Exactness applies to scalar results. Vector and matrix cells are
+  stored as floats, so a fraction inside `*vec` or `*matrix` is shown
+  as a decimal.
 - `*draw(...)` blocks and other document-only constructs are not
   evaluated.
 - Symbolic simplification is SymPy's: a result may be correct but not
