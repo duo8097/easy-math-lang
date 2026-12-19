@@ -66,6 +66,8 @@ For contribution workflow and release details, read [CONTRIBUTING.md](CONTRIBUTI
   `nightly`.
 - Cut feature and fix branches from `nightly`, and open their PRs with base
   `nightly`.
+- Merge PRs with "Squash and merge" by default. The only exception is a PR
+  into `stable`, which uses "Create a merge commit".
 
 ### Releasing
 
