@@ -172,6 +172,10 @@ def _integer_nth_root(value, n):
     """Largest integer ``r`` with ``r ** n <= value`` (value >= 0)."""
     if value < 2:
         return value
+    if n >= value.bit_length():
+        # 2 ** n already exceeds value; computing guess ** (n - 1)
+        # with a huge index would allocate an enormous integer.
+        return 1
     guess = 1 << ((value.bit_length() + n - 1) // n)
     while True:
         next_guess = ((n - 1) * guess + value // guess ** (n - 1)) // n

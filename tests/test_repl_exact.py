@@ -136,6 +136,15 @@ def test_float_mode_restores_decimals_and_back():
     assert show('1/2', session) == '1/2'
 
 
+def test_float_mode_converts_stored_exact_values():
+    session = ReplSession()
+    evaluate_text(session, 'a = 1/2')
+    evaluate_text(session, 'b = 1/4')
+    session.set_option('float')
+    assert show('a + 1', session) == '1.5'
+    assert show('b + 1', session) == '1.25'
+
+
 def test_backend_mode_and_number_mode_are_independent():
     session = ReplSession()
     session.set_option('numeric')
@@ -284,6 +293,13 @@ def test_huge_exponents_are_refused():
     assert 'exponent too large' in str(info.value)
     with pytest.raises(ReplError):
         evaluate_text(ReplSession(), '(10^100)^101')
+
+
+def test_huge_root_index_is_short_circuited():
+    from compiler.repl import numeric
+
+    assert numeric._integer_nth_root(2, 10 ** 10) == 1
+    assert show('root(10^10; 2)').startswith('1.0000000000')
 
 
 def test_ordinary_large_powers_still_work():

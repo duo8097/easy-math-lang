@@ -978,6 +978,11 @@ class _Runtime:
 
     def _adapt_value(self, value):
         """In numeric mode, turn exact symbolic numbers into numbers."""
+        if (self.numeric and not self.exact
+                and isinstance(value, Fraction)):
+            # A value stored while exact mode was active becomes a plain
+            # float after :mode float, like any other numeric input.
+            return float(value)
         if not self.numeric or not symbolic.is_symbolic_value(value):
             return value
         sp = symbolic.load_sympy()
