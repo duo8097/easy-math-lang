@@ -124,6 +124,20 @@ ignore = [
 # Generated mod fixtures mix %-formatting with literal {0} placeholders.
 "tests/test_user_mods.py" = ["E402", "UP031"]
 
+[tool.pyright]
+# Type-check first-party source only: tests and scripts are covered by ruff.
+include = ["src"]
+# The Qt editor is excluded for now: PySide6's stubs omit the flat enum
+# aliases the code uses (Qt.LeftDockWidgetArea vs Qt.DockWidgetArea...),
+# which produced 227 false positives. Revisit once a stub strategy exists.
+exclude = ["vendor", "site", "build", "dist", "src/editor"]
+pythonVersion = "3.12"
+typeCheckingMode = "basic"
+# Resolve third-party imports (PySide6, numpy, pygls, ...) against the
+# uv-managed environment instead of the system interpreter.
+venvPath = "."
+venv = ".venv"
+
 [dependency-groups]
 dev = [
     "bandit>=1.9.4",

@@ -55,6 +55,7 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+from typing import Any
 
 from . import update as _update
 from .update import (
@@ -148,7 +149,7 @@ def _default_opener():
     return urllib.request.build_opener(_AllowlistRedirectHandler())
 
 
-def _open(opener_or_none, request, timeout):
+def _open(opener_or_none, request, timeout) -> Any:
     opener = opener_or_none or _default_opener()
     if callable(opener):
         return opener(request, timeout=timeout)

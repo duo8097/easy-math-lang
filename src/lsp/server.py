@@ -184,7 +184,7 @@ def analyze_and_publish(ls, store, uri, cache=None):
             diags = []
         else:
             key = (uri, ver, text) if cache is not None else None
-            if key is not None:
+            if key is not None and cache is not None:
                 diags = cache.get(key)
                 if diags is None:
                     diags = cache[key] = _diagnostics_for(text, uri)

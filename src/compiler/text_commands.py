@@ -21,6 +21,7 @@ same protocol as plots.
 
 import os
 import re
+from typing import cast
 
 from .diagnostics import _call_pattern, report, source_col_for
 
@@ -301,7 +302,8 @@ def _expand_images(ctx, text, line_no, placeholders, _allow=True):
             out.append(text[pos:])
             break
         if found[0] == 'unclosed':
-            _, call_start, inner_start, _, _ = found
+            # Tagged union: 'unclosed' results carry a different arity.
+            _, call_start, inner_start, _, _ = found  # pyright: ignore[reportAssignmentType]
             col, end_col = source_col_for(line_no, _call_pattern('image'), image_occurrence)
             image_occurrence += 1
             report(
@@ -313,7 +315,7 @@ def _expand_images(ctx, text, line_no, placeholders, _allow=True):
             out.append(text[pos:inner_start])
             pos = inner_start
             continue
-        _call_start, _inner_start, call_end, inner_raw = found
+        _call_start, _inner_start, call_end, inner_raw = found  # pyright: ignore[reportAssignmentType]
         col, end_col = source_col_for(line_no, _call_pattern('image'), image_occurrence)
         image_occurrence += 1
         out.append(text[pos:_call_start])
@@ -378,6 +380,8 @@ def _expand_images(ctx, text, line_no, placeholders, _allow=True):
             # Typst (its project root is the .typ's directory) — stage a
             # copy inside the build tree instead, keeping names distinct
             # across source paths (also used by the editor's preview).
+            # The error branch above guarantees a path was resolved.
+            abs_path = cast(str, abs_path)
             import hashlib
             import shutil
             digest = hashlib.sha256(os.fsencode(os.path.abspath(abs_path))).hexdigest()[:12]

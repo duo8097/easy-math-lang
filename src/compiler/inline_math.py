@@ -166,7 +166,8 @@ def _expand_matrices_in_math(ctx, text, line_no):
             out.append(text[pos:])
             break
         if found[0] == 'unclosed':
-            _, name, call_start, inner_start, _, _ = found
+            # Tagged union: 'unclosed' results carry a different arity.
+            _, name, call_start, inner_start, _, _ = found  # pyright: ignore[reportAssignmentType]
             # Only matrices are expanded here; tables warn upstream.
             if name in ('matrix', 'mat'):
                 report(
@@ -176,7 +177,7 @@ def _expand_matrices_in_math(ctx, text, line_no):
             out.append(text[pos:inner_start])
             pos = inner_start
             continue
-        name, call_start, _s, call_end, inner_raw = found
+        name, call_start, _s, call_end, inner_raw = found  # pyright: ignore[reportAssignmentType]
         if name not in ('matrix', 'mat'):
             # Leave tables/other calls for the caller (tables warn).
             out.append(text[pos:call_end])

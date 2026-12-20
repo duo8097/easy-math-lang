@@ -12,7 +12,8 @@ import re
 try:
     from typst_bundle import cetz_spec, vendored_packages_dir
 except ImportError:  # embedded layout: sources imported as one package
-    from ..typst_bundle import cetz_spec, vendored_packages_dir
+    # This relative fallback only exists in the embedded layout.
+    from ..typst_bundle import cetz_spec, vendored_packages_dir  # pyright: ignore[reportMissingImports]
 
 from .. import plots as _plots
 from .. import tables as _tables
@@ -150,7 +151,8 @@ def _expand_tables_and_matrices(ctx, text, line_no, depth):
             out.append(text[pos:])
             break
         if found[0] == 'unclosed':
-            _, name, call_start, inner_start, _, _ = found
+            # Tagged union: 'unclosed' results carry a different arity.
+            _, name, call_start, inner_start, _, _ = found  # pyright: ignore[reportAssignmentType]
             occurrence = table_seen.get(name, 0)
             table_seen[name] = occurrence + 1
             col, end_col = source_col_for(line_no, _call_pattern(name), occurrence)
@@ -163,7 +165,7 @@ def _expand_tables_and_matrices(ctx, text, line_no, depth):
             out.append(text[pos:inner_start])
             pos = inner_start
             continue
-        name, call_start, _inner_start, call_end, inner_raw = found
+        name, call_start, _inner_start, call_end, inner_raw = found  # pyright: ignore[reportAssignmentType]
         table_seen[name] = table_seen.get(name, 0) + 1
         out.append(text[pos:call_start])
         if _tables.is_table_call(name):
@@ -307,7 +309,8 @@ def _expand_plots(ctx, text, line_no, _allow=True):
             out.append(text[pos:])
             break
         if found[0] == 'unclosed':
-            _, call_start, inner_start, _, _ = found
+            # Tagged union: 'unclosed' results carry a different arity.
+            _, call_start, inner_start, _, _ = found  # pyright: ignore[reportAssignmentType]
             col, end_col = source_col_for(line_no, _call_pattern('plot'), plot_seen)
             plot_seen += 1
             report(
@@ -319,7 +322,7 @@ def _expand_plots(ctx, text, line_no, _allow=True):
             out.append(text[pos:inner_start])
             pos = inner_start
             continue
-        _call_start, _inner_start, call_end, inner_raw = found
+        _call_start, _inner_start, call_end, inner_raw = found  # pyright: ignore[reportAssignmentType]
         col, end_col = source_col_for(line_no, _call_pattern('plot'), plot_seen)
         plot_seen += 1
         out.append(text[pos:_call_start])
@@ -849,7 +852,7 @@ def _parse_draw_safe(block_text, line_no=None):
         import geometry
     except ImportError:
         try:
-            from .. import geometry
+            from .. import geometry  # pyright: ignore[reportAttributeAccessIssue]  # embedded layout only
         except ImportError as e:
             report('Error', line_no or None,
                    f'geometry support missing ({e}) — draw skipped')

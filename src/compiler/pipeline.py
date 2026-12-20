@@ -38,6 +38,7 @@ docs/architecture.md.
 import os
 import sys
 import threading
+from typing import Any
 
 # The `typst` PDF backend is imported lazily by _require_typst() on first
 # export so processes that never compile (editor startup, LSP-only runs)
@@ -474,14 +475,14 @@ def _run_typst_export(typst_file, output_path, fmt, ppi, input_str='',
         except OSError as e:
             print(f'\n[ERROR] Typst export failed: {e}', file=sys.stderr)
             return False
-    if _require_typst() is None:
+    _backend = _require_typst()
+    if _backend is None:
         print(
             '\n[ERROR] The `typst` Python package is not installed.\n'
             'Run `uv sync` to install it, then retry.',
             file=sys.stderr,
         )
         return False
-    _backend = typst
     if ppi is not None and fmt != 'png':
         report(
             'Warning', None,
@@ -491,7 +492,7 @@ def _run_typst_export(typst_file, output_path, fmt, ppi, input_str='',
         parent = os.path.dirname(os.path.abspath(output_path))
         if parent:
             os.makedirs(parent, exist_ok=True)
-        kwargs = {'ignore_system_fonts': True}
+        kwargs: dict[str, Any] = {'ignore_system_fonts': True}
         if fmt != 'pdf':
             kwargs['format'] = fmt
         if fmt == 'png' and ppi is not None:

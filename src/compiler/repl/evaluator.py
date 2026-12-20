@@ -1417,7 +1417,8 @@ class _Runtime:
                 return np.linalg.det(value)
             except np.linalg.LinAlgError as exc:
                 raise ReplError(str(exc), kind='ValueError') from None
-        return value.det()
+        # Non-numeric matrices are SymPy objects (the optional extra).
+        return value.det()  # pyright: ignore[reportAttributeAccessIssue]
 
     def _set_literal(self, inner):
         text = inner if isinstance(inner, SourcedString) else str(inner)

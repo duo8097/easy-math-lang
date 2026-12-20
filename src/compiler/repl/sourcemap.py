@@ -21,6 +21,8 @@ class SourcedString(str):
     later nested evaluation report errors against the original line.
     """
 
+    origin: object
+
     def __new__(cls, value, origin=None):
         obj = super().__new__(cls, value)
         obj.origin = origin

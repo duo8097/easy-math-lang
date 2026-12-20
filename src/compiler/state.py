@@ -17,6 +17,13 @@ class CompileContext:
         self._mod_expansion_count = 0
         self._mod_expanded_chars = 0
         self._mod_expansion_aborted = False
+        # Set by the LSP analysis pass so a second *doc_title(...) warns.
+        self._doc_title_seen = False
+        # Per-compile memo for <variable> expansion (compiler/variables.py).
+        self._expansion_cache: dict = {}
+        # Staging locations set by the pipeline for *image / *plot output.
+        self.plot_dir: str | None = None
+        self.image_base_dir: str | None = None
         # Absolute .eml path for SourceSpans (set per compile_ezmath run).
         self.source_file = ''
         # Original .ezmath source, one entry per line (no newlines), and

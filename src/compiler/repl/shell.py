@@ -198,7 +198,7 @@ class ReplShell:
             return
         try:
             os.makedirs(os.path.dirname(self.history_file), exist_ok=True)
-            readline.read_history_file(self.history_file)
+            readline.read_history_file(self.history_file)  # pyright: ignore[reportAttributeAccessIssue]  # platform readline backend
         except OSError:
             pass
 
@@ -206,7 +206,7 @@ class ReplShell:
         if self._readline is None or not self.history_file:
             return
         try:
-            self._readline.write_history_file(self.history_file)
+            self._readline.write_history_file(self.history_file)  # pyright: ignore[reportAttributeAccessIssue]  # platform readline backend
         except OSError:
             pass
 

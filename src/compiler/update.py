@@ -303,6 +303,7 @@ class ReleaseInfo:
             assets.append(ReleaseAsset(name.strip(), url.strip(),
                                        max(0, size)))
         notes = data.get('notes') if isinstance(data.get('notes'), str) else ''
+        notes = notes or ''
         version = normalize_version(str(data.get('version') or ''))
         _version_key(version)  # raises UpdateCheckError on garbage
         return cls(
@@ -335,7 +336,7 @@ def parse_release_info(data, notes_limit=NOTES_LIMIT):
         if not isinstance(url_, str) or not url_.strip():
             continue
         try:
-            size = int(item.get('size'))
+            size = int(item.get('size') or 0)
         except (TypeError, ValueError):
             size = 0
         assets.append(ReleaseAsset(name.strip(), url_.strip(),
