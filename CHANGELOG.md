@@ -12,6 +12,8 @@ for those.
 
 ## [Unreleased]
 
+## [8.1.1] - 2026-12-20
+
 ### Added
 - `ezmath repl` (also `easy-math-lang repl`): an interactive calculator
   console that reuses the compiler's syntax front end. It supports
@@ -512,7 +514,8 @@ for those.
   editor export asset handling, `//` comment stripping, plot/variable
   edge cases (PR #1).
 
-[Unreleased]: https://github.com/duo8097/easy-math-lang/compare/v8.0.4...HEAD
+[Unreleased]: https://github.com/duo8097/easy-math-lang/compare/v8.1.1...HEAD
+[8.1.1]: https://github.com/duo8097/easy-math-lang/compare/v8.0.4...v8.1.1
 [8.0.4]: https://github.com/duo8097/easy-math-lang/compare/v8.0.3...v8.0.4
 [8.0.3]: https://github.com/duo8097/easy-math-lang/compare/v8.0.2...v8.0.3
 [8.0.2]: https://github.com/duo8097/easy-math-lang/compare/v8.0.1...v8.0.2
