@@ -193,6 +193,11 @@ def test_no_color_empty_env_disables_ansi(tmp_path, monkeypatch, capsys):
 def test_tty_gets_ansi_but_first_line_stays_plain(monkeypatch, capsys):
     import io
 
+    # An ambient NO_COLOR (some terminals/CI shells export it) must not
+    # leak into this test: it is about color on a TTY, and the NO_COLOR
+    # behavior has its own test above.
+    monkeypatch.delenv("NO_COLOR", raising=False)
+
     class FakeTty(io.StringIO):
         def isatty(self):
             return True
