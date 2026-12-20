@@ -14,6 +14,27 @@ for those.
 
 ## [8.1.1] - 2026-12-20
 
+### Changed
+- REPL numbers are exact by default: rational arithmetic stays a fraction
+  (`1/2`, `1/3 + 1/6` -> `1/2`), decimal literals are read as exact
+  rationals (`0.1` is `1/10`) and only irrational results fall back to
+  decimals. `:mode exact|float` switches number modes, `:frac` toggles an
+  optional decimal hint, and huge exponents are refused with a clear
+  error instead of hanging the console.
+- Development: CI now runs ruff, pyright and bandit in a separate fast
+  `Quality` workflow, and the Linux test job measures branch coverage
+  with pytest-cov (77% ratchet, XML report uploaded as an artifact).
+  The new tools live in the dev dependency group.
+
+### Fixed
+- Closing the editor while a preview compile is in flight no longer risks
+  an intermittent hang: shutdown cancels the render first and waits for
+  the worker with a bounded timeout instead of disconnecting signals the
+  worker may be emitting. Late results are dropped, and the window never
+  starts a new preview job once it is closing.
+
+## [8.1.0] - 2026-12-18
+
 ### Added
 - `ezmath repl` (also `easy-math-lang repl`): an interactive calculator
   console that reuses the compiler's syntax front end. It supports
@@ -55,17 +76,7 @@ for those.
   details, ezmath-style output (`^` powers, `x = 2` from `solve`, 12-digit
   floats, aligned matrix grids), translated syntax errors with accurate
   carets, and interruptible long symbolic computations.
-- REPL numbers are exact by default: rational arithmetic stays a fraction
-  (`1/2`, `1/3 + 1/6` -> `1/2`), decimal literals are read as exact
-  rationals (`0.1` is `1/10`) and only irrational results fall back to
-  decimals. `:mode exact|float` switches number modes, `:frac` toggles an
-  optional decimal hint, and huge exponents are refused with a clear
-  error instead of hanging the console.
 - Development: bumped `pytest-xdist` from 3.8.0 to 3.9.0.
-- Development: CI now runs ruff, pyright and bandit in a separate fast
-  `Quality` workflow, and the Linux test job measures branch coverage
-  with pytest-cov (77% ratchet, XML report uploaded as an artifact).
-  The new tools live in the dev dependency group.
 - Nightly installer pre-releases: `nightly.yml` builds each push to
   `nightly` once (Windows/macOS/Linux/Arch installers) and publishes
   them as a `nightly-*` GitHub pre-release (the 5 newest are kept).
@@ -77,11 +88,6 @@ for those.
   documentation index.
 
 ### Fixed
-- Closing the editor while a preview compile is in flight no longer risks
-  an intermittent hang: shutdown cancels the render first and waits for
-  the worker with a bounded timeout instead of disconnecting signals the
-  worker may be emitting. Late results are dropped, and the window never
-  starts a new preview job once it is closing.
 - Closing the editor while a preview compile is still running no longer
   force-terminates the worker thread. The thread is detached and cleaned
   up when it finishes, avoiding a rare hard crash during shutdown.
@@ -91,6 +97,7 @@ for those.
   `:install-symbolic` meta command forgets it. The manual commands now
   include `uv pip install --python <interpreter>` so they work in a venv
   without pip.
+
 
 ## [8.0.4] - 2026-12-13
 
@@ -515,7 +522,8 @@ for those.
   edge cases (PR #1).
 
 [Unreleased]: https://github.com/duo8097/easy-math-lang/compare/v8.1.1...HEAD
-[8.1.1]: https://github.com/duo8097/easy-math-lang/compare/v8.0.4...v8.1.1
+[8.1.1]: https://github.com/duo8097/easy-math-lang/compare/v8.1.0...v8.1.1
+[8.1.0]: https://github.com/duo8097/easy-math-lang/compare/v8.0.4...v8.1.0
 [8.0.4]: https://github.com/duo8097/easy-math-lang/compare/v8.0.3...v8.0.4
 [8.0.3]: https://github.com/duo8097/easy-math-lang/compare/v8.0.2...v8.0.3
 [8.0.2]: https://github.com/duo8097/easy-math-lang/compare/v8.0.1...v8.0.2
