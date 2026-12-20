@@ -931,7 +931,11 @@ def _windows_pid_gone(pid):
     try:
         import ctypes
 
-        kernel32 = ctypes.windll.kernel32
+        # ctypes.windll only exists on Windows; this helper is called there.
+        windll = getattr(ctypes, 'windll', None)
+        if windll is None:
+            return True
+        kernel32 = windll.kernel32
     except Exception:
         # Without ctypes we cannot tell; assume the app is gone so the
         # helper does not deadlock — the installer would fail safely.
