@@ -1,0 +1,56 @@
+name: Quality
+
+# Fast static checks, separate from the test matrix: ruff, pyright and
+# bandit run once on ubuntu-latest while the tests run in tests.yml.
+# Tag pushes are excluded so installer and release builds never wait on this.
+on:
+  push:
+    branches: ['**']
+    tags-ignore: ['**']
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint and static checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install project dependencies
+        run: uv sync --frozen
+
+      - name: Ruff
+        run: uv run --frozen ruff check .
+
+      - name: Pyright
+        run: uv run --frozen pyright
+
+      # Medium/high findings block; low-severity findings are printed by
+      # the informational step below without failing the job.
+      - name: "Bandit (blocking: medium/high)"
+        run: uv run --frozen bandit -c pyproject.toml -r src scripts -ll
+
+      - name: "Bandit (informational: all severities)"
+        continue-on-error: true
+        run: uv run --frozen bandit -c pyproject.toml -r src scripts
