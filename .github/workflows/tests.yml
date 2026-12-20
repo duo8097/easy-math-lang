@@ -50,4 +50,21 @@ jobs:
         run: uv run --frozen python scripts/bump_version.py --check
 
       - name: Run test suite (excluding opt-in packaged-build tests)
+        if: runner.os != 'Linux'
         run: uv run --frozen pytest tests/ --ignore=tests/test_packaged_build.py -q
+
+      # Coverage runs once, on Linux, so the ratchet has one stable number;
+      # the Windows job stays a plain test run.
+      - name: Run test suite with coverage (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          uv run --frozen pytest tests/ --ignore=tests/test_packaged_build.py -q \
+            --cov=src --cov-report=term-missing --cov-report=xml
+
+      - name: Upload coverage report
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-xml
+          path: coverage.xml
+          if-no-files-found: error

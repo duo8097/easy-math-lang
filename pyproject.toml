@@ -138,6 +138,23 @@ typeCheckingMode = "basic"
 venvPath = "."
 venv = ".venv"
 
+[tool.coverage.run]
+# Shipped packages only (not scripts/ or tests/).
+source = ["src"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+# Ratchet: measured 78% branch coverage locally; keep it slightly below so
+# small platform differences do not turn the gate into a wall.
+fail_under = 77
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+]
+
 [dependency-groups]
 dev = [
     "bandit>=1.9.4",
