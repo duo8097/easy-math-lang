@@ -48,6 +48,7 @@ def window(qapp):
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     win.show()
     yield win
+    win._shutdown_preview()
     win.close()
     win._draw_gallery = None
     win._draw_template = None

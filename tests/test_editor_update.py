@@ -53,6 +53,7 @@ def window(qapp, tmp_path, monkeypatch):
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     win.show()
     yield win
+    win._shutdown_preview()
     win.close()
 
 

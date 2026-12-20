@@ -71,6 +71,11 @@ for those.
   documentation index.
 
 ### Fixed
+- Closing the editor while a preview compile is in flight no longer risks
+  an intermittent hang: shutdown cancels the render first and waits for
+  the worker with a bounded timeout instead of disconnecting signals the
+  worker may be emitting. Late results are dropped, and the window never
+  starts a new preview job once it is closing.
 - Closing the editor while a preview compile is still running no longer
   force-terminates the worker thread. The thread is detached and cleaned
   up when it finishes, avoiding a rare hard crash during shutdown.
