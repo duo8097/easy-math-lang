@@ -62,8 +62,10 @@ jobs:
         id: tag
         run: |
           set -euo pipefail
-          # The run number makes a re-run of the same commit unique.
-          TAG="nightly-$(date -u +%Y%m%d)-$(git rev-parse --short=7 HEAD)-r${GITHUB_RUN_NUMBER}"
+          # The run number plus the attempt make every run unique, including
+          # a re-run after a partial failure: GITHUB_RUN_NUMBER is unchanged
+          # on re-runs, GITHUB_RUN_ATTEMPT is not.
+          TAG="nightly-$(date -u +%Y%m%d)-$(git rev-parse --short=7 HEAD)-r${GITHUB_RUN_NUMBER}-a${GITHUB_RUN_ATTEMPT}"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Nightly tag: $TAG"
 
