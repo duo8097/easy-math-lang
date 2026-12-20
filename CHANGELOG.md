@@ -60,6 +60,10 @@ for those.
   optional decimal hint, and huge exponents are refused with a clear
   error instead of hanging the console.
 - Development: bumped `pytest-xdist` from 3.8.0 to 3.9.0.
+- Development: CI now runs ruff, pyright and bandit in a separate fast
+  `Quality` workflow, and the Linux test job measures branch coverage
+  with pytest-cov (77% ratchet, XML report uploaded as an artifact).
+  The new tools live in the dev dependency group.
 - Nightly installer pre-releases: `nightly.yml` builds each push to
   `nightly` once (Windows/macOS/Linux/Arch installers) and publishes
   them as a `nightly-*` GitHub pre-release (the 5 newest are kept).
