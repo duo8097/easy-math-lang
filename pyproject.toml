@@ -155,6 +155,11 @@ exclude_lines = [
     "raise NotImplementedError",
 ]
 
+[tool.bandit]
+# First-party source and dev scripts only: no tests, vendored packages,
+# generated site output or build trees.
+exclude_dirs = ["tests", "vendor", "site", "build", "dist", ".venv"]
+
 [dependency-groups]
 dev = [
     "bandit>=1.9.4",

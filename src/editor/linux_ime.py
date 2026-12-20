@@ -208,7 +208,7 @@ def _check_version_match(
     match = system == pyside6
     if not match:
         logger.warning(
-            f"System Qt ({system_version}) does not match PySide6's Qt "
+            f"System Qt ({system_version}) does not match PySide6's Qt "  # nosec B608 - log text, not SQL
             f"({pyside6_version}) exactly; skipping the fcitx5 IME fix "
             "because Qt's private ABI is only compatible within one exact "
             "release. Alternatives: switch to IBus (QT_IM_MODULE=ibus), "
