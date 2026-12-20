@@ -1,9 +1,9 @@
 """Did-you-mean suggestion quality (no nonsense hints)."""
 
+import contextlib
 import io
 import os
 import sys
-import contextlib
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 

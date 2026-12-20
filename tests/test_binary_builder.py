@@ -1,10 +1,10 @@
 """Scheduling and failure handling for independent frozen entry points."""
 import importlib.util
 import os
-from pathlib import Path
 import sys
 import threading
 import types
+from pathlib import Path
 
 import pytest
 

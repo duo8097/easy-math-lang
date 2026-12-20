@@ -30,7 +30,6 @@ from editor.draw_catalog import (  # noqa: E402
 )
 from geometry.commands import KNOWN_GEOMETRY_COMMANDS  # noqa: E402
 
-
 # ----------------------------------------------------------------------
 # Catalog coverage / metadata
 # ----------------------------------------------------------------------

@@ -1,9 +1,9 @@
 """calc() functions: shared whitelist (sin/sqrt/..., pi/e) + old guards."""
 
+import contextlib
 import io
 import os
 import sys
-import contextlib
 
 import pytest
 

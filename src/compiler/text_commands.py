@@ -22,7 +22,7 @@ same protocol as plots.
 import os
 import re
 
-from .diagnostics import report, source_col_for, _call_pattern
+from .diagnostics import _call_pattern, report, source_col_for
 
 STYLE_NAMES = ('bold', 'italic', 'underline')
 

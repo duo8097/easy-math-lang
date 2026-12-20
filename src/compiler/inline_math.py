@@ -13,7 +13,6 @@ Structural scanner (not a global string replace). Rules:
 """
 
 import re
-import sys
 
 from .diagnostics import report
 
@@ -156,8 +155,8 @@ def process_math_inner(ctx, inner_raw, line_no=None):
 
 def _expand_matrices_in_math(ctx, text, line_no):
     """Expand *matrix/*mat inside \\ ... \\ to Typst mat(...) (no $)."""
-    from .math_commands import clean_inner_math
     from . import tables as _tables
+    from .math_commands import clean_inner_math
 
     pos = 0
     out = []

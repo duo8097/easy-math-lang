@@ -1,6 +1,5 @@
 """Mod-driven command tests for the REPL evaluator."""
 
-import io
 import os
 import sys
 

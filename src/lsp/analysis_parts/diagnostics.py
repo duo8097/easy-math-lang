@@ -132,8 +132,8 @@ _IMAGE_CALLS = frozenset({'image'})
 def _validate_plot_image_styling(masked_code, idx, analysis, ctx):
     """Shape checks for *plot/*image and styling calls (text mode)."""
     try:
-        from compiler.math_commands import split_top_level_args
         from compiler import plots as _plots
+        from compiler.math_commands import split_top_level_args
     except Exception:
         return
 

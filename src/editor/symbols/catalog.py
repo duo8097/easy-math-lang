@@ -14,14 +14,12 @@ except Exception:  # pragma: no cover - defensive, editor still loads
 
 from .grid import make_grid_fields
 from .model import (
-    CATEGORIES,
     IDENT_RE,
     POINT_NAME_RE,
     Symbol,
     _opt,
     _req,
 )
-
 
 # Lookup tables derived once from the compiler (single source of truth
 # for glyphs; the curated lists below only choose *which* entries the

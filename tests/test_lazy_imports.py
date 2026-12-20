@@ -77,6 +77,7 @@ def test_linecache_stays_bounded_over_repeated_compiles(tmp_path, monkeypatch, c
     """Repeated identical compiles must not grow the source-line cache."""
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
     import linecache
+
     from compiler import compile_ezmath
     from compiler import pipeline as _pipeline
     stub = type('_TypstStub', (), {'compile': staticmethod(lambda *a, **k: None)})()

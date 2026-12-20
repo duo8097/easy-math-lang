@@ -267,6 +267,7 @@ def test_palette_matrix_build():
 
 def test_palette_table_requires_all_cells():
     import pytest as _pytest
+
     from editor.symbol_registry import build_source
     with _pytest.raises(ValueError):
         build_source('table', {'r1c1': '', 'r1c2': 'B',
@@ -298,7 +299,9 @@ def _grid_values(rows, cols, prefix='v'):
 
 def test_grid_default_shape_and_placeholders():
     from editor.symbol_registry import (
-        get_symbol, grid_shape_of_fields, is_grid_symbol,
+        get_symbol,
+        grid_shape_of_fields,
+        is_grid_symbol,
     )
     for name, base in [
         ('table', {'r1c1': 'Name', 'r1c2': 'Age',
@@ -397,6 +400,7 @@ def test_grid_extended_source_compiles(tmp_path, monkeypatch, capsys):
 
 def test_grid_extended_validation_still_required():
     import pytest as _pytest
+
     from editor.symbol_registry import build_source
     values = _grid_values(3, 2)
     values['r3c1'] = '  '
@@ -408,8 +412,11 @@ def test_grid_extended_validation_still_required():
 
 def test_grid_fields_validation_flags_new_cells():
     from dataclasses import replace as _replace
+
     from editor.symbol_registry import (
-        get_symbol, make_grid_fields, validate_fields,
+        get_symbol,
+        make_grid_fields,
+        validate_fields,
     )
     sym = _replace(get_symbol('table'),
                    fields=make_grid_fields('table', 3, 2))

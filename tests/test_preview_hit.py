@@ -30,7 +30,6 @@ from editor.pdf_links import (  # noqa: E402
     hit_test,
 )
 
-
 # ----------------------------------------------------------------------
 # Synthetic PDFs with known annotation rectangles (no Typst needed)
 # ----------------------------------------------------------------------
@@ -309,6 +308,7 @@ def _viewport_for_pdf_point(panel, page, px, py):
 def test_end_to_end_ctrl_click_navigates(tmp_path, qapp):
     """Real Ctrl+Clicks on rendered-text centers navigate to .eml lines."""
     from PySide6 import QtCore, QtTest
+
     from editor.main_window import MainWindow
     from editor.preview_links import parse_source_url
     pytest.importorskip('typst')
@@ -350,7 +350,7 @@ def test_end_to_end_ctrl_click_navigates(tmp_path, qapp):
         assert len(targets) >= 3, (boxes, annots)
         seen = []
         win.preview.sourceLinkActivated.connect(lambda l, c: seen.append((l, c)))
-        for (x0, y0, x1, y1), eml_line in targets[:3]:
+        for (x0, y0, x1, y1), _eml_line in targets[:3]:
             pos = _viewport_for_pdf_point(
                 win.preview, 0, (x0 + x1) / 2.0, (y0 + y1) / 2.0)
             QtTest.QTest.mouseClick(win.preview._view.viewport(),
@@ -358,7 +358,8 @@ def test_end_to_end_ctrl_click_navigates(tmp_path, qapp):
                                     QtCore.Qt.ControlModifier, pos)
             qapp.processEvents()
         assert len(seen) == 3, seen
-        for (typ_line, _), eml_line in zip(seen, [e for _, e in targets[:3]]):
+        for (typ_line, _), eml_line in zip(
+                seen, [e for _, e in targets[:3]], strict=True):
             span = smap.resolve(typ_line, 0)
             assert span is not None and span.start.line == eml_line
         line, _ = win.editor.cursor_line_col()
@@ -381,6 +382,7 @@ def test_end_to_end_zoom_scrolled_multipage(tmp_path, qapp):
     """Same battery under Custom zoom, scrolled, SinglePage and page 2."""
     from PySide6 import QtCore, QtTest
     from PySide6.QtPdfWidgets import QPdfView
+
     from editor.main_window import MainWindow
     pytest.importorskip('typst')
     import tempfile
@@ -461,8 +463,9 @@ def test_end_to_end_zoom_scrolled_multipage(tmp_path, qapp):
 def test_ctrl_click_gap_and_ordinary_link(tmp_path, qapp):
     """Clicks on gaps and on non-eml links navigate nowhere."""
     from PySide6 import QtCore, QtTest
+
+    from compiler.source_map import SourcePosition, SourceSpan, TypstSourceMap
     from editor.main_window import MainWindow
-    from compiler.source_map import SourceSpan, SourcePosition, TypstSourceMap
     typst = pytest.importorskip('typst')
     import tempfile
     # Hand-built Typst (exact line numbers known): an eml-src block, an
@@ -515,7 +518,7 @@ def test_ctrl_click_gap_and_ordinary_link(tmp_path, qapp):
             ((r, u) for _, r, u in annots_all), key=lambda t: t[0][1])
         centers = [((r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0) for r, _ in page_annots]
         gap = None
-        for (ax, ay), (bx, by) in zip(centers, centers[1:]):
+        for (ax, ay), (bx, by) in zip(centers, centers[1:], strict=False):
             gx, gy = (ax + bx) / 2.0, (ay + by) / 2.0
             if all(_overlap_area((gx - 1, gy - 1, gx + 1, gy + 1), r) == 0
                    for r, _ in page_annots):

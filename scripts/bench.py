@@ -30,7 +30,6 @@ import tempfile
 import time
 from pathlib import Path
 
-
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = REPO_ROOT / 'src'
 DRAW_EXAMPLE = (REPO_ROOT / 'examples' / '03-advanced'

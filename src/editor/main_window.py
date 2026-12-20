@@ -43,30 +43,34 @@ import weakref
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from . import friendly_errors, i18n
+from . import theme as app_theme
 from .command_palette import CommandPalette
+from .config import default_settings
 from .editor_widget import EditorWidget
 from .find_bar import FindBar
-from .help_dialogs import (EXAMPLES, AboutDialog, ShortcutsDialog,
-                           WelcomePanel, example_source)
-from .symbol_bar import SymbolBar
-from .update_ui import (UpdateCheckWorker, UpdateDialog, UpdateDownloadWorker,
-                        UpdateFailedDialog, UpdateNoticeBanner)
-from .symbol_dialog import SymbolDialog
-from .symbol_registry import build_source, cursor_offset_for_insert, get_symbol
+from .help_dialogs import EXAMPLES, AboutDialog, ShortcutsDialog, WelcomePanel, example_source
+from .icons import SIZE_MENU, SIZE_TOOLBAR, apply_action_icon
 from .lsp_client import LspClient, default_server_command
 from .outline_panel import OutlinePanel
 from .paths import icon_path, resolve_compiler_command
 from .preview import PREVIEW_DEBOUNCE_MS
 from .preview_panel import PreviewPanel
 from .problems_panel import ProblemsPanel
-from .config import default_settings
+from .qt_text import critical as _qt_critical
+from .qt_text import question as _qt_question
+from .qt_text import translate_file_dialog, translate_input_dialog
 from .recent import RecentFiles
-from . import friendly_errors, i18n
-from .icons import SIZE_MENU, SIZE_TOOLBAR, apply_action_icon
-from .qt_text import (critical as _qt_critical,
-                      question as _qt_question,
-                      translate_file_dialog, translate_input_dialog)
-from . import theme as app_theme
+from .symbol_bar import SymbolBar
+from .symbol_dialog import SymbolDialog
+from .symbol_registry import build_source, cursor_offset_for_insert, get_symbol
+from .update_ui import (
+    UpdateCheckWorker,
+    UpdateDialog,
+    UpdateDownloadWorker,
+    UpdateFailedDialog,
+    UpdateNoticeBanner,
+)
 
 SUPPORTED_SUFFIXES = ('.ezmath', '.eml')
 
@@ -331,11 +335,11 @@ class MainWindow(QtWidgets.QMainWindow):
         # must load before any widget is built); keep that instance.
         self._recent = RecentFiles(self._settings)
         self._theme_name = app_theme.load_theme_name(self._settings)
-        
+
         # Initialize auto-close brackets setting
         self._auto_close_brackets = self._settings.value('editor/autoCloseBrackets', True, type=bool)
         self.editor._auto_close_brackets = self._auto_close_brackets
-        
+
         app = QtWidgets.QApplication.instance()
         self._default_palette = app.palette() if app is not None else None
         colors = app_theme.editor_colors(self._theme_name)
@@ -743,7 +747,7 @@ class MainWindow(QtWidgets.QMainWindow):
             if not self._maybe_save():
                 return False
             try:
-                with open(target, 'r', encoding='utf-8') as handle:
+                with open(target, encoding='utf-8') as handle:
                     text = handle.read()
             except (OSError, UnicodeDecodeError):
                 return False
@@ -1451,7 +1455,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if not self._maybe_save():
             return
         try:
-            with open(path, 'r', encoding='utf-8') as handle:
+            with open(path, encoding='utf-8') as handle:
                 text = handle.read()
         except (OSError, UnicodeDecodeError) as e:
             _qt_critical(self, i18n.tr('dialog.open_failed'), str(e))
@@ -1546,7 +1550,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if not path:
             return
         try:
-            with open(path, 'r', encoding='utf-8') as handle:
+            with open(path, encoding='utf-8') as handle:
                 text = handle.read()
         except (OSError, UnicodeDecodeError) as e:
             _qt_critical(self, i18n.tr('dialog.open_failed'), str(e))
@@ -2365,7 +2369,6 @@ class MainWindow(QtWidgets.QMainWindow):
         method = payload.get('method') if payload else None
         try:
             from compiler import updater as _updater
-            from compiler import update as _update
 
             staged_ok = self._stage_and_spawn(_updater, info, method,
                                               result)
@@ -2633,7 +2636,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._apply_theme(app_theme.DARK
                           if self._theme_name != app_theme.DARK
                           else app_theme.LIGHT)
-    
+
     def _toggle_auto_close_brackets(self):
         """Toggle auto-close brackets setting and update the editor."""
         if hasattr(self, '_auto_close_brackets_action'):
@@ -2942,7 +2945,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def open_path(self, path):
         """Open a file (used for a launch argument)."""
         try:
-            with open(path, 'r', encoding='utf-8') as handle:
+            with open(path, encoding='utf-8') as handle:
                 text = handle.read()
         except (OSError, UnicodeDecodeError) as e:
             _qt_critical(self, i18n.tr('dialog.open_failed'), str(e))

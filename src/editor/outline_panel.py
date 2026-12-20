@@ -3,7 +3,8 @@
 from PySide6 import QtCore, QtWidgets
 
 from . import i18n
-from .icons import SIZE_PANEL, icon as _icon
+from .icons import SIZE_PANEL
+from .icons import icon as _icon
 
 # Outline kind (LSP identifier) -> icon. Unknown kinds get no icon.
 _KIND_ICONS = {

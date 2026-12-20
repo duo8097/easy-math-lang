@@ -216,7 +216,6 @@ def test_backslash_triple_via_overtype_then_single(qapp):
 
 def test_backslash_ime_vietnamese_not_paired(qapp):
     """Vietnamese diacritic commits must not create a pair."""
-    from PySide6.QtCore import Qt
     win = _window(qapp)
     try:
         _set_text(win, 'đã xong')

@@ -150,8 +150,8 @@ class ReplShell:
             return None
         try:
             from prompt_toolkit import PromptSession
-            from prompt_toolkit.history import FileHistory, InMemoryHistory
             from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
+            from prompt_toolkit.history import FileHistory, InMemoryHistory
         except Exception:
             # prompt_toolkit is optional: plain input() is the fallback.
             return None
@@ -509,7 +509,7 @@ class ReplShell:
                 self.out.flush()
             return
         try:
-            with open(path, 'r', encoding='utf-8') as handle:
+            with open(path, encoding='utf-8') as handle:
                 lines = handle.read().splitlines()
         except OSError as exc:
             self._report_error(ReplError(

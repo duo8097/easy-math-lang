@@ -7,11 +7,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 import pytest
 
 from compiler import compile_ezmath
-from compiler import pipeline as _pipeline
 from compiler import diagnostics as _diags
+from compiler import pipeline as _pipeline
 from compiler.command_registry import DEFAULT_REGISTRY
-from compiler.math_commands import MATH_ALIASES as _MA
 from compiler.diagnostics import KNOWN_COMMANDS as _KC
+from compiler.math_commands import MATH_ALIASES as _MA
 
 MOD_SIMPLE = '''
 [[commands]]
@@ -243,7 +243,6 @@ def test_path_relative_to_ezmath_folder(tmp_path, monkeypatch, capsys):
 
 
 def test_isolation_global_unchanged(tmp_path, monkeypatch, capsys):
-    import copy
     before_cmds = set(DEFAULT_REGISTRY.commands)
     before_aliases = dict(_MA)
     before_known = set(_KC)
@@ -267,7 +266,6 @@ def test_isolation_global_unchanged(tmp_path, monkeypatch, capsys):
     d2.mkdir()
     (d2 / "b.ezmath").write_text("*avg(1 ; 2)\n", encoding="utf-8")
     compile_ezmath(str(d2 / "b.ezmath"), str(d2 / "b.pdf"))
-    err_path = None
     # re-read stderr not available; check typ has unknown? Just ensure no crash
     assert (d2 / "b.typ").is_file()
 
@@ -380,7 +378,8 @@ doc = "evil"
 
 
 def test_default_templates_pass_injection_rules():
-    import os, sys
+    import os
+    import sys
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
     from compiler import command_registry as cr
     bad = []
@@ -538,7 +537,8 @@ doc = "evil"
 
 def test_accepted_templates_compile_with_typst():
     typst = pytest.importorskip("typst")
-    import os, tempfile
+    import os
+    import tempfile
     corpus = [
         "$x$",
         "$frac({0}, {1})$",

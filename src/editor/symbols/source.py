@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from .grid import _GRID_KEY_RE
-from .model import Symbol, _CUSTOM_SYMBOLS
+from .model import _CUSTOM_SYMBOLS, Symbol
 from .query import get_symbol
 from .validation import validate_fields
 

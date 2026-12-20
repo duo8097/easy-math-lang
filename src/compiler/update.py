@@ -442,7 +442,7 @@ def load_state(path=None):
     if path is None:
         path = default_state_path()
     try:
-        with open(path, 'r', encoding='utf-8') as handle:
+        with open(path, encoding='utf-8') as handle:
             data = json.load(handle)
     except Exception:
         return state

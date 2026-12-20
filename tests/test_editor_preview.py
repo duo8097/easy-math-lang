@@ -45,6 +45,7 @@ def test_export_typ_with_unsafe_stem_copies_plot(tmp_path):
     # the export must copy the assets under that same name or the
     # exported .typ silently loses its plot/image files.
     import re
+
     from editor.preview import export_source_to_file
 
     out = tmp_path / 'My Doc.typ'
@@ -74,7 +75,6 @@ def test_preview_dock_hidden_by_default(window):
 
 
 def test_schedule_preview_bumps_version_and_starts_timer(window, qapp):
-    from PySide6 import QtCore
     window._preview_dock.show()
     qapp.processEvents()
     before = window._preview_version
@@ -181,6 +181,7 @@ def test_refresh_preview_multi_page(window, qapp):
 def test_running_thread_is_retired_instead_of_terminated(qapp):
     """A QThread that outlives its window is kept alive until it finishes."""
     from PySide6 import QtCore
+
     from editor import main_window
 
     thread = QtCore.QThread()
@@ -201,6 +202,7 @@ def test_running_thread_is_retired_instead_of_terminated(qapp):
 def test_retire_thread_already_finished_runs_cleanup(qapp):
     """A thread that finished before retirement still cleans up once."""
     from PySide6 import QtCore
+
     from editor import main_window
 
     thread = QtCore.QThread()
@@ -229,6 +231,7 @@ def test_close_during_inflight_render_does_not_hang(qapp, monkeypatch):
     import faulthandler
     import threading
     import time
+
     from editor import preview as preview_module
     from editor.main_window import MainWindow
 

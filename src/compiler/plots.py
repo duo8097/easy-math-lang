@@ -28,7 +28,6 @@ import operator
 import os
 import re
 import warnings
-
 from collections import OrderedDict
 
 from .safemath import bounded_power, numpy_consts, numpy_funcs, preprocess_math_expr
@@ -198,6 +197,7 @@ def evaluate_bound(ctx, raw):
     a finite number.
     """
     import math as _math
+
     from .calc import evaluate_calc
     text = (raw or '').strip()
     if not text:

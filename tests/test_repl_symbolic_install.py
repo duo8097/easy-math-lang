@@ -293,7 +293,7 @@ def test_non_tty_skips_without_prompting_or_installing(monkeypatch):
     assert 'sympy==1.14.0' in str(info.value)
 
 
-def test_env_var_on_installs_without_asking(monkeypatch):
+def test_env_var_on_installs_missing_sympy(monkeypatch):
     engine = SimpleNamespace(name='fake-sympy')
     results = [ImportError('No module named sympy'), engine]
 

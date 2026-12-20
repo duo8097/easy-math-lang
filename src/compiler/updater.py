@@ -57,10 +57,15 @@ import urllib.parse
 import urllib.request
 
 from . import update as _update
-from .update import (CHECK_TIMEOUT, ReleaseAsset, ReleaseInfo, USER_AGENT,
-                     clear_update_error, compare_versions,
-                     normalize_version, record_pending_update,
-                     record_update_error)
+from .update import (
+    CHECK_TIMEOUT,
+    USER_AGENT,
+    clear_update_error,
+    compare_versions,
+    normalize_version,
+    record_pending_update,
+    record_update_error,
+)
 
 ALLOWED_DOWNLOAD_HOSTS = frozenset({
     'github.com',
@@ -831,7 +836,7 @@ def load_plan(path):
         raise ValueError(
             f'update plan is group/world-writable (mode {st.st_mode & 0o777:#o}); '
             f'refusing to use it: {path}')
-    with open(path, 'r', encoding='utf-8') as handle:
+    with open(path, encoding='utf-8') as handle:
         plan = json.load(handle)
     if not isinstance(plan, dict):
         raise ValueError('update plan must be a JSON object')
@@ -1120,7 +1125,7 @@ def resolve_pending_update(state_path=None, *, current_version=None,
     update is pending, ``{'ok': True, 'version': ...}`` on success, or
     ``{'ok': False, 'version', 'reason', 'log_path'}`` on failure.
     """
-    from .update import get_pending_update, clear_pending_update
+    from .update import clear_pending_update, get_pending_update
 
     marker = get_pending_update(state_path)
     if not isinstance(marker, dict):

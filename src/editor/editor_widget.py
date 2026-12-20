@@ -2,8 +2,7 @@
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from . import auto_pairs
-from . import i18n
+from . import auto_pairs, i18n
 from .positions import utf16_units
 from .syntax_highlighter import EmlHighlighter
 
@@ -36,7 +35,7 @@ class EditorWidget(QtWidgets.QPlainTextEdit):
 
     HOVER_DELAY_MS = 600
     COMPLETION_TRIGGERS = ('*', '<')
-    
+
     _auto_close_brackets = True
 
     def __init__(self, parent=None):

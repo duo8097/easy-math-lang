@@ -1,14 +1,12 @@
 """``*int``, ``*oint``, ``*diff`` and ``*pdiff`` families."""
 
 from ..diagnostics import report
-
 from .common import (
     _call_pattern,
     normalize_friendly_calls,
     split_top_level_args,
 )
 from .orchestrate import clean_inner_math
-
 
 
 def _format_int(ctx, name, args):

@@ -28,7 +28,8 @@ def qapp():
 
 @pytest.fixture(scope='session', autouse=True)
 def _ensure_manifest(tmp_path_factory):
-    import subprocess, sys
+    import subprocess
+    import sys
     manifest = os.path.join('src', 'editor', 'assets', 'draw_previews', 'manifest.json')
     if not os.path.isfile(manifest):
         result = subprocess.run(

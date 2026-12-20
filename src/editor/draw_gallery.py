@@ -32,9 +32,9 @@ import os
 from PySide6 import QtCore, QtGui, QtSvg, QtWidgets
 
 from . import i18n
+from .draw_catalog import CATALOG, GROUPS, CatalogEntry, catalog_entries
 from .icons import SIZE_DIALOG, apply_icon
 from .qt_text import install_text_context_menu
-from .draw_catalog import CATALOG, GROUPS, CatalogEntry, catalog_entries
 
 #: Source-tree location of the pre-rendered thumbnails.
 PREVIEW_DIR = os.path.join(

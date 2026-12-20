@@ -7,9 +7,10 @@ import sys
 from lsprotocol import types as lsp
 from pygls.lsp.server import LanguageServer
 
+from compiler.update import get_current_version
+
 from . import analysis
 from .document import DocumentStore
-from compiler.update import get_current_version
 
 logger = logging.getLogger('easy-math-lsp')
 

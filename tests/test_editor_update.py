@@ -14,7 +14,6 @@ import pytest
 
 PySide6 = pytest.importorskip('PySide6')
 
-from PySide6 import QtGui, QtCore  # noqa: E402
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
@@ -22,8 +21,6 @@ from compiler.update import ReleaseAsset, ReleaseInfo  # noqa: E402
 from editor.main_window import MainWindow  # noqa: E402
 from editor.update_ui import (  # noqa: E402
     UpdateDialog,
-    UpdateFailedDialog,
-    UpdateNoticeBanner,
 )
 
 INFO = ReleaseInfo(
@@ -230,7 +227,6 @@ def test_stage_spawn_uses_editor_binary_as_relaunch(window, monkeypatch):
                         lambda info, method_info, result, **kwargs:
                         staged.update(kwargs) or '/tmp/plan.json')
     monkeypatch.setattr(_updater, 'spawn_helper', lambda p: None)
-    method_info = _updater.InstallInfo('windows', True, '')
     result = type('R', (), {'path': '/tmp/setup.exe', 'sha256': 'ab',
                             'size': 1, 'temp_dir': '/tmp'})()
     out = window._stage_and_spawn(_updater, INFO, 'windows', result)
@@ -380,8 +376,9 @@ def test_auto_update_respects_setting(window, monkeypatch):
 
 def test_auto_check_end_to_end_via_worker_thread(window, monkeypatch):
     """The real signal→worker→done path (with a faked network layer)."""
-    import compiler.update as _update
     from PySide6.QtTest import QTest
+
+    import compiler.update as _update
 
     class _FakeResult:
         status = 'newer'

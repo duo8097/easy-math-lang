@@ -29,6 +29,7 @@ def _cross2d(v1, v2):
 
 def _normalize(v):
     import math as _math
+
     import numpy as np
 
     n = _norm(v)

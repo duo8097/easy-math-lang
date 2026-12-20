@@ -677,7 +677,9 @@ def load_document_registry(text, base_dir=None):
         return DEFAULT_REGISTRY, diagnostics
 
     loaded = []
-    import io, contextlib
+    import contextlib
+    import io
+
     from . import diagnostics as _diag
     buf = io.StringIO()
     ctx_obj = type('C', (), {

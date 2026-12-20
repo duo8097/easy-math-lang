@@ -24,10 +24,18 @@ det/set/align show the manual pattern. Register the name in
 document it in ``rule.txt`` + ``docs/algebra.md``.
 """
 
+from .math.calculus import (
+    _format_diff,
+    _format_int,
+    _replace_single_diff,
+    _replace_single_int,
+    replace_diff_calls,
+    replace_int_calls,
+)
 from .math.common import (
-    MATH_ALIASES,
     _CANONICAL_MATH_NAMES,
     _TYPST_MATH_KEEP,
+    MATH_ALIASES,
     _alias_pattern,
     _call_pattern,
     _escape_math_number_commas,
@@ -37,16 +45,13 @@ from .math.common import (
     space_out_bare_identifiers,
     split_top_level_args,
 )
-from .math.render import _replace_math_call, replace_math_call
-from .math.powers import _format_pow, _outer_parens_balanced, group_power_base
-from .math.calculus import (
-    _format_diff,
-    _format_int,
-    _replace_single_diff,
-    _replace_single_int,
-    replace_diff_calls,
-    replace_int_calls,
+from .math.orchestrate import (
+    _clean_inner_math,
+    clean_inner_math,
+    math_call_specs,
 )
+from .math.powers import _format_pow, _outer_parens_balanced, group_power_base
+from .math.render import _replace_math_call, replace_math_call
 from .math.structures import (
     _det_matrix_arg_inner,
     _render_det_grid,
@@ -56,11 +61,6 @@ from .math.structures import (
     replace_det_calls,
     replace_set_calls,
     replace_vec_calls,
-)
-from .math.orchestrate import (
-    _clean_inner_math,
-    clean_inner_math,
-    math_call_specs,
 )
 
 __all__ = [

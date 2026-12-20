@@ -9,9 +9,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 
 def test_point_thousands_coordinates():
-    from geometry.parsing import parse_draw_block
-    import io
     import contextlib
+    import io
+
+    from geometry.parsing import parse_draw_block
     err = io.StringIO()
     with contextlib.redirect_stderr(err):
         out = parse_draw_block('*point(A = 1,000, 0)')
@@ -20,10 +21,10 @@ def test_point_thousands_coordinates():
 
 
 def test_labels_circle_thousands_radius_no_crash():
-    from geometry.solver import GeometrySolver
-    from geometry.labels import _label_anchors
     from geometry.commands import _process_command
+    from geometry.labels import _label_anchors
     from geometry.parsing import split_args_for
+    from geometry.solver import GeometrySolver
     solver = GeometrySolver()
     for cmd_text in ('*point(A = 0, 0)', '*point(B = 3, 0)', '*circle(A ; 1,000)'):
         name = cmd_text[1:cmd_text.index('(')]
@@ -41,6 +42,7 @@ def test_draw_completion_suggested():
 
 def test_find_emoji_offsets_qt_native(qapp):
     from PySide6 import QtGui
+
     from editor.main_window import MainWindow
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     try:
@@ -117,6 +119,7 @@ def test_save_as_preserves_cursor(qapp, tmp_path):
 def test_atomic_write_preserves_mode(tmp_path):
     pytest.importorskip('PySide6')
     import stat
+
     from editor.main_window import MainWindow
     target = tmp_path / 'doc.ezmath'
     target.write_text('old', encoding='utf-8')
@@ -132,6 +135,7 @@ def test_atomic_write_preserves_mode(tmp_path):
 
 def test_paths_no_macos_dirs_off_darwin(monkeypatch):
     import sys as _sys
+
     from editor import paths
     if _sys.platform == 'darwin':
         pytest.skip('darwin-only behavior')

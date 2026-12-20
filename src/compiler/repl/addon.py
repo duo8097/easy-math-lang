@@ -118,7 +118,7 @@ def read_manifest(addon_dir):
     """
     path = os.path.join(addon_dir, MANIFEST_NAME)
     try:
-        with open(path, 'r', encoding='utf-8') as handle:
+        with open(path, encoding='utf-8') as handle:
             data = json.load(handle)
     except FileNotFoundError:
         return None, [f'{MANIFEST_NAME} is missing']

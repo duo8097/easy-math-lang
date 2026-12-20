@@ -2,7 +2,6 @@
 
 import re
 
-
 _URL_RE = re.compile(r'[A-Za-z][A-Za-z0-9+.-]*://[^\s$]+')
 _URL_TRAILING = '.,;:!?)]}\'"”’'
 

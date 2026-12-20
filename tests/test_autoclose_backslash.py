@@ -58,6 +58,7 @@ def _set_text(window, text, cursor_pos=None):
 
 def test_backslash_alone_inserts_pair(qapp):
     from PySide6.QtCore import Qt
+
     from editor.main_window import MainWindow
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     try:
@@ -71,6 +72,7 @@ def test_backslash_alone_inserts_pair(qapp):
 
 def test_escaped_opener_inserts_no_closer(qapp):
     from PySide6.QtCore import Qt
+
     from editor.main_window import MainWindow
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     try:
@@ -84,6 +86,7 @@ def test_escaped_opener_inserts_no_closer(qapp):
 
 def test_double_backslash_opener_auto_closes(qapp):
     from PySide6.QtCore import Qt
+
     from editor.main_window import MainWindow
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     try:
@@ -98,6 +101,7 @@ def test_double_backslash_opener_auto_closes(qapp):
 
 def test_triple_backslash_opener_is_escaped(qapp):
     from PySide6.QtCore import Qt
+
     from editor.main_window import MainWindow
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     try:
@@ -110,6 +114,7 @@ def test_triple_backslash_opener_is_escaped(qapp):
 
 def test_escaped_quote_no_pair(qapp):
     from PySide6.QtCore import Qt
+
     from editor.main_window import MainWindow
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     try:
@@ -123,6 +128,7 @@ def test_escaped_quote_no_pair(qapp):
 def test_escaped_selection_wrap_no_closer(qapp):
     from PySide6 import QtGui
     from PySide6.QtCore import Qt
+
     from editor.main_window import MainWindow
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     try:
@@ -141,6 +147,7 @@ def test_escaped_selection_wrap_no_closer(qapp):
 
 def test_overtype_escaped_closer_skips_both(qapp):
     from PySide6.QtCore import Qt
+
     from editor.main_window import MainWindow
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     try:
@@ -155,6 +162,7 @@ def test_overtype_escaped_closer_skips_both(qapp):
 
 def test_backspace_deletes_escaped_pair(qapp):
     from PySide6.QtCore import Qt
+
     from editor.main_window import MainWindow
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     try:
@@ -167,6 +175,7 @@ def test_backspace_deletes_escaped_pair(qapp):
 
 def test_backspace_between_backslash_and_closer(qapp):
     from PySide6.QtCore import Qt
+
     from editor.main_window import MainWindow
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     try:
@@ -179,6 +188,7 @@ def test_backspace_between_backslash_and_closer(qapp):
 
 def test_enter_expands_escaped_pair(qapp):
     from PySide6.QtCore import Qt
+
     from editor.main_window import MainWindow
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     try:
@@ -194,6 +204,7 @@ def test_enter_expands_escaped_pair(qapp):
 
 def test_escaped_opener_undo_one_step(qapp):
     from PySide6.QtCore import Qt
+
     from editor.main_window import MainWindow
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     try:
@@ -209,6 +220,7 @@ def test_escaped_opener_undo_one_step(qapp):
 
 def test_plain_pair_undo_still_one_step(qapp):
     from PySide6.QtCore import Qt
+
     from editor.main_window import MainWindow
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     try:
@@ -223,7 +235,7 @@ def test_plain_pair_undo_still_one_step(qapp):
 
 def test_vietnamese_ime_text_does_not_pair(qapp):
     """Vietnamese diacritic commits (single-char events) never pair."""
-    from PySide6.QtCore import Qt
+
     from editor.main_window import MainWindow
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     try:

@@ -14,6 +14,9 @@ try:
 except ImportError:  # embedded layout: sources imported as one package
     from ..typst_bundle import cetz_spec, vendored_packages_dir
 
+from .. import plots as _plots
+from .. import tables as _tables
+from .. import text_commands as _textcmds
 from ..calc import apply_calc_in_string
 from ..comments import strip_comments
 from ..diagnostics import (
@@ -51,9 +54,6 @@ from ..source_map import SourcePosition, SourceSpan
 from ..statements import _normalize_friendly_statement, process_assignment_or_define
 from ..symbols import replace_symbol_shortcuts
 from ..variables import check_undefined_vars, replace_defines, replace_vars
-from .. import plots as _plots
-from .. import tables as _tables
-from .. import text_commands as _textcmds
 
 
 def _extract_p_segments(text):

@@ -115,6 +115,7 @@ def test_cases_piecewise_real_pdf():
     _pytest.importorskip("typst")
     import shutil
     import tempfile
+
     from compiler.pipeline import compile_ezmath
     work = tempfile.mkdtemp(prefix="easymath-cases-")
     try:
@@ -262,6 +263,7 @@ def test_real_pdf_compile(tmp_path):
     pytest.importorskip("typst")
     import shutil
     import tempfile
+
     from compiler.pipeline import compile_ezmath
     work = tempfile.mkdtemp(prefix="easymath-newcmd-")
     try:

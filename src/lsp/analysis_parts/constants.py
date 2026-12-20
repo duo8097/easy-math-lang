@@ -2,7 +2,6 @@
 
 import re
 
-from compiler.diagnostics import KNOWN_COMMANDS, KNOWN_GEOMETRY_COMMANDS
 from compiler.symbols import WORD_REPLACEMENTS
 
 IDENT = r'[A-Za-z_][A-Za-z0-9_]*'

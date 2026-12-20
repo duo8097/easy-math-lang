@@ -66,11 +66,13 @@ try:
 except ImportError:  # embedded layout: sources imported as one package
     from ..typst_bundle import cetz_spec, vendored_packages_dir
 
+from . import plots as _plots
+from . import text_commands as _textcmds
+from .command_registry import DEFAULT_REGISTRY
 from .comments import strip_comments
-from .diagnostics import warn_unknown_commands, report
+from .diagnostics import report, warn_unknown_commands
 from .escaping import index_replacer, mask_urls, merge_math, restore_urls
 from .inline_math import process_math_inner
-from .command_registry import DEFAULT_REGISTRY
 from .math_commands import (
     clean_inner_math,
     math_call_specs,
@@ -85,29 +87,6 @@ from .math_commands import (
     replace_vec_calls,
     split_top_level_args,
 )
-from .state import CompileContext
-from .symbols import replace_symbol_shortcuts
-from .variables import check_undefined_vars
-from . import plots as _plots
-from . import text_commands as _textcmds
-
-from .pipeline_parts.text import (
-    DOC_FONT_NAMES,
-    DOC_TITLE_NAMES,
-    _DOC_FONT_FAMILY_RE,
-    _DOC_FONT_OPEN_RE,
-    _DOC_FONT_SIZE_RE,
-    _DOC_TITLE_OPEN_RE,
-    _eml_line_span,
-    _expand_plots,
-    _expand_tables_and_matrices,
-    _extract_p_segments,
-    # Kept as pipeline re-exports: lsp/analysis_parts/line_loop.py imports
-    # these two from compiler.pipeline.
-    _valid_doc_font_family,
-    _valid_doc_font_size,
-)
-
 from .pipeline_parts.line_loop import (
     LINE_HANDLERS,
     LineLoopState,
@@ -121,6 +100,25 @@ from .pipeline_parts.stages import (
     _resolve_output_paths,
     _write_typst_file,
 )
+from .pipeline_parts.text import (
+    _DOC_FONT_FAMILY_RE,
+    _DOC_FONT_OPEN_RE,
+    _DOC_FONT_SIZE_RE,
+    _DOC_TITLE_OPEN_RE,
+    DOC_FONT_NAMES,
+    DOC_TITLE_NAMES,
+    _eml_line_span,
+    _expand_plots,
+    _expand_tables_and_matrices,
+    _extract_p_segments,
+    # Kept as pipeline re-exports: lsp/analysis_parts/line_loop.py imports
+    # these two from compiler.pipeline.
+    _valid_doc_font_family,
+    _valid_doc_font_size,
+)
+from .state import CompileContext
+from .symbols import replace_symbol_shortcuts
+from .variables import check_undefined_vars
 
 # First line of every generated intermediate .typ lives in
 # pipeline_parts.stages (_BUILD_ARTIFACT_MARKER) next to the writer.
@@ -664,7 +662,7 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
     ctx.plot_index = 0
 
     try:
-        with open(input_str, 'r', encoding='utf-8-sig') as f:
+        with open(input_str, encoding='utf-8-sig') as f:
             raw_text = f.read()
     except (OSError, UnicodeDecodeError, TypeError, ValueError) as e:
         report('Error', None, f'Cannot open input file {input_str!r}: {e}')

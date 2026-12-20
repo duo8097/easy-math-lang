@@ -457,7 +457,7 @@ def _pdf_text_lines(pdf_path):
                                      else chr(int.from_bytes(dst, 'big') + i))
         font_cmaps[num] = cmap
     res_to_obj = {}
-    for num, body in objs.items():
+    for _num, body in objs.items():
         start = body.find(b'/Font')
         if start == -1:
             continue
@@ -505,7 +505,7 @@ def _pdf_text_lines(pdf_path):
         return bytes(out)
 
     rows = []
-    for num, body in objs.items():
+    for _num, body in objs.items():
         dec = stream_of(body)
         if dec is None or (b'Tj' not in dec and b'TJ' not in dec):
             continue
@@ -574,6 +574,7 @@ def test_real_pdf_compile():
     pytest.importorskip("typst")
     import shutil
     import tempfile
+
     from compiler.pipeline import compile_ezmath
     work = tempfile.mkdtemp(prefix="easymath-mathfeat-")
     try:
