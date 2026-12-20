@@ -15,13 +15,15 @@ import pytest
 pytest.importorskip('prompt_toolkit')
 
 from prompt_toolkit import print_formatted_text  # noqa: E402
-from prompt_toolkit.completion import WordCompleter  # noqa: E402
+from prompt_toolkit.completion import (
+    CompleteEvent,  # noqa: E402
+    WordCompleter,  # noqa: E402
+)
 from prompt_toolkit.document import Document  # noqa: E402
 from prompt_toolkit.formatted_text import FormattedText  # noqa: E402
 from prompt_toolkit.input import create_pipe_input  # noqa: E402
 from prompt_toolkit.output import DummyOutput  # noqa: E402
 from prompt_toolkit.shortcuts import PromptSession  # noqa: E402
-from prompt_toolkit.completion import CompleteEvent  # noqa: E402
 
 from compiler.repl import ReplSession, ReplShell  # noqa: E402
 from compiler.repl import shell as shell_module  # noqa: E402

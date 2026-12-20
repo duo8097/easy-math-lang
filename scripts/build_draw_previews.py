@@ -52,9 +52,10 @@ PAGE_SETUP = '#set page(width: auto, height: auto, margin: 8pt)\n'
 def render_one(entry) -> tuple[bytes, str]:
     """SVG bytes for one catalog entry + the Typst source used."""
     import typst
+
+    from editor.draw_catalog import draw_block_body
     from geometry.parsing import parse_draw_block
     from typst_bundle import vendored_packages_dir
-    from editor.draw_catalog import draw_block_body
 
     body = draw_block_body(entry.example)
     code = parse_draw_block(body)  # raises on invalid examples

@@ -13,7 +13,6 @@ from compiler.diagnostics import (
 )
 from compiler.escaping import blank_urls
 from compiler.state import CompileContext
-from compiler import tables as _tables
 from compiler.statements import (
     _normalize_friendly_statement,
     process_assignment_or_define,
@@ -25,11 +24,11 @@ from compiler.variables import (
 )
 
 from .constants import (
+    _SYMBOL_WORDS,
     CALC_OPEN,
     CMD_CALL,
     IDENT,
     VAR_TOKEN,
-    _SYMBOL_WORDS,
 )
 from .diagnostics import (
     _analyze_draw,
@@ -437,11 +436,11 @@ def _analyze_text_inner(text, analysis, base_dir=None):
                             # Mirror the compiler's validation: invalid
                             # family/size makes the *doc_font ignored.
                             try:
+                                from compiler.math_commands import split_top_level_args
                                 from compiler.pipeline import (
                                     _valid_doc_font_family,
                                     _valid_doc_font_size,
                                 )
-                                from compiler.math_commands import split_top_level_args
                                 _fargs = split_top_level_args(_inner)
                             except Exception:
                                 _fargs = None

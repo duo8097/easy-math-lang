@@ -14,9 +14,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
-from compiler import update as _update  # noqa: E402
-from compiler import updater as _updater  # noqa: E402
-from compiler.update import ReleaseInfo, ReleaseAsset  # noqa: E402
+from compiler.update import ReleaseAsset  # noqa: E402
 from compiler.updater import (  # noqa: E402
     METHOD_MACOS,
     METHOD_SOURCE,
@@ -406,8 +404,8 @@ def test_cli_update_and_yes_only(monkeypatch):
 
 def test_ezmath_update_alias(monkeypatch):
     """ezmath shares pipeline.main, so --update works the same there."""
-    from compiler import pipeline as _pipeline
     import compiler.updater as _u
+    from compiler import pipeline as _pipeline
 
     captured = {}
 
@@ -417,6 +415,6 @@ def test_ezmath_update_alias(monkeypatch):
 
     monkeypatch.setattr(_u, 'run_self_update', _fake)
     monkeypatch.setattr(sys, 'argv', ['ezmath', '--update', '--yes'])
-    with pytest.raises(SystemExit) as exc:
+    with pytest.raises(SystemExit):
         _pipeline.main()
     assert captured == {'yes': True}

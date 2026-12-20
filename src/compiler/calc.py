@@ -4,9 +4,9 @@ import ast
 import operator
 import re
 
+from .diagnostics import report
 from .safemath import bounded_power, preprocess_math_expr, scalar_consts, scalar_funcs
 from .variables import replace_defines, replace_vars
-from .diagnostics import report
 
 safe_operators = {
     ast.Add: operator.add,
@@ -121,7 +121,7 @@ def apply_calc_in_string(ctx, text, line_no=None, _depth=0):
     """Evaluate every calc(...) in text (handles nested parentheses)."""
     if _depth > 20:
         report('Error', line_no or None,
-               f'calc(): nested too deep — leaving as-is')
+               'calc(): nested too deep — leaving as-is')
         return text
     out = []
     pos = 0
@@ -135,7 +135,7 @@ def apply_calc_in_string(ctx, text, line_no=None, _depth=0):
         if matched.startswith('*'):
             report(
                 'Warning', line_no or None,
-                f'*calc(...) — leading * ignored, treating as calc(...)',
+                '*calc(...) — leading * ignored, treating as calc(...)',
             )
             out.append(text[pos:m.start()])
             # Skip the leading '*' but keep 'calc(' for evaluation below.

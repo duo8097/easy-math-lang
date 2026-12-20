@@ -3,7 +3,8 @@
 from PySide6 import QtCore, QtWidgets
 
 from . import i18n
-from .icons import SIZE_MENU, icon as _icon
+from .icons import SIZE_MENU
+from .icons import icon as _icon
 
 # Command id -> icon (reuses the menu icons).
 COMMAND_ICONS = {

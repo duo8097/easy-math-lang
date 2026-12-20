@@ -72,7 +72,8 @@ _declined = False
 
 def _import_sympy():
     """Import SymPy lazily (the one real import site; tests patch it)."""
-    import sympy
+    # Optional extra: pyright runs without the symbolic add-on installed.
+    import sympy  # pyright: ignore[reportMissingImports]
     return sympy
 
 
@@ -278,7 +279,8 @@ def load_sympy():
             if sympy is not None:
                 _sympy = sympy
                 return _sympy
-            raise SymbolicUnavailable(*_failure) from None
+            raise SymbolicUnavailable(
+                *(_failure or (INSTALL_HINT, INSTALL_HINT))) from None
         _failed = True
         _failure = (INSTALL_HINT, INSTALL_HINT)
         raise SymbolicUnavailable(*_failure) from None

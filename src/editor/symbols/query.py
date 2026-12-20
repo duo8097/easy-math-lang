@@ -3,7 +3,6 @@
 from .catalog import _build_symbols
 from .model import CATEGORIES, Symbol
 
-
 SYMBOLS: list[Symbol] = _build_symbols()
 _BY_NAME: dict[str, Symbol] = {s.name: s for s in SYMBOLS}
 

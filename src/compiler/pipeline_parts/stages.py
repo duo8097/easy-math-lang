@@ -11,6 +11,7 @@ import re
 from dataclasses import dataclass
 
 from ..diagnostics import report
+from ..plots import sanitized_stem as _sanitized_stem
 from ..source_links import link_prefix as _source_link_prefix
 from ..source_map import (
     SourcePosition,
@@ -18,7 +19,6 @@ from ..source_map import (
     TypstSourceMap,
     default_map_path,
 )
-from ..plots import sanitized_stem as _sanitized_stem
 
 # First line of every generated intermediate .typ: lets the compiler
 # recognize its own artifacts so a pre-existing hand-written file is
@@ -198,7 +198,7 @@ def _refuse_unsafe_typst_target(typst_file, input_str):
     """Report and return True when writing *typst_file* would be unsafe."""
     if os.path.isfile(typst_file):
         try:
-            with open(typst_file, 'r', encoding='utf-8') as _tf_check:
+            with open(typst_file, encoding='utf-8') as _tf_check:
                 # Read the whole tail instead of seeking: text-mode seek
                 # cookies are not byte arithmetic, and Windows writes the
                 # file with \r\n translation — cookie math would decode
@@ -403,7 +403,7 @@ def _build_source_map(map_path, typst_file, src_id, typ_span_for_line,
     try:
         if map_path and os.path.isfile(map_path):
             try:
-                with open(map_path, 'r', encoding='utf-8') as mf:
+                with open(map_path, encoding='utf-8') as mf:
                     import json
                     mdata = json.load(mf)
                 ours = (isinstance(mdata, dict)

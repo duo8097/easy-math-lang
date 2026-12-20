@@ -11,48 +11,48 @@ from editor import auto_pairs
 def test_should_pair_basic():
     """Test basic pairing logic."""
     # Pair after space
-    assert auto_pairs.should_pair('(', ' ', '') == True
-    assert auto_pairs.should_pair('(', '\t', '') == True
-    assert auto_pairs.should_pair('(', '\n', '') == True
-    
+    assert auto_pairs.should_pair('(', ' ', '')
+    assert auto_pairs.should_pair('(', '\t', '')
+    assert auto_pairs.should_pair('(', '\n', '')
+
     # Don't pair after word char
-    assert auto_pairs.should_pair('(', 'a', '') == False
-    assert auto_pairs.should_pair('(', 'z', '') == False
-    assert auto_pairs.should_pair('(', '_', '') == False
-    assert auto_pairs.should_pair('(', '1', '') == False
-    
+    assert not auto_pairs.should_pair('(', 'a', '')
+    assert not auto_pairs.should_pair('(', 'z', '')
+    assert not auto_pairs.should_pair('(', '_', '')
+    assert not auto_pairs.should_pair('(', '1', '')
+
     # Pair before closer
-    assert auto_pairs.should_pair('(', ')', '') == True
-    assert auto_pairs.should_pair('[', ']', '') == True
-    assert auto_pairs.should_pair('{', '}', '') == True
-    assert auto_pairs.should_pair('"', '"', '') == True
-    
+    assert auto_pairs.should_pair('(', ')', '')
+    assert auto_pairs.should_pair('[', ']', '')
+    assert auto_pairs.should_pair('{', '}', '')
+    assert auto_pairs.should_pair('"', '"', '')
+
     # Don't pair before word char
-    assert auto_pairs.should_pair('(', 'a', '') == False
-    
+    assert not auto_pairs.should_pair('(', 'a', '')
+
     # Quote special case: don't pair after word char
-    assert auto_pairs.should_pair('"', ' ', 'a') == False
-    assert auto_pairs.should_pair('"', ' ', 'z') == False
-    assert auto_pairs.should_pair('"', ' ', '_') == False
-    assert auto_pairs.should_pair('"', ' ', '1') == False
-    
+    assert not auto_pairs.should_pair('"', ' ', 'a')
+    assert not auto_pairs.should_pair('"', ' ', 'z')
+    assert not auto_pairs.should_pair('"', ' ', '_')
+    assert not auto_pairs.should_pair('"', ' ', '1')
+
     # Quote pairs normally
-    assert auto_pairs.should_pair('"', ' ', '') == True
+    assert auto_pairs.should_pair('"', ' ', '')
 
 
 def test_should_overtype():
     """Test overtype logic."""
     # Overtype matching closer
-    assert auto_pairs.should_overtype(')', ')') == True
-    assert auto_pairs.should_overtype(']', ']') == True
-    assert auto_pairs.should_overtype('}', '}') == True
-    assert auto_pairs.should_overtype('"', '"') == True
-    
+    assert auto_pairs.should_overtype(')', ')')
+    assert auto_pairs.should_overtype(']', ']')
+    assert auto_pairs.should_overtype('}', '}')
+    assert auto_pairs.should_overtype('"', '"')
+
     # Don't overtype non-matching
-    assert auto_pairs.should_overtype(')', '(') == False
-    assert auto_pairs.should_overtype(')', 'a') == False
-    assert auto_pairs.should_overtype(')', ' ') == False
-    assert auto_pairs.should_overtype(')', '\n') == False
+    assert not auto_pairs.should_overtype(')', '(')
+    assert not auto_pairs.should_overtype(')', 'a')
+    assert not auto_pairs.should_overtype(')', ' ')
+    assert not auto_pairs.should_overtype(')', '\n')
 
 
 def test_matching_pair():
@@ -62,13 +62,13 @@ def test_matching_pair():
     assert auto_pairs.matching_pair('[', ']') == ']'
     assert auto_pairs.matching_pair('{', '}') == '}'
     assert auto_pairs.matching_pair('"', '"') == '"'
-    
+
     # No match
     assert auto_pairs.matching_pair('(', 'a') is None
     assert auto_pairs.matching_pair('[', '}') is None
     assert auto_pairs.matching_pair('{', ']') is None
     assert auto_pairs.matching_pair('"', '(') is None
-    
+
     # Empty pair
     assert auto_pairs.matching_pair('', '') is None
     assert auto_pairs.matching_pair('a', 'a') is None
@@ -94,19 +94,19 @@ def test_expansion_lines():
     assert opener_line == '('
     assert middle_line == '    '
     assert closer_line == ')'
-    
+
     # With indentation
     opener_line, middle_line, closer_line = auto_pairs.expansion_lines('  (', ')')
     assert opener_line == '  ('
     assert middle_line == '      '
     assert closer_line == ')'
-    
+
     # Tab indentation
     opener_line, middle_line, closer_line = auto_pairs.expansion_lines('\t(', ')')
     assert opener_line == '\t('
     assert middle_line == '\t\t'
     assert closer_line == ')'
-    
+
     # With existing content - closer_line should contain the closer character
     # The closer character is at the end of line_after
     opener_line, middle_line, closer_line = auto_pairs.expansion_lines('  (x', 'y)')
@@ -132,7 +132,7 @@ def test_pair_constants():
         ('{', '}'),
         ('"', '"'),
     ]
-    
+
     assert auto_pairs.PAIRS == tuple(expected_pairs)
     assert set(auto_pairs.OPENERS_FOR.keys()) == {'(', '[', '{', '"'}
     assert set(auto_pairs.CLOSERS) == {')', ']', '}', '"'}
@@ -141,7 +141,7 @@ def test_pair_constants():
 def test_non_paired_characters():
     """Test that non-paired characters are not in the pair lists."""
     non_paired = ['<', '$', '`', "'", '\\']
-    
+
     for char in non_paired:
         assert char not in auto_pairs.OPENERS_FOR
         assert char not in auto_pairs.CLOSERS
@@ -179,14 +179,14 @@ def test_word_char_classification():
     assert auto_pairs.classify('Z') == 'word'
     assert auto_pairs.classify('0') == 'word'
     assert auto_pairs.classify('_') == 'word'
-    
+
     assert auto_pairs.classify(' ') == 'space'
     assert auto_pairs.classify('\t') == 'space'
-    
+
     assert auto_pairs.classify(')') == 'closer'
     assert auto_pairs.classify(']') == 'closer'
     assert auto_pairs.classify('}') == 'closer'
     assert auto_pairs.classify('"') == 'closer'
-    
+
     assert auto_pairs.classify('') == 'empty'
     assert auto_pairs.classify('\n') == 'empty'

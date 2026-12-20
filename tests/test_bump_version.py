@@ -8,9 +8,6 @@ when one file fails, and failure on a missing or duplicated anchor.
 """
 
 import importlib.util
-import json
-import os
-import sys
 import tomllib
 from pathlib import Path
 
@@ -122,7 +119,7 @@ def fake_uv_lock(cmd, cwd=None):
         version = tomllib.load(handle)['project']['version']
     lock = Path(cwd) / 'uv.lock'
     text = lock.read_text(encoding='utf-8')
-    text = text.replace(f'version = "7.0.0"', f'version = "{version}"', 1)
+    text = text.replace('version = "7.0.0"', f'version = "{version}"', 1)
     lock.write_text(text, encoding='utf-8')
     return 0
 

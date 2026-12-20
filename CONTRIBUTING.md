@@ -113,6 +113,24 @@ in**. The house style is:
   (`rule.txt`, `docs/algebra.md`), and ideally a row in
   `docs/cheatsheet.md`.
 
+### Static checks
+
+CI runs these in the fast `Quality` workflow (`.github/workflows/quality.yml`),
+in parallel with the tests:
+
+```
+uv run ruff check .
+uv run pyright
+uv run bandit -c pyproject.toml -r src scripts -ll
+```
+
+`ruff format --check` is not enforced yet: most files predate the formatter,
+so enabling it would mean one repo-wide reformat. Pyright currently checks
+`src/` except the Qt editor (PySide6's stubs are incomplete for it), and
+bandit blocks medium/high findings only. Coverage runs in the Linux test job:
+`uv run pytest tests/ --cov=src` with a 77% branch-coverage ratchet from
+`[tool.coverage.report]` in `pyproject.toml`.
+
 ### Tests
 
 - Add tests next to the area you changed: `tests/test_<area>_<topic>.py`.

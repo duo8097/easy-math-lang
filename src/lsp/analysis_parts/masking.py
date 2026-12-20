@@ -8,7 +8,7 @@ import re
 
 from compiler.diagnostics import KNOWN_COMMANDS, KNOWN_GEOMETRY_COMMANDS
 
-from .constants import CALC_OPEN, CMD_CALL, _SYMBOL_WORDS
+from .constants import _SYMBOL_WORDS, CALC_OPEN, CMD_CALL
 
 
 def _mask_ranges(code, spans):

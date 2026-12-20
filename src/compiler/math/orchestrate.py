@@ -12,13 +12,12 @@ from ..command_registry import DEFAULT_REGISTRY, render_spec
 from ..diagnostics import report
 from ..symbols import replace_symbol_shortcuts
 from ..variables import replace_defines, replace_vars
-
+from . import render
 from .common import (
     escape_number_commas,
     normalize_friendly_calls,
     space_out_bare_identifiers,
 )
-from . import render
 
 
 def clean_inner_math(ctx, s, _depth=0, line_no=None):

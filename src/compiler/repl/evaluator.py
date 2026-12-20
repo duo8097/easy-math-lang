@@ -30,9 +30,11 @@ from ..math_commands import normalize_friendly_calls, split_top_level_args
 from ..safemath import bounded_power, power_is_too_large, preprocess_math_expr
 from . import catalog, numeric, symbolic
 from .normalize import (
-    insert_implicit_multiplication, normalize_separators, tokenize,
+    insert_implicit_multiplication,
+    normalize_separators,
+    tokenize,
 )
-from .sourcemap import SourceMap, SourcedString, slice_with_origin
+from .sourcemap import SourcedString, SourceMap, slice_with_origin
 
 # ----------------------------------------------------------------------
 # Errors and results
@@ -1023,7 +1025,7 @@ class _Runtime:
     def _compare(self, node):
         left = self.eval_node(node.left)
         result = True
-        for op, comparator in zip(node.ops, node.comparators):
+        for op, comparator in zip(node.ops, node.comparators, strict=True):
             right = self.eval_node(comparator)
             current = self._compare_pair(op, left, right)
             if self.numeric:
@@ -1143,7 +1145,7 @@ class _Runtime:
                 f'function {user.name!r} recursed too deep',
                 kind='RecursionError')
         local = dict(self.local_env)
-        local.update(zip(user.params, args))
+        local.update(zip(user.params, args, strict=True))
         result = evaluate_text(
             self.session, user.body, mode=self.mode, local_env=local,
             _depth=self.depth + 1)
@@ -1415,7 +1417,8 @@ class _Runtime:
                 return np.linalg.det(value)
             except np.linalg.LinAlgError as exc:
                 raise ReplError(str(exc), kind='ValueError') from None
-        return value.det()
+        # Non-numeric matrices are SymPy objects (the optional extra).
+        return value.det()  # pyright: ignore[reportAttributeAccessIssue]
 
     def _set_literal(self, inner):
         text = inner if isinstance(inner, SourcedString) else str(inner)

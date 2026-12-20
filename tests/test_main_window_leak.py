@@ -15,7 +15,6 @@ import pytest
 
 PySide6 = pytest.importorskip('PySide6')
 
-from PySide6 import QtWidgets  # noqa: E402
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 

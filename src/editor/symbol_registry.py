@@ -38,27 +38,6 @@ Geometry actions always generate a full ``*draw(...)`` wrapper because
 bare ``*line(...)`` outside ``*draw`` is not valid geometry.
 """
 
-from .symbols.model import (
-    CATEGORIES,
-    IDENT_RE,
-    POINT_NAME_RE,
-    Symbol,
-    SymbolField,
-    _CUSTOM_SYMBOLS,
-    _opt,
-    _req,
-)
-from .symbols.grid import (
-    GRID_SYMBOLS,
-    MATRIX_BASE_CELLS,
-    TABLE_BASE_CELLS,
-    _GRID_KEY_RE,
-    _grid_shape_of_keys,
-    grid_shape_of_fields,
-    grid_shape_of_values,
-    is_grid_symbol,
-    make_grid_fields,
-)
 from .symbols.catalog import (
     _ASCII_GLYPH,
     _WORD_GLYPH,
@@ -72,9 +51,30 @@ from .symbols.catalog import (
     _math_dialog,
     _math_sig_desc,
 )
+from .symbols.grid import (
+    _GRID_KEY_RE,
+    GRID_SYMBOLS,
+    MATRIX_BASE_CELLS,
+    TABLE_BASE_CELLS,
+    _grid_shape_of_keys,
+    grid_shape_of_fields,
+    grid_shape_of_values,
+    is_grid_symbol,
+    make_grid_fields,
+)
+from .symbols.model import (
+    _CUSTOM_SYMBOLS,
+    CATEGORIES,
+    IDENT_RE,
+    POINT_NAME_RE,
+    Symbol,
+    SymbolField,
+    _opt,
+    _req,
+)
 from .symbols.query import (
-    SYMBOLS,
     _BY_NAME,
+    SYMBOLS,
     get_symbol,
     list_categories,
     list_symbols,

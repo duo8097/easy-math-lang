@@ -155,6 +155,7 @@ class _Line(_Node):
     def eval(self, pts):
         """Return (A, B) endpoint coordinates, or raise on a degenerate line."""
         import numpy as np
+
         from .vectors import _norm
 
         A = np.asarray(self.p.eval(pts), dtype=float)
@@ -186,6 +187,7 @@ class _Circle(_Node):
     def eval(self, pts):
         """Return (center, radius) coordinates, or raise on invalid radius."""
         import numpy as np
+
         from .vectors import _norm
 
         O = np.asarray(self.center.eval(pts), dtype=float)
@@ -385,6 +387,7 @@ def _eval_circumcenter(args, pts):
 
 def _eval_incenter(args, pts):
     import numpy as np
+
     from .vectors import _norm
 
     A = np.asarray(args[0].eval(pts), dtype=float)

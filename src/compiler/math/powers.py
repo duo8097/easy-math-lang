@@ -3,9 +3,7 @@
 import re
 
 from ..diagnostics import report
-
 from .orchestrate import clean_inner_math
-
 
 
 def group_power_base(ctx, s):

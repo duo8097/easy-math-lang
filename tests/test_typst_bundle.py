@@ -165,6 +165,7 @@ def _isolated_env(monkeypatch, tmp_path):
 
 def test_draw_compiles_with_empty_package_cache(monkeypatch, tmp_path):
     import typst as real_typst
+
     from compiler import pipeline
 
     record = {}

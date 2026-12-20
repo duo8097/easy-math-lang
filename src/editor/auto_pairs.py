@@ -62,11 +62,11 @@ def should_pair(open_char, next_char, prev_char):
     # whitespace, or a closing bracket.
     if classify(next_char) not in ('empty', 'space', 'closer'):
         return False
-    
+
     # For "", additionally do not auto-pair when the previous character is a word character
     if open_char == '"' and classify(prev_char) == 'word':
         return False
-    
+
     return True
 
 
@@ -215,5 +215,5 @@ def expansion_lines(line_before, line_after):
     else:
         # Otherwise use the standard INDENT_UNIT
         middle_line = indent + INDENT_UNIT
-    
+
     return line_before, middle_line, closer_line

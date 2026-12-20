@@ -38,6 +38,7 @@ docs/architecture.md.
 import os
 import sys
 import threading
+from typing import Any
 
 # The `typst` PDF backend is imported lazily by _require_typst() on first
 # export so processes that never compile (editor startup, LSP-only runs)
@@ -66,11 +67,13 @@ try:
 except ImportError:  # embedded layout: sources imported as one package
     from ..typst_bundle import cetz_spec, vendored_packages_dir
 
+from . import plots as _plots
+from . import text_commands as _textcmds
+from .command_registry import DEFAULT_REGISTRY
 from .comments import strip_comments
-from .diagnostics import warn_unknown_commands, report
+from .diagnostics import report, warn_unknown_commands
 from .escaping import index_replacer, mask_urls, merge_math, restore_urls
 from .inline_math import process_math_inner
-from .command_registry import DEFAULT_REGISTRY
 from .math_commands import (
     clean_inner_math,
     math_call_specs,
@@ -85,29 +88,6 @@ from .math_commands import (
     replace_vec_calls,
     split_top_level_args,
 )
-from .state import CompileContext
-from .symbols import replace_symbol_shortcuts
-from .variables import check_undefined_vars
-from . import plots as _plots
-from . import text_commands as _textcmds
-
-from .pipeline_parts.text import (
-    DOC_FONT_NAMES,
-    DOC_TITLE_NAMES,
-    _DOC_FONT_FAMILY_RE,
-    _DOC_FONT_OPEN_RE,
-    _DOC_FONT_SIZE_RE,
-    _DOC_TITLE_OPEN_RE,
-    _eml_line_span,
-    _expand_plots,
-    _expand_tables_and_matrices,
-    _extract_p_segments,
-    # Kept as pipeline re-exports: lsp/analysis_parts/line_loop.py imports
-    # these two from compiler.pipeline.
-    _valid_doc_font_family,
-    _valid_doc_font_size,
-)
-
 from .pipeline_parts.line_loop import (
     LINE_HANDLERS,
     LineLoopState,
@@ -121,6 +101,25 @@ from .pipeline_parts.stages import (
     _resolve_output_paths,
     _write_typst_file,
 )
+from .pipeline_parts.text import (
+    _DOC_FONT_FAMILY_RE,
+    _DOC_FONT_OPEN_RE,
+    _DOC_FONT_SIZE_RE,
+    _DOC_TITLE_OPEN_RE,
+    DOC_FONT_NAMES,
+    DOC_TITLE_NAMES,
+    _eml_line_span,
+    _expand_plots,
+    _expand_tables_and_matrices,
+    _extract_p_segments,
+    # Kept as pipeline re-exports: lsp/analysis_parts/line_loop.py imports
+    # these two from compiler.pipeline.
+    _valid_doc_font_family,
+    _valid_doc_font_size,
+)
+from .state import CompileContext
+from .symbols import replace_symbol_shortcuts
+from .variables import check_undefined_vars
 
 # First line of every generated intermediate .typ lives in
 # pipeline_parts.stages (_BUILD_ARTIFACT_MARKER) next to the writer.
@@ -476,14 +475,14 @@ def _run_typst_export(typst_file, output_path, fmt, ppi, input_str='',
         except OSError as e:
             print(f'\n[ERROR] Typst export failed: {e}', file=sys.stderr)
             return False
-    if _require_typst() is None:
+    _backend = _require_typst()
+    if _backend is None:
         print(
             '\n[ERROR] The `typst` Python package is not installed.\n'
             'Run `uv sync` to install it, then retry.',
             file=sys.stderr,
         )
         return False
-    _backend = typst
     if ppi is not None and fmt != 'png':
         report(
             'Warning', None,
@@ -493,7 +492,7 @@ def _run_typst_export(typst_file, output_path, fmt, ppi, input_str='',
         parent = os.path.dirname(os.path.abspath(output_path))
         if parent:
             os.makedirs(parent, exist_ok=True)
-        kwargs = {'ignore_system_fonts': True}
+        kwargs: dict[str, Any] = {'ignore_system_fonts': True}
         if fmt != 'pdf':
             kwargs['format'] = fmt
         if fmt == 'png' and ppi is not None:
@@ -664,7 +663,7 @@ def compile_ezmath(input_file, output_pdf=None, *, output=None, format=None, ppi
     ctx.plot_index = 0
 
     try:
-        with open(input_str, 'r', encoding='utf-8-sig') as f:
+        with open(input_str, encoding='utf-8-sig') as f:
             raw_text = f.read()
     except (OSError, UnicodeDecodeError, TypeError, ValueError) as e:
         report('Error', None, f'Cannot open input file {input_str!r}: {e}')

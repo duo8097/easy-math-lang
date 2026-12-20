@@ -321,8 +321,7 @@ def test_resolve_pending_update_no_marker(tmp_path):
 
 
 def test_resolve_pending_update_success(tmp_path):
-    from compiler.update import (record_pending_update, get_pending_update,
-                                 last_update_error)
+    from compiler.update import get_pending_update, last_update_error, record_pending_update
     from compiler.updater import resolve_pending_update
 
     temp_dir = tmp_path / 'easymath-update-x'
@@ -348,9 +347,7 @@ def test_resolve_pending_update_success_with_newer_current(tmp_path):
 
 
 def test_resolve_pending_update_failure_records_error(tmp_path):
-    from compiler.update import (record_pending_update,
-                                 get_pending_update,
-                                 last_update_error)
+    from compiler.update import get_pending_update, last_update_error, record_pending_update
     from compiler.updater import resolve_pending_update
 
     log_path = tmp_path / 'update-install.log'
@@ -376,7 +373,7 @@ def test_resolve_pending_update_failure_records_error(tmp_path):
 
 
 def test_resolve_pending_update_failure_without_log(tmp_path):
-    from compiler.update import record_pending_update, last_update_error
+    from compiler.update import last_update_error, record_pending_update
     from compiler.updater import resolve_pending_update
 
     state_path = str(tmp_path / 'state.json')
@@ -473,7 +470,7 @@ def test_arch_helper_failure_reports(tmp_path):
 
 def test_helper_success_clears_previous_error(tmp_path):
     """The inline (macOS) flow clears a persisted error on success."""
-    from compiler.update import record_update_error, last_update_error
+    from compiler.update import last_update_error, record_update_error
 
     plan = _make_plan(tmp_path, method=METHOD_MACOS,
                       macos={'target_app': str(tmp_path / 'app.app'),
@@ -811,7 +808,7 @@ def test_tampered_installer_never_reaches_windows_install(tmp_path):
                           relaunch=lambda argv: None)
     assert result == 1
     assert spawned == []  # the installer never ran
-    from compiler.update import last_update_error, get_pending_update
+    from compiler.update import get_pending_update, last_update_error
 
     assert 'changed after verification' in \
         last_update_error(plan['state_path'])['reason']
@@ -903,7 +900,6 @@ def test_helper_temp_dir_is_private(tmp_path):
 
 def test_prepare_macos_update_reverifies_dmg(tmp_path):
     import hashlib
-    import os as _os
 
     dmg = tmp_path / 'x.dmg'
     dmg.write_bytes(b'dmg bytes')

@@ -150,8 +150,8 @@ class ReplShell:
             return None
         try:
             from prompt_toolkit import PromptSession
-            from prompt_toolkit.history import FileHistory, InMemoryHistory
             from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
+            from prompt_toolkit.history import FileHistory, InMemoryHistory
         except Exception:
             # prompt_toolkit is optional: plain input() is the fallback.
             return None
@@ -198,7 +198,7 @@ class ReplShell:
             return
         try:
             os.makedirs(os.path.dirname(self.history_file), exist_ok=True)
-            readline.read_history_file(self.history_file)
+            readline.read_history_file(self.history_file)  # pyright: ignore[reportAttributeAccessIssue]  # platform readline backend
         except OSError:
             pass
 
@@ -206,7 +206,7 @@ class ReplShell:
         if self._readline is None or not self.history_file:
             return
         try:
-            self._readline.write_history_file(self.history_file)
+            self._readline.write_history_file(self.history_file)  # pyright: ignore[reportAttributeAccessIssue]  # platform readline backend
         except OSError:
             pass
 
@@ -509,7 +509,7 @@ class ReplShell:
                 self.out.flush()
             return
         try:
-            with open(path, 'r', encoding='utf-8') as handle:
+            with open(path, encoding='utf-8') as handle:
                 lines = handle.read().splitlines()
         except OSError as exc:
             self._report_error(ReplError(

@@ -99,7 +99,7 @@ def test_finite_sets_still_evaluate():
 
 
 def test_vectors_elementwise_and_dot():
-    np = pytest.importorskip('numpy')
+    pytest.importorskip('numpy')
     assert value('*vec(1; 2) + *vec(3; 4)').tolist() == [[4], [6]]
     assert value('dot(*vec(1; 2), *vec(3; 4))') == 11
 
@@ -427,7 +427,7 @@ def test_set_builder_needs_symbolic_mode():
 
 
 def test_symbolic_extra_missing_message(monkeypatch):
-    from compiler.repl import evaluator, symbolic
+    from compiler.repl import symbolic
 
     def unavailable():
         raise symbolic.SymbolicUnavailable()

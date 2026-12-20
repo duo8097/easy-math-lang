@@ -689,9 +689,11 @@ def test_equal_angle_docs_example_compiles():
 import contextlib as _contextlib
 import io as _io
 
-from editor.draw_catalog import CATALOG, draw_block_body as _body_of
+from editor.draw_catalog import CATALOG
+from editor.draw_catalog import draw_block_body as _body_of
 from geometry.commands import _process_command as _process
-from geometry.parsing import _parse_commands as _parse_cmds, split_args_for
+from geometry.parsing import _parse_commands as _parse_cmds
+from geometry.parsing import split_args_for
 from geometry.solver import GeometrySolver
 
 

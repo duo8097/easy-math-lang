@@ -132,8 +132,8 @@ _IMAGE_CALLS = frozenset({'image'})
 def _validate_plot_image_styling(masked_code, idx, analysis, ctx):
     """Shape checks for *plot/*image and styling calls (text mode)."""
     try:
-        from compiler.math_commands import split_top_level_args
         from compiler import plots as _plots
+        from compiler.math_commands import split_top_level_args
     except Exception:
         return
 
@@ -208,7 +208,8 @@ def _validate_table_calls(line_text, idx, analysis, *, in_math_pairs):
         if not found:
             return
         if found[0] == 'unclosed':
-            _, name, call_start, inner_start, _, _ = found
+            # Tagged union: 'unclosed' results carry a different arity.
+            _, name, call_start, inner_start, _, _ = found  # pyright: ignore[reportAssignmentType]
             if not in_math_pairs:
                 # The raw-line pass already reported it; the math-only
                 # pass would duplicate the same warning.
@@ -218,7 +219,7 @@ def _validate_table_calls(line_text, idx, analysis, *, in_math_pairs):
                 ))
             pos = inner_start
             continue
-        name, call_start, _s, call_end, inner_raw = found
+        name, call_start, _s, call_end, inner_raw = found  # pyright: ignore[reportAssignmentType]
         if in_math_pairs:
             # Shape was already checked on the raw line; this pass only
             # adds the text-mode warning for tables inside \...\ math.

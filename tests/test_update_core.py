@@ -8,7 +8,6 @@ prerelease filtering, and the ``--check-update`` presentation.
 import json
 import os
 import sys
-import time
 import urllib.error
 
 import pytest
@@ -21,6 +20,7 @@ from compiler.update import (  # noqa: E402
     UpdateCheckError,
     check_for_update,
     clear_update_error,
+    get_auto_check,
     is_prerelease_version,
     last_update_error,
     load_state,
@@ -29,7 +29,6 @@ from compiler.update import (  # noqa: E402
     release_info_from_state,
     save_state,
     set_auto_check,
-    get_auto_check,
     skip_version,
 )
 
@@ -264,9 +263,9 @@ def test_check_for_update_auto_runs_after_a_day(tmp_path):
                   latest=parse_release_info(_release_payload()).to_dict())
     opener = _fake_urlopen(exc=urllib.error.HTTPError(
         'url', 304, 'Not Modified', {}, None))
-    result = check_for_update('7.0.0', interactive=False, urlopen=opener,
-                              now=1_000_000.0 + 24 * 3600 + 1,
-                              state_path=path)
+    check_for_update('7.0.0', interactive=False, urlopen=opener,
+                     now=1_000_000.0 + 24 * 3600 + 1,
+                     state_path=path)
     assert opener.calls  # network IS used again after 24h
 
 

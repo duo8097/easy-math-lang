@@ -48,7 +48,7 @@ class SourcePosition:
         return int(to_lsp_offset(line_text or '', int(self.column)))
 
     @staticmethod
-    def from_lsp(line: int, utf16_col: int, line_text: str = '') -> 'SourcePosition':
+    def from_lsp(line: int, utf16_col: int, line_text: str = '') -> SourcePosition:
         """Build from LSP/UTF-16 coordinates (Qt-native)."""
         try:
             from common.positions import to_code_point_offset
@@ -67,7 +67,7 @@ class SourcePosition:
         return SourcePosition(int(line), int(to_code_point_offset(line_text or '', utf16_col)))
 
     @staticmethod
-    def from_one_based(line_1: int, col_1: int) -> 'SourcePosition':
+    def from_one_based(line_1: int, col_1: int) -> SourcePosition:
         """Convert 1-based (line, column) to 0-based :class:`SourcePosition`."""
         return SourcePosition(int(line_1) - 1, int(col_1) - 1)
 
@@ -96,7 +96,7 @@ class SourceSpan:
         }
 
     @staticmethod
-    def from_dict(d: dict) -> 'SourceSpan':
+    def from_dict(d: dict) -> SourceSpan:
         """Rebuild a :class:`SourceSpan` from a dict (inverse of :meth:`to_dict`)."""
         s = d.get('start', {}) or {}
         e = d.get('end', {}) or {}
@@ -131,7 +131,7 @@ class MapEntry:
         }
 
     @staticmethod
-    def from_dict(d: dict) -> 'MapEntry':
+    def from_dict(d: dict) -> MapEntry:
         """Rebuild a :class:`MapEntry` from a dict (inverse of :meth:`to_dict`)."""
         ts = d.get('typ_start', {}) or {}
         te = d.get('typ_end', {}) or {}
@@ -197,7 +197,7 @@ class TypstSourceMap:
         }
 
     @staticmethod
-    def from_dict(d: dict) -> 'TypstSourceMap':
+    def from_dict(d: dict) -> TypstSourceMap:
         """Rebuild a :class:`TypstSourceMap` from a dict (inverse of :meth:`to_dict`)."""
         m = TypstSourceMap(
             source_file=str(d.get('source_file', '')),
@@ -219,9 +219,9 @@ class TypstSourceMap:
             json.dump(self.to_dict(), fh, ensure_ascii=False, indent=2)
 
     @staticmethod
-    def load(path: str) -> 'TypstSourceMap':
+    def load(path: str) -> TypstSourceMap:
         """Load a :class:`TypstSourceMap` from a JSON sidecar file."""
-        with open(path, 'r', encoding='utf-8') as fh:
+        with open(path, encoding='utf-8') as fh:
             return TypstSourceMap.from_dict(json.load(fh))
 
 

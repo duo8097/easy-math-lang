@@ -15,7 +15,6 @@ from PySide6 import QtCore, QtWidgets
 from . import i18n
 from .icons import SIZE_DIALOG, apply_icon
 
-
 _STANDARD_BUTTON_ICONS = {
     QtWidgets.QDialogButtonBox.Ok: 'ok',
     QtWidgets.QDialogButtonBox.Cancel: 'cancel',

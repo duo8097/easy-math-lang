@@ -1,6 +1,5 @@
 """Regression cases found while auditing v4.2.0."""
 
-import hashlib
 import os
 from pathlib import Path
 
@@ -126,6 +125,7 @@ else:
 def test_failed_diagram_render_closes_figure(tmp_path, monkeypatch):
     import matplotlib.pyplot as plt
     from matplotlib.figure import Figure
+
     from compiler.plots import render_plot_svg
     before = plt.get_fignums()
     def fail(*args, **kwargs):
@@ -235,16 +235,17 @@ def test_fenced_code_preserves_literal_comments():
 def test_bad_len_degenerate_segment():
     """A zero-length segment must be caught by _bad_len."""
     import numpy as np
-    from geometry.vectors import _norm
+
     from geometry.commands import _bad_len
+    from geometry.vectors import _norm
     P = {'A': np.array([0.0, 0.0]), 'B': np.array([0.0, 0.0])}
     assert _bad_len(_norm(P['B'] - P['A'])) is True
 
 
 def test_degenerate_perp_does_not_crash():
     """*perp with coincident points must not raise ZeroDivisionError."""
-    from geometry.solver import GeometrySolver
     from geometry.commands import _process_command
+    from geometry.solver import GeometrySolver
     solver = GeometrySolver()
     solver.add_point('A', 0, 0)
     solver.add_point('B', 0, 0)
@@ -261,9 +262,9 @@ def test_lsp_calc_expression_uses_source_offsets():
     """The expression passed to evaluate_calc must come from the original
     source line (`code`), not from the masked/substituted `check_code`,
     so source-range slicing stays accurate after substitutions."""
-    from lsp.analysis import _balanced_range
     from compiler.calc import evaluate_calc
     from compiler.state import CompileContext
+    from lsp.analysis import _balanced_range
     # A line with a variable that would change length after substitution.
     code = '<longvar> = 10\ncalc(1 + 1)'
     # For regression purposes we only verify the expression extraction
@@ -288,7 +289,7 @@ def test_lsp_calc_expression_uses_source_offsets():
 
 def test_plot_cache_hit_skips_render(tmp_path):
     """Same expression/options with existing file gives a cache hit."""
-    from compiler.plots import render_plot_svg, _PLOT_CACHE
+    from compiler.plots import render_plot_svg
     from compiler.state import CompileContext
     out = tmp_path / 'cached.svg'
     # First render writes file.
@@ -339,6 +340,7 @@ def test_plot_cache_miss_on_options_change(tmp_path):
 def test_preview_shutdown_flag_exists_in_source():
     """The preview shutdown mechanism exists and is called by closeEvent."""
     import inspect
+
     from editor import main_window
     # Verify source code contains cancellation logic (in closeEvent or _shutdown_preview).
     close_src = inspect.getsource(main_window.MainWindow.closeEvent)
@@ -353,7 +355,10 @@ def test_preview_shutdown_flag_exists_in_source():
 # --- AUDIT-002: deferred — threading/resource leaks (unverified in GUI) ---
 
 def test_plot_cache_before_after_timing():
-    import time, tempfile, os
+    import os
+    import tempfile
+    import time
+
     from compiler.plots import render_plot_svg
     from compiler.state import CompileContext
     with tempfile.TemporaryDirectory() as td:
@@ -456,9 +461,10 @@ def test_trailing_annotation_plain_value_still_works():
 
 
 def test_incenter_collinear_triangle_errors():
-    from geometry.parsing import parse_draw_block
-    import io
     import contextlib
+    import io
+
+    from geometry.parsing import parse_draw_block
     err = io.StringIO()
     with contextlib.redirect_stderr(err):
         out = parse_draw_block(
@@ -470,7 +476,7 @@ def test_incenter_collinear_triangle_errors():
 
 
 def test_label_quoted_text_loses_quotes():
-    from geometry.codegen import _unquote, _safe_text
+    from geometry.codegen import _safe_text, _unquote
     # The canvas shows a;b, not the raw quotes from the source.
     assert _unquote('"a;b"') == 'a;b'
     assert _unquote('"a\\"b"') == 'a"b'
@@ -528,8 +534,8 @@ def test_out_of_tree_image_compiles_and_exports(tmp_path):
     assets = tmp_path / "assets"
     assets.mkdir()
     # A real (tiny) PNG.
-    import zlib
     import struct
+    import zlib
 
     def _png(w, h, rgb):
         def chunk(tag, data):

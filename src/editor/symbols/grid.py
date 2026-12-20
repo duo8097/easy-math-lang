@@ -4,7 +4,6 @@ import re
 
 from .model import Symbol, SymbolField, _req
 
-
 # ----------------------------------------------------------------------
 
 #: Palette ids whose dialogs edit an NxM grid of ``r{row}c{col}`` cells.

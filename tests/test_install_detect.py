@@ -12,7 +12,6 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
-from compiler import updater as _updater  # noqa: E402
 from compiler.update import ReleaseAsset  # noqa: E402
 from compiler.updater import (  # noqa: E402
     METHOD_ARCH,

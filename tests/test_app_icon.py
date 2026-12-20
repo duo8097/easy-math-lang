@@ -84,9 +84,9 @@ def test_icon_path_resolves_inside_package_without_cwd():
 
 
 def test_packaged_icon_loads_as_qicon(qapp):
-    from editor.paths import icon_path
-
     from PySide6 import QtGui
+
+    from editor.paths import icon_path
 
     icon = QtGui.QIcon(icon_path())
     assert not icon.isNull()
@@ -176,7 +176,7 @@ def test_pkgbuild_installs_hicolor_icons():
     text = _read(PKGBUILD)
     assert "usr/share/icons/hicolor" in text
     for size in ICON_SIZES:
-        assert f"${{size}}x${{size}}" in text or \
+        assert "${size}x${size}" in text or \
             f"{size}x{size}" in text or \
             "icons/ezmath-${size}.png" in text
 

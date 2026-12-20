@@ -10,7 +10,6 @@ is checked statically.
 import os
 import shutil
 import subprocess
-import sys
 
 import pytest
 
@@ -149,7 +148,7 @@ def _run(repo, *argv):
 def _tree_files(root):
     """All files and symlinks below *root* (relative posix paths)."""
     files = []
-    for dirpath, dirnames, filenames in os.walk(root):
+    for dirpath, _dirnames, filenames in os.walk(root):
         for name in filenames:
             files.append(os.path.relpath(os.path.join(dirpath, name), root))
     return sorted(set(files))
@@ -158,7 +157,7 @@ def _tree_files(root):
 def _tree_dirs(root):
     """All directories below *root* (relative posix paths)."""
     dirs = []
-    for dirpath, dirnames, filenames in os.walk(root):
+    for dirpath, dirnames, _filenames in os.walk(root):
         for name in dirnames:
             dirs.append(os.path.relpath(os.path.join(dirpath, name), root))
     return sorted(set(dirs))

@@ -22,7 +22,7 @@ except Exception:  # pragma: no cover - defensive
     KEYWORD_DOCS = {}
     GEOMETRY_DOCS = {}
 
-from .model import Symbol, _CUSTOM_SYMBOLS
+from .model import _CUSTOM_SYMBOLS, Symbol
 from .query import SYMBOLS
 
 logger = logging.getLogger('easy-math-editor.symbols')

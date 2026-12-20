@@ -3,8 +3,6 @@
 import os
 import sys
 
-import pytest
-
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 
@@ -28,6 +26,7 @@ def test_icon_pixmap_fills_the_requested_box(qapp):
     its box at any device pixel ratio.
     """
     from PySide6 import QtGui
+
     from editor import icons
 
     size = 64
@@ -79,6 +78,7 @@ def test_registry_loads_offscreen(qapp):
 
 def test_theme_switch_changes_pixmap_color(qapp):
     from PySide6 import QtGui
+
     from editor import icons
 
     def _average_color(pixmap):
