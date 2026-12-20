@@ -86,8 +86,12 @@ faulthandler_timeout = 120
 
 [dependency-groups]
 dev = [
+    "bandit>=1.9.4",
     "pyinstaller>=6.22.3",
     "prompt-toolkit>=3.0",
+    "pyright>=1.1.414",
     "pytest>=9.1.1",
+    "pytest-cov>=7.0.0",
     "pytest-xdist>=3.8.0",
+    "ruff>=0.17.8",
 ]
