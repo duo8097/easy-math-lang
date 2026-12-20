@@ -285,7 +285,7 @@ class _FrozenClient:
     def send(self, obj):
         body = json.dumps(obj).encode('utf-8')
         self.proc.stdin.write(
-            f'Content-Length: {len(body)}\r\n\r\n'.encode('utf-8') + body)
+            f'Content-Length: {len(body)}\r\n\r\n'.encode() + body)
         self.proc.stdin.flush()
 
     def request(self, method, params, timeout=180.0):

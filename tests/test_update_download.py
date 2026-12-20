@@ -7,7 +7,6 @@ cleanup and ``.part`` handling.
 """
 
 import hashlib
-import json
 import os
 import sys
 import urllib.error

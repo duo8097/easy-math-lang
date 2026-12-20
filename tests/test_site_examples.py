@@ -7,7 +7,6 @@ code that does not work.
 """
 
 import json
-import os
 import sys
 from pathlib import Path
 

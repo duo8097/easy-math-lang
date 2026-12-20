@@ -223,9 +223,9 @@ def registry_coverage(editor_dir=EDITOR_DIR):
     if src not in sys.path:
         sys.path.insert(0, src)
     try:
-        from editor.symbol_registry import list_symbols
         from editor.draw_catalog import CATALOG
         from editor.help_dialogs import SHORTCUTS
+        from editor.symbol_registry import list_symbols
     except Exception as exc:  # pragma: no cover - import failure is a finding
         return [_violation('registry', 0, 'import', str(exc))]
     for symbol in list_symbols():

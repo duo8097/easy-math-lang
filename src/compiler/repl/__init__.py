@@ -7,10 +7,12 @@ adds NumPy (numeric) and optional SymPy (symbolic) backends.
 
 from .evaluator import EvalResult, ReplError, evaluate_text
 from .shell import ReplShell, main, render_typst
-from .state import MODES, ReplSession, UserFunction
+from .state import ALL_MODES, MODES, NUMBER_MODES, ReplSession, UserFunction
 
 __all__ = [
+    'ALL_MODES',
     'MODES',
+    'NUMBER_MODES',
     'EvalResult',
     'ReplError',
     'ReplSession',

@@ -1,7 +1,6 @@
 """Generic depth-aware ``*name(...)`` replacement engine."""
 
 from ..diagnostics import report
-
 from .common import _call_pattern, split_top_level_args
 
 

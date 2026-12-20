@@ -367,6 +367,8 @@ def _print_source_context(severity, line_no, col, end_col):
     span_start = _char_offset(spans, total, col)
     # end_col is one past the last character (1-based); the end offset is
     # the end of the character at index end_col - 1.
+    if end_col is None:
+        end_col = col + 1
     span_end = _char_end_offset(spans, total, end_col - 1)
     caret = max(1, span_end - span_start)
     display, display_start, _left = _fit_window(expanded, span_start,

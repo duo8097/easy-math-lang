@@ -264,7 +264,6 @@ def test_setup_relaunches_editor_only_on_update_runs(iss_text):
 
 def test_no_braces_app_id_anywhere_in_repo():
     """Nothing (docs, workflow, updater, tests) may assume a braced AppId."""
-    import pathlib
 
     repo_root = os.path.dirname(os.path.dirname(ISS))
     skip_dirs = {'.git', '.venv', 'vendor', 'build', 'dist',
@@ -345,7 +344,7 @@ def test_symbolic_addon_is_cleaned_on_install_and_uninstall(iss_text):
         text = _section(iss_text, section)
         assert re.search(
             r'(?i)Name:\s*"\{app\}\\bin\\symbolic"', text), \
-            f'[{section}] must remove {app}\\bin\\symbolic'
+            f'[{section}] must remove {{app}}\\bin\\symbolic'
 
 
 # ----------------------------------------------------------------------

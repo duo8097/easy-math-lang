@@ -330,7 +330,7 @@ def _handle_doc_title(state, ctx):
             state.line_no, _call_pattern(name), 0)
         report(
             'Warning', state.line_no,
-            f'multiple *doc_title(...) — using last one',
+            'multiple *doc_title(...) — using last one',
             col=col, end_col=end_col,
         )
     ctx.doc_title_raw = inner.strip()
@@ -390,7 +390,7 @@ def _handle_doc_font(state, ctx):
             state.line_no, _call_pattern(fname), 0)
         report(
             'Warning', state.line_no,
-            f'multiple *doc_font(...) — using last one',
+            'multiple *doc_font(...) — using last one',
             col=col, end_col=end_col,
         )
     ctx.doc_font_family = family

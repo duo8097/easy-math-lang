@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-
 POINT_NAME_RE = re.compile(r'^[A-Za-z][A-Za-z0-9_]*$')
 IDENT_RE = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
 

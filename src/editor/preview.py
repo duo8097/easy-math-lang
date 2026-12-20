@@ -200,8 +200,8 @@ def export_source_to_file(source_text, output_path, format=None, ppi=None,
     Multi-page PNG/SVG writes ``stem-1.ext``, ``stem-2.ext`` … next to
     the chosen file (or ``{p}`` pattern when the chosen name contains it).
     """
-    import tempfile
     import shutil
+    import tempfile
 
     if source_path:
         from compiler.pipeline import _paths_alias

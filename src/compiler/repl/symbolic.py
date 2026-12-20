@@ -20,6 +20,7 @@ import re
 import shutil
 import subprocess
 import sys
+from fractions import Fraction
 
 from . import addon
 
@@ -71,7 +72,8 @@ _declined = False
 
 def _import_sympy():
     """Import SymPy lazily (the one real import site; tests patch it)."""
-    import sympy
+    # Optional extra: pyright runs without the symbolic add-on installed.
+    import sympy  # pyright: ignore[reportMissingImports]
     return sympy
 
 
@@ -277,7 +279,8 @@ def load_sympy():
             if sympy is not None:
                 _sympy = sympy
                 return _sympy
-            raise SymbolicUnavailable(*_failure) from None
+            raise SymbolicUnavailable(
+                *(_failure or (INSTALL_HINT, INSTALL_HINT))) from None
         _failed = True
         _failure = (INSTALL_HINT, INSTALL_HINT)
         raise SymbolicUnavailable(*_failure) from None
@@ -329,6 +332,8 @@ def to_symbolic(value):
         return value
     if isinstance(value, bool):
         return sp.true if value else sp.false
+    if isinstance(value, Fraction):
+        return sp.Rational(value.numerator, value.denominator)
     if isinstance(value, (int, float, complex)):
         return sp.sympify(value)
     if isinstance(value, str):
@@ -420,41 +425,53 @@ def _dot(left, right):
     return sp.expand(a * b)
 
 
-def format_expr(expr, digits=12):
+def format_expr(expr, digits=12, exact=False, decimal_hint=False):
     """One-line text for a SymPy value, with a decimal approximation.
 
     Exact numbers that are not plain integers show both forms, e.g.
-    ``sqrt(2) ≈ 1.41421356237`` or ``1/3 ≈ 0.333333333333``. Powers use
-    the ezmath ``^`` spelling instead of Python's ``**``, floating-point
-    noise is rounded to *digits* significant digits, and matrices are
-    printed as aligned grids.
+    ``sqrt(2) ≈ 1.41421356237`` or ``1/3 ≈ 0.333333333333``. In *exact*
+    number mode a rational result is shown alone (``1/3``) unless
+    *decimal_hint* asks for the approximation; irrational results keep
+    their symbolic form plus the approximation. Powers use the ezmath
+    ``^`` spelling instead of Python's ``**``, floating-point noise is
+    rounded to *digits* significant digits, and matrices are printed as
+    aligned grids.
     """
     sp = load_sympy()
     if isinstance(expr, SolutionSet):
         symbol = getattr(expr, 'symbol', None)
-        values = [format_expr(item, digits) for item in expr]
+        values = [format_expr(item, digits, exact, decimal_hint)
+                  for item in expr]
         if symbol is None:
             return '[' + ', '.join(values) + ']'
         if not values:
             return f'{symbol} = (no solution)'
         return ', '.join(f'{symbol} = {item}' for item in values)
     if isinstance(expr, sp.MatrixBase):
-        return _format_matrix(expr, digits) + _unevaluated_note(expr, sp)
+        return (_format_matrix(expr, digits, exact, decimal_hint)
+                + _unevaluated_note(expr, sp))
     if isinstance(expr, sp.FiniteSet) or isinstance(expr, set):
         items = list(expr)
-        return '{' + ', '.join(format_expr(item, digits) for item in items) + '}'
+        return '{' + ', '.join(
+            format_expr(item, digits, exact, decimal_hint)
+            for item in items) + '}'
     if isinstance(expr, (list, tuple)):
         items = list(expr)
-        return '[' + ', '.join(format_expr(item, digits) for item in items) + ']'
+        return '[' + ', '.join(
+            format_expr(item, digits, exact, decimal_hint)
+            for item in items) + ']'
     if isinstance(expr, dict):
         return '{' + ', '.join(
-            f'{format_expr(k, digits)}: {format_expr(v, digits)}'
+            f'{format_expr(k, digits, exact, decimal_hint)}: '
+            f'{format_expr(v, digits, exact, decimal_hint)}'
             for k, v in expr.items()) + '}'
     text = _render(sp.sstr(expr))
     note = _unevaluated_note(expr, sp)
     try:
         if (expr.is_number and expr.is_real
                 and not expr.is_Integer and not expr.is_Float):
+            if exact and not decimal_hint and expr.is_Rational:
+                return text + note
             approx = sp.N(expr, digits)
             approx_text = _render(sp.sstr(approx))
             if approx_text != text:
@@ -464,7 +481,7 @@ def format_expr(expr, digits=12):
     return text + note
 
 
-def _format_matrix(expr, digits):
+def _format_matrix(expr, digits, exact=False, decimal_hint=False):
     """A matrix or column vector as an aligned ``[...]`` grid."""
     sp = load_sympy()
     rows = expr.tolist()
@@ -472,8 +489,8 @@ def _format_matrix(expr, digits):
         return '[]'
     if not isinstance(rows[0], (list, tuple)):
         rows = [[item] for item in rows]
-    cells = [[format_expr(sp.sympify(item), digits) for item in row]
-             for row in rows]
+    cells = [[format_expr(sp.sympify(item), digits, exact, decimal_hint)
+              for item in row] for row in rows]
     widths = [max(len(row[column]) for row in cells)
               for column in range(len(cells[0]))]
     lines = []

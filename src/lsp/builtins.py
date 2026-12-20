@@ -6,7 +6,6 @@ descriptions are LSP-layer additions.
 """
 
 from compiler.command_registry import DEFAULT_REGISTRY as _DEFAULT_REGISTRY
-from compiler.diagnostics import KNOWN_COMMANDS
 from compiler.symbols import WORD_REPLACEMENTS
 from geometry.commands import KNOWN_GEOMETRY_COMMANDS
 

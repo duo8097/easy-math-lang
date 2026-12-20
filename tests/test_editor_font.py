@@ -9,7 +9,7 @@ PySide6 = pytest.importorskip('PySide6')
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
-from PySide6 import QtCore, QtGui, QtWidgets  # noqa: E402
+from PySide6 import QtGui, QtWidgets  # noqa: E402
 
 from editor import main_window as main_window_module  # noqa: E402
 from editor.main_window import MainWindow  # noqa: E402
@@ -38,6 +38,7 @@ def window(qapp):
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     win.show()
     yield win
+    win._shutdown_preview()
     win.close()
 
 

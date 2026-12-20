@@ -26,24 +26,13 @@ as ``from lsp.analysis import analyze_text`` keep working.
 """
 
 from .analysis_parts.constants import (
+    _SYMBOL_WORDS,
     CALC_OPEN,
     CMD_CALL,
     IDENT,
     P_LINE,
     VAR_TOKEN,
     WORD_AT,
-    _SYMBOL_WORDS,
-)
-from .analysis_parts.model import Analysis, Definition, Diag
-from .analysis_parts.masking import (
-    _balanced_range,
-    _geometry_warning,
-    _mask_calc_spans,
-    _mask_known_call_spans,
-    _mask_matrix_spans,
-    _mask_p_segments,
-    _mask_ranges,
-    _unescaped_bs_positions,
 )
 from .analysis_parts.diagnostics import (
     _IMAGE_CALLS,
@@ -60,6 +49,12 @@ from .analysis_parts.diagnostics import (
     _validate_table_block,
     _validate_table_calls,
 )
+from .analysis_parts.features import (
+    _in_p_span,
+    complete,
+    document_symbols,
+    hover,
+)
 from .analysis_parts.line_loop import (
     _analyze_math_body,
     _analyze_text_inner,
@@ -67,12 +62,17 @@ from .analysis_parts.line_loop import (
     _uri_to_path,
     analyze_text,
 )
-from .analysis_parts.features import (
-    _in_p_span,
-    complete,
-    document_symbols,
-    hover,
+from .analysis_parts.masking import (
+    _balanced_range,
+    _geometry_warning,
+    _mask_calc_spans,
+    _mask_known_call_spans,
+    _mask_matrix_spans,
+    _mask_p_segments,
+    _mask_ranges,
+    _unescaped_bs_positions,
 )
+from .analysis_parts.model import Analysis, Definition, Diag
 
 __all__ = [
     'Analysis',

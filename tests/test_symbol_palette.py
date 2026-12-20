@@ -13,10 +13,8 @@ from editor.symbol_registry import (  # noqa: E402
     get_symbol,
     list_categories,
     list_symbols,
-    symbols_in_category,
     validate_fields,
 )
-
 
 # ----------------------------------------------------------------------
 # 1. Direct symbol insertion
@@ -151,6 +149,7 @@ def test_point_xy_pair_rule():
 
 def test_dialog_reject_returns_not_accepted(qapp):
     from PySide6 import QtWidgets
+
     from editor.symbol_dialog import SymbolDialog
     sym = get_symbol('frac')
     dlg = SymbolDialog(sym, None)
@@ -220,6 +219,7 @@ def test_apply_insert_replaces_selection():
 
 def test_main_window_direct_insert_replaces_selection(qapp):
     from PySide6 import QtGui
+
     from editor.main_window import MainWindow
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     try:
@@ -466,6 +466,7 @@ def test_grid_dialog_multi_ops(qapp):
 
 def test_table_dialog_accept_extended(qapp):
     from PySide6 import QtWidgets as _QW
+
     from editor.symbol_registry import build_source
     dlg = _open_grid_dialog(qapp, 'table')
     try:
@@ -483,11 +484,12 @@ def test_table_dialog_accept_extended(qapp):
 
 def test_matrix_dialog_accept_extended(qapp):
     from PySide6 import QtWidgets as _QW
+
     from editor.symbol_registry import build_source
     dlg = _open_grid_dialog(qapp, 'matrix')
     try:
         _click(dlg, 'symbol-add-cell')
-        for key, edit in dlg._edits.items():
+        for _key, edit in dlg._edits.items():
             edit.setText('7')
         dlg._on_accept()
         assert dlg.result() == _QW.QDialog.Accepted
@@ -502,7 +504,7 @@ def test_grid_dialog_blocks_empty_new_cell(qapp):
     dlg = _open_grid_dialog(qapp, 'table')
     try:
         _click(dlg, 'symbol-add-row')
-        for key, edit in dlg._edits.items():
+        for _key, edit in dlg._edits.items():
             edit.setText('x')
         dlg._edits['r3c2'].setText('   ')
         dlg._on_accept()  # required-cell validation must hold

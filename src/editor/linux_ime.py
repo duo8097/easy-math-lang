@@ -30,7 +30,6 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -94,7 +93,7 @@ def _should_skip() -> bool:
     return False
 
 
-def _get_system_qt_version() -> Optional[str]:
+def _get_system_qt_version() -> str | None:
     """Get the system Qt version.
 
     Tries ``qmake6 -query QT_VERSION`` first, then ``qtpaths6 --query
@@ -146,7 +145,7 @@ def _get_system_qt_version() -> Optional[str]:
     return None
 
 
-def _get_pyside6_qt_version() -> Optional[str]:
+def _get_pyside6_qt_version() -> str | None:
     """Get PySide6's bundled Qt version (e.g. ``"6.12.0"``), or ``None``."""
     try:
         from PySide6 import QtCore
@@ -185,7 +184,7 @@ def _version_tuple(version: str) -> tuple[int, int, int]:
 
 
 def _check_version_match(
-    system_version: Optional[str], pyside6_version: Optional[str]
+    system_version: str | None, pyside6_version: str | None
 ) -> bool:
     """Check whether the system Qt matches PySide6's Qt exactly.
 
@@ -209,7 +208,7 @@ def _check_version_match(
     match = system == pyside6
     if not match:
         logger.warning(
-            f"System Qt ({system_version}) does not match PySide6's Qt "
+            f"System Qt ({system_version}) does not match PySide6's Qt "  # nosec B608 - log text, not SQL
             f"({pyside6_version}) exactly; skipping the fcitx5 IME fix "
             "because Qt's private ABI is only compatible within one exact "
             "release. Alternatives: switch to IBus (QT_IM_MODULE=ibus), "
@@ -220,7 +219,7 @@ def _check_version_match(
     return match
 
 
-def _find_frozen_plugin() -> Optional[Path]:
+def _find_frozen_plugin() -> Path | None:
     """Return the CI-bundled plugin inside a frozen build, if present.
 
     Frozen Linux builds (built by CI from source against exactly
@@ -232,7 +231,7 @@ def _find_frozen_plugin() -> Optional[Path]:
     if not getattr(sys, "frozen", False):
         return None
 
-    candidates: List[Path] = []
+    candidates: list[Path] = []
     meipass = getattr(sys, "_MEIPASS", None)
     if meipass:
         candidates.append(Path(meipass))
@@ -257,9 +256,9 @@ def _find_frozen_plugin() -> Optional[Path]:
     return None
 
 
-def _iter_search_paths() -> List[Path]:
+def _iter_search_paths() -> list[Path]:
     """Return the plugin search paths, in order, deduplicated."""
-    paths: List[Path] = []
+    paths: list[Path] = []
 
     qt_plugin_path = os.environ.get("QT_PLUGIN_PATH", "")
     for entry in qt_plugin_path.split(os.pathsep):
@@ -270,7 +269,7 @@ def _iter_search_paths() -> List[Path]:
     paths.extend(_STANDARD_PLUGIN_DIRS)
 
     seen = set()
-    unique: List[Path] = []
+    unique: list[Path] = []
     for path in paths:
         if path not in seen:
             seen.add(path)
@@ -278,7 +277,7 @@ def _iter_search_paths() -> List[Path]:
     return unique
 
 
-def _find_system_plugin() -> Optional[Path]:
+def _find_system_plugin() -> Path | None:
     """Find the system fcitx5 platforminputcontexts plugin.
 
     Searches ``$QT_PLUGIN_PATH`` entries first, then the standard system Qt6

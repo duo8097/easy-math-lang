@@ -100,7 +100,7 @@ class GeometrySolver:
             # Deterministic layout (no RNG): spread points on a golden-angle
             # spiral keyed by a stable hash so repeated runs (including
             # across processes) are identical and collisions are rare.
-            digest = hashlib.md5(name.encode('utf-8')).hexdigest()
+            digest = hashlib.md5(name.encode('utf-8'), usedforsecurity=False).hexdigest()
             h = int(digest[:8], 16)
             h2 = int(digest[8:16], 16)
             ang = math.radians(h % 360) + (h2 % 100) * 0.01

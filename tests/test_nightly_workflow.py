@@ -79,10 +79,11 @@ def test_release_is_a_prerelease_with_changelog_notes():
     assert 'date -u' in release
 
 
-def test_tag_is_nightly_date_sha_and_run_number():
-    # The run number keeps a re-run of the same commit unique.
+def test_tag_is_nightly_date_sha_run_number_and_attempt():
+    # Run number + attempt keep a re-run of the same commit unique.
     assert ('nightly-$(date -u +%Y%m%d)-'
             '$(git rev-parse --short=7 HEAD)-r${GITHUB_RUN_NUMBER}'
+            '-a${GITHUB_RUN_ATTEMPT}'
             ) in WORKFLOW_TEXT
     # Never the `v*` stable namespace.
     assert not re.search(r'TAG="v', WORKFLOW_TEXT)

@@ -23,7 +23,7 @@ APP_NAME = 'EasyMath Lang'
 DISTRIBUTION_NAME = 'easy-math-lang'
 # Fallback when installed metadata is unavailable (e.g. frozen build).
 # Source of truth stays ``pyproject.toml``; keep this in sync on release.
-FALLBACK_VERSION = '8.1.0'
+FALLBACK_VERSION = '8.1.1'
 
 REPO = 'duo8097/easy-math-lang'
 LATEST_RELEASE_URL = (
@@ -303,6 +303,7 @@ class ReleaseInfo:
             assets.append(ReleaseAsset(name.strip(), url.strip(),
                                        max(0, size)))
         notes = data.get('notes') if isinstance(data.get('notes'), str) else ''
+        notes = notes or ''
         version = normalize_version(str(data.get('version') or ''))
         _version_key(version)  # raises UpdateCheckError on garbage
         return cls(
@@ -335,7 +336,7 @@ def parse_release_info(data, notes_limit=NOTES_LIMIT):
         if not isinstance(url_, str) or not url_.strip():
             continue
         try:
-            size = int(item.get('size'))
+            size = int(item.get('size') or 0)
         except (TypeError, ValueError):
             size = 0
         assets.append(ReleaseAsset(name.strip(), url_.strip(),
@@ -442,7 +443,7 @@ def load_state(path=None):
     if path is None:
         path = default_state_path()
     try:
-        with open(path, 'r', encoding='utf-8') as handle:
+        with open(path, encoding='utf-8') as handle:
             data = json.load(handle)
     except Exception:
         return state

@@ -8,8 +8,6 @@ content and/or diagnostics.
 import os
 import sys
 
-import pytest
-
 sys.path.insert(
     0, os.path.join(os.path.dirname(__file__), "..", "src")
 )
@@ -356,9 +354,8 @@ def test_space_out_digit_prefixed_identifiers():
     # 4ac / 2xy / 3abc must not survive as "unknown variable: ac".
     # The digit stays glued to the first letter (Typst reads "4a"
     # as implicit product and compiles fine).
-    import sys as _sys
-
     import os as _os
+    import sys as _sys
 
     _sys.path.insert(
         0, _os.path.join(_os.path.dirname(__file__), "..", "src")
@@ -427,6 +424,7 @@ def test_spacing_real_pdf_compile(tmp_path):
     _pytest.importorskip("typst")
     import shutil
     import tempfile
+
     from compiler.pipeline import compile_ezmath
     work = tempfile.mkdtemp(prefix="easymath-spacing-")
     try:

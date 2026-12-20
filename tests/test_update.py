@@ -26,7 +26,6 @@ from compiler.update import (  # noqa: E402
     run_check_update,
 )
 
-
 TAG_URL = 'https://github.com/duo8097/easy-math-lang/releases/tag/v0.1.1'
 
 

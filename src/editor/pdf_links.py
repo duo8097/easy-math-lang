@@ -27,7 +27,6 @@ from __future__ import annotations
 import re
 import zlib
 
-
 # Top-level indirect objects: "12 0 obj ... endobj" (gen numbers other
 # than 0 are accepted but rare in practice).
 _OBJ_RE = re.compile(rb'(\d+)\s+(\d+)\s+obj(.*?)endobj', re.S)

@@ -20,7 +20,7 @@ import sys
 from ..diagnostics import bind_source, report, unbind_source
 from . import catalog, symbolic
 from .evaluator import EvalResult, ReplError, evaluate_text
-from .state import ReplSession
+from .state import ALL_MODES, ReplSession
 
 PROMPT = '>>> '
 CONTINUATION_PROMPT = '... '
@@ -33,10 +33,7 @@ _ASCII_FALLBACKS = {
     'π': 'pi',
 }
 
-_META_COMMANDS = (
-    ':help', ':vars', ':clear', ':reset', ':tex', ':load',
-    ':mode', ':install-symbolic', ':quit',
-)
+_META_COMMANDS = tuple(':' + name for name in catalog.META_HELP)
 
 
 class _Quit(Exception):
@@ -153,8 +150,8 @@ class ReplShell:
             return None
         try:
             from prompt_toolkit import PromptSession
-            from prompt_toolkit.history import FileHistory, InMemoryHistory
             from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
+            from prompt_toolkit.history import FileHistory, InMemoryHistory
         except Exception:
             # prompt_toolkit is optional: plain input() is the fallback.
             return None
@@ -201,7 +198,7 @@ class ReplShell:
             return
         try:
             os.makedirs(os.path.dirname(self.history_file), exist_ok=True)
-            readline.read_history_file(self.history_file)
+            readline.read_history_file(self.history_file)  # pyright: ignore[reportAttributeAccessIssue]  # platform readline backend
         except OSError:
             pass
 
@@ -209,7 +206,7 @@ class ReplShell:
         if self._readline is None or not self.history_file:
             return
         try:
-            self._readline.write_history_file(self.history_file)
+            self._readline.write_history_file(self.history_file)  # pyright: ignore[reportAttributeAccessIssue]  # platform readline backend
         except OSError:
             pass
 
@@ -398,6 +395,12 @@ class ReplShell:
         if name == 'mode':
             self._set_mode(rest)
             return
+        if name == 'frac':
+            enabled = self.session.toggle_decimal_hint()
+            self.out.write(
+                f'Decimal hints: {"on" if enabled else "off"}.\n')
+            self.out.flush()
+            return
         if name == 'install-symbolic':
             self._install_symbolic()
             return
@@ -427,8 +430,10 @@ class ReplShell:
             self.out.flush()
             return
         for name in sorted(self.session.variables):
-            value = EvalResult(self.session.variables[name],
-                               self.session.mode).format()
+            value = EvalResult(
+                self.session.variables[name], self.session.mode,
+                exact=self.session.number_mode == 'exact',
+                decimal_hint=self.session.decimal_hint).format()
             self._write(f'{name} = {value}\n')
         for name in sorted(self.session.functions):
             fn = self.session.functions[name]
@@ -446,16 +451,16 @@ class ReplShell:
 
     def _set_mode(self, rest):
         if not rest:
-            self.out.write(f'Mode: {self.session.mode}\n')
+            self.out.write(f'Mode: {self.session.mode_summary()}\n')
             self.out.flush()
             return
         try:
-            self.session.set_mode(rest)
+            self.session.set_option(rest)
         except ValueError as exc:
             self._report_error(ReplError(
                 str(exc), kind='MetaError', line=1, col=1))
             return
-        self.out.write(f'Mode: {self.session.mode}\n')
+        self.out.write(f'Mode: {self.session.mode_summary()}\n')
         self.out.flush()
 
     def _install_symbolic(self):
@@ -504,7 +509,7 @@ class ReplShell:
                 self.out.flush()
             return
         try:
-            with open(path, 'r', encoding='utf-8') as handle:
+            with open(path, encoding='utf-8') as handle:
                 lines = handle.read().splitlines()
         except OSError as exc:
             self._report_error(ReplError(
@@ -666,11 +671,15 @@ def _make_completer(words):
         return None
 
     inner = WordCompleter(words, ignore_case=True, match_middle=False)
+    mode_inner = WordCompleter(ALL_MODES, ignore_case=True, match_middle=False)
 
     class SafeCompleter(Completer):
         def get_completions(self, document, complete_event):
             try:
-                yield from inner.get_completions(document, complete_event)
+                line = document.current_line_before_cursor.lstrip()
+                is_mode = line == ':mode' or line.startswith(':mode ')
+                completer = mode_inner if is_mode else inner
+                yield from completer.get_completions(document, complete_event)
             except Exception:
                 _debug_log('completion failed; returning no suggestions')
                 return
@@ -864,7 +873,8 @@ def _print_cli_help():
     print('')
     print('Options:')
     print('  -h, --help        Show this help and exit')
-    print('  --mode MODE       Start in auto (default), numeric or symbolic')
+    print('  --mode MODE       Start in auto (default), numeric, symbolic,')
+    print('                    exact or float')
     print('  --no-prompt       Do not print the >>> / ... prompts')
     print('  --no-history      Do not read or write the history file')
 
@@ -911,7 +921,8 @@ def main(argv=None):
         files.append(arg)
         index += 1
     try:
-        session = ReplSession(mode=mode)
+        session = ReplSession()
+        session.set_option(mode)
     except ValueError as exc:
         print(f'error: {exc}', file=sys.stderr)
         return 2

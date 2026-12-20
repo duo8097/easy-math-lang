@@ -79,6 +79,7 @@ def test_language_persistence_roundtrip(tmp_path, qapp):
 
 def test_main_window_language_switch_preserves_document(qapp):
     from PySide6 import QtGui
+
     from editor.main_window import MainWindow
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     try:
@@ -186,6 +187,7 @@ def test_examples_insert_into_editor(qapp):
 
 def test_welcome_and_shortcuts_dialogs(qapp):
     from PySide6 import QtWidgets
+
     from editor.help_dialogs import ShortcutsDialog, WelcomePanel
     panel = WelcomePanel()
     assert panel.title.text()
@@ -297,9 +299,10 @@ def test_registry_and_draw_catalog_have_translations():
 def test_vi_ui_has_no_english_chrome(qapp):
     """Walk the vi UI offscreen; chrome texts must not be English prose."""
     from PySide6 import QtWidgets
+
     from editor.main_window import MainWindow
-    from editor.symbol_registry import get_symbol
     from editor.symbol_dialog import SymbolDialog
+    from editor.symbol_registry import get_symbol
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     try:
         win.show()
@@ -335,6 +338,7 @@ def test_vi_ui_has_no_english_chrome(qapp):
 def test_qt_generated_texts_are_translated(qapp):
     """Qt standard buttons, file dialog labels and input buttons use vi."""
     from PySide6 import QtCore, QtWidgets
+
     from editor import qt_text
     i18n.set_locale('vi')
     box = QtWidgets.QDialogButtonBox(
@@ -356,6 +360,7 @@ def test_qt_generated_texts_are_translated(qapp):
 
 def test_about_and_shortcuts_are_translated(qapp):
     from PySide6 import QtWidgets
+
     from editor.help_dialogs import AboutDialog, ShortcutsDialog
     i18n.set_locale('vi')
     about = AboutDialog(version='6.0.0')

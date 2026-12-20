@@ -28,13 +28,18 @@ from __future__ import annotations
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from . import i18n
+from .command_palette import fuzzy_score
+from .draw_catalog import (
+    CatalogEntry,
+    build_insert_text,
+    catalog_entries,
+    commands_in,
+    get_entry,
+    symbol_for_command,
+)
+from .draw_gallery import PLACEHOLDER_BORDER, TILE_BG, render_thumbnail, title_text
 from .icons import SIZE_DIALOG, apply_icon
 from .qt_text import install_text_context_menu
-from .command_palette import fuzzy_score
-from .draw_catalog import (CatalogEntry, build_insert_text, catalog_entries,
-                           commands_in, get_entry, symbol_for_command)
-from .draw_gallery import (PLACEHOLDER_BORDER, TILE_BG, render_thumbnail,
-                           title_text)
 
 #: Preview tile: the SVG re-rendered at this size (crisp — not a
 #: upscale of the 168×112 gallery thumbnail).

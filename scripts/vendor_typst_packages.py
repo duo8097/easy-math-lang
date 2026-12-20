@@ -85,7 +85,8 @@ def _sha256(path: Path) -> str:
 def _download(url: str, dest: Path) -> None:
     """Download *url* to *dest*, printing the URL first."""
     print(f"downloading {url}")
-    with urllib.request.urlopen(url, timeout=60) as response:
+    # Only the pinned https URLs from the manifest reach this helper.
+    with urllib.request.urlopen(url, timeout=60) as response:  # nosec B310
         with dest.open("wb") as handle:
             shutil.copyfileobj(response, handle)
 

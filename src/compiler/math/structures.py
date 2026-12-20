@@ -3,10 +3,8 @@
 import re
 
 from ..diagnostics import report
-
 from .common import _call_pattern, _has_top_level_semi, split_top_level_args
 from .orchestrate import clean_inner_math
-
 
 
 def replace_cases_call(text, ctx, _depth=0, line_no=None):
@@ -500,8 +498,8 @@ def replace_vec_calls(text, ctx, line_no=None, _depth=0):
         if any(a == '' for a in args):
             report(
                 'Warning', line_no,
-                f'*vec(...) has empty component(s) — '
-                f'leaving as-is')
+                '*vec(...) has empty component(s) — '
+                'leaving as-is')
             out.append(text[match.start():i])
             pos = i
             continue

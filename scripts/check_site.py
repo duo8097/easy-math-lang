@@ -151,7 +151,7 @@ def check_i18n_parity():
             issues.append(f'key missing in en.json: {key}')
 
     used = set()
-    for html_file, html in _html_pages():
+    for _html_file, html in _html_pages():
         used.update(re.findall(r'data-i18n=["\']([^"\']+)["\']', html))
         used.update(re.findall(
             r'data-i18n-attr-aria-label=["\']([^"\']+)["\']', html))

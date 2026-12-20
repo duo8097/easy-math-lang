@@ -10,7 +10,6 @@ Verified platform facts used here (see ``editor.preview_links``):
   (``PreviewPanel.handle_source_url``) rather than by faked geometry.
 """
 
-import json
 import os
 import sys
 
@@ -194,6 +193,7 @@ def test_handle_source_url_gating(qapp):
 
 def test_event_filter_never_consumes(qapp):
     from PySide6 import QtCore
+
     from editor.preview_panel import PreviewPanel, pdf_available
     if not pdf_available():
         pytest.skip('Qt PDF modules unavailable')

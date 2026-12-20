@@ -74,6 +74,8 @@ def window(qapp):
     win._apply_theme('light')
     yield win
     win._apply_theme('light')
+    # Stop the preview worker deterministically before teardown.
+    win._shutdown_preview()
     win.close()
 
 
@@ -109,10 +111,12 @@ def test_find_highlights_follow_theme_without_moving_cursor(window):
     window.editor.moveCursor(QtGui.QTextCursor.Start)
     window._do_find('width', 0)
     before = window.editor.textCursor().position()
-    sel_bg = lambda: next(
-        s.format.background().color().name()
-        for s in window.editor.extraSelections()
-        if s.format.property(window._FIND_PROP))
+
+    def sel_bg():
+        return next(
+            s.format.background().color().name()
+            for s in window.editor.extraSelections()
+            if s.format.property(window._FIND_PROP))
 
     assert sel_bg() == '#ffab40'
     window._apply_theme('dark')

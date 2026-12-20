@@ -15,7 +15,7 @@ import re
 from dataclasses import dataclass
 
 try:  # Reuse the compiler's known-command table when importable.
-    from compiler.diagnostics import KNOWN_COMMANDS, _SUGGESTIONS
+    from compiler.diagnostics import _SUGGESTIONS, KNOWN_COMMANDS
 except Exception:  # pragma: no cover - defensive
     KNOWN_COMMANDS = frozenset()
     _SUGGESTIONS = {}

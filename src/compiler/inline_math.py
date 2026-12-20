@@ -13,7 +13,6 @@ Structural scanner (not a global string replace). Rules:
 """
 
 import re
-import sys
 
 from .diagnostics import report
 
@@ -156,8 +155,8 @@ def process_math_inner(ctx, inner_raw, line_no=None):
 
 def _expand_matrices_in_math(ctx, text, line_no):
     """Expand *matrix/*mat inside \\ ... \\ to Typst mat(...) (no $)."""
-    from .math_commands import clean_inner_math
     from . import tables as _tables
+    from .math_commands import clean_inner_math
 
     pos = 0
     out = []
@@ -167,7 +166,8 @@ def _expand_matrices_in_math(ctx, text, line_no):
             out.append(text[pos:])
             break
         if found[0] == 'unclosed':
-            _, name, call_start, inner_start, _, _ = found
+            # Tagged union: 'unclosed' results carry a different arity.
+            _, name, call_start, inner_start, _, _ = found  # pyright: ignore[reportAssignmentType]
             # Only matrices are expanded here; tables warn upstream.
             if name in ('matrix', 'mat'):
                 report(
@@ -177,7 +177,7 @@ def _expand_matrices_in_math(ctx, text, line_no):
             out.append(text[pos:inner_start])
             pos = inner_start
             continue
-        name, call_start, _s, call_end, inner_raw = found
+        name, call_start, _s, call_end, inner_raw = found  # pyright: ignore[reportAssignmentType]
         if name not in ('matrix', 'mat'):
             # Leave tables/other calls for the caller (tables warn).
             out.append(text[pos:call_end])

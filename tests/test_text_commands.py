@@ -394,6 +394,7 @@ def test_real_pdf_compile():
     pytest.importorskip("typst")
     import shutil
     import tempfile
+
     from compiler.pipeline import compile_ezmath
     work = tempfile.mkdtemp(prefix="easymath-textcmd-")
     try:

@@ -33,42 +33,53 @@ out-of-process LspClient). Picture version: docs/architecture.md.
 """
 
 import html
+import logging
 import os
 import re
 import shutil
 import sys
 import tempfile
-import warnings
 import weakref
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from . import friendly_errors, i18n
+from . import theme as app_theme
 from .command_palette import CommandPalette
+from .config import default_settings
 from .editor_widget import EditorWidget
 from .find_bar import FindBar
-from .help_dialogs import (EXAMPLES, AboutDialog, ShortcutsDialog,
-                           WelcomePanel, example_source)
-from .symbol_bar import SymbolBar
-from .update_ui import (UpdateCheckWorker, UpdateDialog, UpdateDownloadWorker,
-                        UpdateFailedDialog, UpdateNoticeBanner)
-from .symbol_dialog import SymbolDialog
-from .symbol_registry import build_source, cursor_offset_for_insert, get_symbol
+from .help_dialogs import EXAMPLES, AboutDialog, ShortcutsDialog, WelcomePanel, example_source
+from .icons import SIZE_MENU, SIZE_TOOLBAR, apply_action_icon
 from .lsp_client import LspClient, default_server_command
 from .outline_panel import OutlinePanel
 from .paths import icon_path, resolve_compiler_command
 from .preview import PREVIEW_DEBOUNCE_MS
 from .preview_panel import PreviewPanel
 from .problems_panel import ProblemsPanel
-from .config import default_settings
+from .qt_text import critical as _qt_critical
+from .qt_text import question as _qt_question
+from .qt_text import translate_file_dialog, translate_input_dialog
 from .recent import RecentFiles
-from . import friendly_errors, i18n
-from .icons import SIZE_MENU, SIZE_TOOLBAR, apply_action_icon
-from .qt_text import (critical as _qt_critical,
-                      question as _qt_question,
-                      translate_file_dialog, translate_input_dialog)
-from . import theme as app_theme
+from .symbol_bar import SymbolBar
+from .symbol_dialog import SymbolDialog
+from .symbol_registry import build_source, cursor_offset_for_insert, get_symbol
+from .update_ui import (
+    UpdateCheckWorker,
+    UpdateDialog,
+    UpdateDownloadWorker,
+    UpdateFailedDialog,
+    UpdateNoticeBanner,
+)
 
 SUPPORTED_SUFFIXES = ('.ezmath', '.eml')
+
+logger = logging.getLogger('easy-math-editor.main_window')
+
+#: How long shutdown waits for a preview/update worker thread to leave its
+#: event loop (or finish a compile) before retiring it. Bounded on purpose:
+#: close must never block forever on a worker.
+THREAD_SHUTDOWN_WAIT_MS = 3000
 
 #: Threads still running after their window closed. Reparenting the
 #: QThread and keeping the Python references avoids destroying a live
@@ -152,6 +163,18 @@ class _PreviewWorker(QtCore.QObject):
 
     finished = QtCore.Signal(int, dict)
 
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        #: Set by MainWindow._shutdown_preview(). Plain Python state (a
+        #: write is atomic under the GIL), so a busy render observes it
+        #: without needing the main thread's event loop to deliver a
+        #: queued call.
+        self._cancelled = False
+
+    def cancel(self):
+        """Drop the current/next render result (callable from any thread)."""
+        self._cancelled = True
+
     @QtCore.Slot(int, str, str, str)
     def render(self, version, text, workdir, source_path):
         """Compile *text* to PDF in the background (worker thread).
@@ -160,6 +183,8 @@ class _PreviewWorker(QtCore.QObject):
         widgets; failures are caught and returned as ``ok: False`` so
         the editor stays alive.
         """
+        if self._cancelled:
+            return
         from .preview import compile_source_to_pdf
         try:
             # Live preview embeds invisible eml-src link annotations so
@@ -170,6 +195,17 @@ class _PreviewWorker(QtCore.QObject):
                                            source_path=source_path or None)
         except BaseException as exc:  # keep the editor alive on any failure
             result = {'ok': False, 'pdf': None, 'typ': '', 'log': str(exc)}
+        if self._cancelled:
+            # The window is closing. Emitting now can deadlock against
+            # main-thread teardown, and nobody would show the result:
+            # remove the PDF this render produced.
+            pdf = result.get('pdf') if isinstance(result, dict) else None
+            if pdf:
+                try:
+                    os.unlink(pdf)
+                except OSError:
+                    pass
+            return
         try:
             self.finished.emit(version, result)
         except BaseException:
@@ -299,11 +335,11 @@ class MainWindow(QtWidgets.QMainWindow):
         # must load before any widget is built); keep that instance.
         self._recent = RecentFiles(self._settings)
         self._theme_name = app_theme.load_theme_name(self._settings)
-        
+
         # Initialize auto-close brackets setting
         self._auto_close_brackets = self._settings.value('editor/autoCloseBrackets', True, type=bool)
         self.editor._auto_close_brackets = self._auto_close_brackets
-        
+
         app = QtWidgets.QApplication.instance()
         self._default_palette = app.palette() if app is not None else None
         colors = app_theme.editor_colors(self._theme_name)
@@ -711,7 +747,7 @@ class MainWindow(QtWidgets.QMainWindow):
             if not self._maybe_save():
                 return False
             try:
-                with open(target, 'r', encoding='utf-8') as handle:
+                with open(target, encoding='utf-8') as handle:
                     text = handle.read()
             except (OSError, UnicodeDecodeError):
                 return False
@@ -1419,7 +1455,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if not self._maybe_save():
             return
         try:
-            with open(path, 'r', encoding='utf-8') as handle:
+            with open(path, encoding='utf-8') as handle:
                 text = handle.read()
         except (OSError, UnicodeDecodeError) as e:
             _qt_critical(self, i18n.tr('dialog.open_failed'), str(e))
@@ -1514,7 +1550,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if not path:
             return
         try:
-            with open(path, 'r', encoding='utf-8') as handle:
+            with open(path, encoding='utf-8') as handle:
                 text = handle.read()
         except (OSError, UnicodeDecodeError) as e:
             _qt_critical(self, i18n.tr('dialog.open_failed'), str(e))
@@ -2333,7 +2369,6 @@ class MainWindow(QtWidgets.QMainWindow):
         method = payload.get('method') if payload else None
         try:
             from compiler import updater as _updater
-            from compiler import update as _update
 
             staged_ok = self._stage_and_spawn(_updater, info, method,
                                               result)
@@ -2601,7 +2636,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._apply_theme(app_theme.DARK
                           if self._theme_name != app_theme.DARK
                           else app_theme.LIGHT)
-    
+
     def _toggle_auto_close_brackets(self):
         """Toggle auto-close brackets setting and update the editor."""
         if hasattr(self, '_auto_close_brackets_action'):
@@ -2674,6 +2709,8 @@ class MainWindow(QtWidgets.QMainWindow):
         return self._preview_dock.isVisible() and self._preview_auto
 
     def _schedule_preview(self):
+        if self._closing or self._preview_shutdown:
+            return
         self._preview_version += 1
         if not self._preview_auto:
             return
@@ -2682,6 +2719,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self._preview_timer.start()
 
     def _refresh_preview_now(self, force=False):
+        if self._closing or self._preview_shutdown:
+            return
         if not self._preview_dock.isVisible():
             self._preview_dock.show()
             self._preview_dock.raise_()
@@ -2706,6 +2745,9 @@ class MainWindow(QtWidgets.QMainWindow):
             self._preview_timer.stop()
 
     def _on_preview_timeout(self, force=False):
+        # A closing window must never start a new preview job.
+        if self._closing or self._preview_shutdown:
+            return
         if not force and (not self._preview_auto or not self._preview_dock.isVisible()):
             return
         if not self._preview_dock.isVisible():
@@ -2719,15 +2761,25 @@ class MainWindow(QtWidgets.QMainWindow):
         self._preview_request.emit(
             version, text, self._preview_workdir, self._file_path or '')
 
+    @staticmethod
+    def _discard_preview_result(result):
+        """Delete the PDF of a result the window will never show."""
+        try:
+            pdf = result.get('pdf') if isinstance(result, dict) else None
+            if pdf and os.path.isfile(pdf):
+                os.unlink(pdf)
+        except OSError:
+            pass
+
     def _on_preview_finished(self, version, result):
+        if self._closing or self._preview_shutdown:
+            # Late result for a window that is going away: never touch
+            # the preview panel, just drop the temp PDF.
+            self._discard_preview_result(result)
+            return
         if version != self._preview_version:
             # Stale render: clean up its versioned PDF so temp does not grow.
-            try:
-                stale_pdf = result.get('pdf') if isinstance(result, dict) else None
-                if stale_pdf and os.path.isfile(stale_pdf):
-                    os.unlink(stale_pdf)
-            except OSError:
-                pass
+            self._discard_preview_result(result)
             return  # stale: user kept typing while compiling
         if not isinstance(result, dict):
             return
@@ -2795,12 +2847,20 @@ class MainWindow(QtWidgets.QMainWindow):
         worker = getattr(self, '_preview_worker', None)
         retired = False
         if thread is not None:
-            # Never deliver a late result into a closing window.
+            # 1. Request cancellation first. The flag is plain Python
+            # state checked by the worker before compiling and before
+            # emitting, so it works even while the worker is busy and
+            # needs nothing from the closing main thread.
             if worker is not None:
                 try:
-                    worker.finished.disconnect(self._on_preview_finished)
-                except (RuntimeError, TypeError):
+                    worker.cancel()
+                except RuntimeError:
                     pass
+            # 2. Do NOT disconnect the live worker's signals here.
+            # PySide holds the connection lock while a worker emit waits
+            # for the GIL, so a main-thread disconnect can deadlock
+            # against it. _on_preview_finished drops late results.
+            if worker is not None:
                 try:
                     # Delete the worker inside its own thread, before
                     # the loop quits, so the deferred delete actually
@@ -2811,17 +2871,21 @@ class MainWindow(QtWidgets.QMainWindow):
                 except RuntimeError:
                     pass
             try:
-                # PySide6 reports a no-op disconnect as a RuntimeWarning,
-                # not an exception, when nothing is connected.
-                with warnings.catch_warnings():
-                    warnings.simplefilter('ignore', RuntimeWarning)
-                    self._preview_request.disconnect()
-            except (RuntimeError, TypeError):
-                pass
-            thread.quit()
-            if not thread.wait(3000):
-                # Compile still running: never terminate Python code and
-                # never let window teardown destroy a live QThread.
+                thread.quit()
+                stopped = thread.wait(THREAD_SHUTDOWN_WAIT_MS)
+            except RuntimeError:
+                stopped = True  # C++ thread already destroyed
+            if not stopped:
+                # 3. Bounded fallback. Never force-terminate a thread
+                # that runs Python: it can leave the GIL or interpreter
+                # state corrupt and turn a slow close into a hard
+                # hang/crash. Retiring keeps the QThread alive until it
+                # finishes on its own (see _retire_thread), so close
+                # still returns.
+                logger.warning(
+                    'preview thread did not stop within %d ms after '
+                    'cancellation; retiring it instead of terminating '
+                    'Python code', THREAD_SHUTDOWN_WAIT_MS)
                 workdir = getattr(self, '_preview_workdir', None)
                 cleanup = ((lambda: shutil.rmtree(workdir, ignore_errors=True))
                            if workdir else None)
@@ -2852,9 +2916,12 @@ class MainWindow(QtWidgets.QMainWindow):
                 continue
             try:
                 thread.quit()
-                if not thread.wait(3000):
+                if not thread.wait(THREAD_SHUTDOWN_WAIT_MS):
                     # Same rule as the preview thread: retire, never
                     # terminate Python code or destroy a live QThread.
+                    logger.warning(
+                        '%s did not stop within %d ms; retiring it',
+                        attr, THREAD_SHUTDOWN_WAIT_MS)
                     _retire_thread(thread, getattr(self, worker_attr, None))
             except RuntimeError:
                 pass
@@ -2878,7 +2945,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def open_path(self, path):
         """Open a file (used for a launch argument)."""
         try:
-            with open(path, 'r', encoding='utf-8') as handle:
+            with open(path, encoding='utf-8') as handle:
                 text = handle.read()
         except (OSError, UnicodeDecodeError) as e:
             _qt_critical(self, i18n.tr('dialog.open_failed'), str(e))

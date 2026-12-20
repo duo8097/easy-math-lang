@@ -55,6 +55,51 @@ Broken relative links in `README.md`, `CONTRIBUTING.md`, `docs/*.md`, and
 
 For contribution workflow and release details, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Branches and releases
+
+### Branches
+
+- `nightly` is the integration branch. All work lands there first: features,
+  fixes, docs, version bumps, and CHANGELOG updates.
+- `stable` only receives merges from `nightly`. Never commit or push directly
+  to `stable`, and never open a PR into `stable` from any branch other than
+  `nightly`.
+- Cut feature and fix branches from `nightly`, and open their PRs with base
+  `nightly`.
+- Merge PRs with "Squash and merge" by default. The only exception is a PR
+  into `stable`, which uses "Create a merge commit".
+
+### Releasing
+
+- Prepare the release on `nightly` through a normal PR: run
+  `scripts/bump_version.py` and turn the `Unreleased` section of
+  `CHANGELOG.md` into the new version section.
+- Then open a PR `nightly` -> `stable` and merge it with "Create a merge
+  commit" - never squash or rebase, since they rewrite history and make the
+  branches diverge.
+- Tag the release on `stable` after that merge. Release notes come from
+  `CHANGELOG.md`.
+- After a release, if `nightly` is behind `stable`, back-merge `stable` into
+  `nightly` through a PR (merge commit) so the branches never diverge. Check
+  with `git log --oneline origin/nightly..origin/stable`.
+
+### Before opening any PR
+
+- Confirm the PR base is correct (`nightly` unless this is the release PR).
+- Run the full test suite and `bump_version.py --check`; report pass, skip,
+  and fail counts honestly, and say what was not verified (real TTY, frozen
+  binaries, real workflow runs).
+- Keep repo content (code, comments, docs, commit messages, CHANGELOG) in
+  English only.
+- Add a `CHANGELOG.md` entry under `Unreleased` for user-visible changes.
+- Keep commits small and revertable, one concern per commit.
+
+### Never
+
+- Never force-push to `nightly` or `stable`.
+- Never tag from `nightly`.
+- Never bump the version on `stable` directly.
+
 ## Code and test conventions
 
 - Use 4-space indentation, `snake_case`, and single-quoted strings. Match the

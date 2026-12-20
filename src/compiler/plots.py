@@ -28,7 +28,6 @@ import operator
 import os
 import re
 import warnings
-
 from collections import OrderedDict
 
 from .safemath import bounded_power, numpy_consts, numpy_funcs, preprocess_math_expr
@@ -198,6 +197,7 @@ def evaluate_bound(ctx, raw):
     a finite number.
     """
     import math as _math
+
     from .calc import evaluate_calc
     text = (raw or '').strip()
     if not text:
@@ -273,7 +273,7 @@ def sanitized_stem(stem):
     safe = re.sub(r'[^A-Za-z0-9._-]+', '_', text).strip('.') or 'doc'
     if safe == text:
         return safe
-    digest = hashlib.md5(text.encode('utf-8')).hexdigest()[:8]
+    digest = hashlib.md5(text.encode('utf-8'), usedforsecurity=False).hexdigest()[:8]
     return f'{safe}-{digest}'
 
 
@@ -294,7 +294,8 @@ def render_plot_svg(ctx, raw_expr, xmin, xmax, out_path,
     (SVG backend failure) with user-facing messages.
     """
     key = hashlib.md5(
-        f"{raw_expr}:{xmin}:{xmax}:{samples}".encode()
+        f"{raw_expr}:{xmin}:{xmax}:{samples}".encode(),
+        usedforsecurity=False,
     ).hexdigest()
     if _cache_get(key, out_path):
         return raw_expr.strip()

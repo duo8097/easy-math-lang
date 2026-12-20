@@ -10,15 +10,13 @@ diagnostic counter.
 import os
 import sys
 
-import pytest
-
 sys.path.insert(
     0, os.path.join(os.path.dirname(__file__), "..", "src")
 )
 
 from compiler import compile_ezmath
-from compiler import pipeline as _pipeline
 from compiler import diagnostics as _diagnostics
+from compiler import pipeline as _pipeline
 
 
 def compile_text(tmp_path, monkeypatch, capsys, text, name="case.ezmath"):
@@ -144,7 +142,6 @@ def test_eof_multiline_unclosed_draw_reports_opening_line(tmp_path, monkeypatch,
 
 
 def test_missing_source_only_prints_first_line(monkeypatch, capsys):
-    _, ctx_module = None, _diagnostics
     _diagnostics.unbind_source()
     err = capsys.readouterr().err
     assert err == ""
@@ -196,6 +193,11 @@ def test_no_color_empty_env_disables_ansi(tmp_path, monkeypatch, capsys):
 def test_tty_gets_ansi_but_first_line_stays_plain(monkeypatch, capsys):
     import io
 
+    # An ambient NO_COLOR (some terminals/CI shells export it) must not
+    # leak into this test: it is about color on a TTY, and the NO_COLOR
+    # behavior has its own test above.
+    monkeypatch.delenv("NO_COLOR", raising=False)
+
     class FakeTty(io.StringIO):
         def isatty(self):
             return True
@@ -237,6 +239,7 @@ def test_source_line_with_error_marker_not_counted(tmp_path, monkeypatch, capsys
 
 def test_diag_counter_only_counts_line_starts():
     import io
+
     from compiler.pipeline import _DiagCounter
 
     buf = io.StringIO()
@@ -252,6 +255,7 @@ def test_diag_counter_only_counts_line_starts():
 
 def test_diag_counter_counts_marker_after_embedded_newline():
     import io
+
     from compiler.pipeline import _DiagCounter
 
     buf = io.StringIO()
@@ -263,6 +267,7 @@ def test_diag_counter_counts_marker_after_embedded_newline():
 
 def test_diag_counter_split_across_writes():
     import io
+
     from compiler.pipeline import _DiagCounter
 
     buf = io.StringIO()

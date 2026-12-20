@@ -8,8 +8,8 @@ try:
 except ImportError:  # embedded layout: sources imported as one package
     from ..typst_bundle import cetz_import_line
 
-from .errors import GeometryError
 from .commands import parse_numeric_arg
+from .errors import GeometryError
 from .labels import _label_anchors
 from .vectors import (
     _norm,

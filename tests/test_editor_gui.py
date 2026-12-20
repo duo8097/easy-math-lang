@@ -24,6 +24,7 @@ def window(qapp):
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     win.show()
     yield win
+    win._shutdown_preview()
     win.close()
 
 
@@ -272,6 +273,7 @@ def test_command_palette_filters_and_chooses(window, qapp):
 
 def test_recent_files_roundtrip(tmp_path, qapp):
     from PySide6 import QtCore
+
     from editor.recent import RecentFiles
     settings = QtCore.QSettings(str(tmp_path / 'recent.ini'),
                                 QtCore.QSettings.IniFormat)
@@ -345,6 +347,7 @@ def test_problems_button_focuses_panel(window):
 
 def test_recent_menu_lists_files(window, tmp_path, qapp):
     from PySide6 import QtCore
+
     from editor.recent import RecentFiles
     window._recent = RecentFiles(
         QtCore.QSettings(str(tmp_path / 'r.ini'), QtCore.QSettings.IniFormat))
@@ -420,8 +423,6 @@ def _press_key(widget, key, text, modifiers=None):
 
 def test_star_keypress_requests_completion(window):
     from PySide6.QtCore import Qt
-    from PySide6.QtGui import QKeyEvent
-    from PySide6.QtCore import QEvent
     requested = []
     window.editor.completionRequested.connect(lambda: requested.append(1))
     _press_key(window.editor, Qt.Key_Asterisk, '*')
@@ -734,6 +735,7 @@ def test_auto_close_ime_event_not_altered(window):
 
 def test_auto_close_non_ascii_text_keeps_lsp_positions(window):
     from PySide6.QtCore import Qt
+
     from editor import positions
 
     _set_editor_text(window, 'đã xong')
@@ -774,14 +776,11 @@ def test_find_whole_word_after_astral_char(window):
 def test_insert_gallery_source_after_astral_char(window):
     # Regression test for astral handling in the gallery inserter: the
     # selection anchor must use code-point positions internally.
-    from editor.draw_catalog import build_insert_text
 
     doc = '😀 *draw(\n    *line(A ; B)\n)'
     window.editor.setPlainText(doc)
     cursor = window.editor.textCursor()
     # Select the middle line ('*line(A ; B)') in UTF-16 units.
-    start = doc.index('*line')
-    end = doc.index('*line') + len('    *line(A ; B)')
     cursor.setPosition(len('😀 '.encode('utf-16-le')) // 2)
     cursor.setPosition(
         len('😀 *draw(\n    '.encode('utf-16-le')) // 2 + len('*line(A ; B)'),
@@ -796,12 +795,9 @@ def test_insert_gallery_source_after_astral_char(window):
 
 
 def test_template_insert_code_after_astral_char(window):
-    panel = None
     from editor.draw_template import DrawTemplateDialog
-    from editor.draw_catalog import catalog_entries
 
     dlg = DrawTemplateDialog(window)
-    entry = catalog_entries()[0]
     window._draw_template = dlg
     dlg.code.setPlainText('😀 keep\n*draw(\n    *line(A ; B)\n)\n')
     cursor = dlg.code.textCursor()

@@ -33,6 +33,16 @@ FUNCTION_NAMES = (
 CONST_NAMES = ('pi', 'e')
 
 
+def power_is_too_large(left, right):
+    """True when a scalar power would allocate an enormous result.
+
+    Shared by ``calc``/plots and the REPL's exact arithmetic so both
+    refuse shapes such as ``2^(10^9)`` before computing them. The limits
+    are deliberately generous: ordinary homework-sized powers pass.
+    """
+    return abs(right) > 1000 or (abs(left) > 10 and abs(right) > 100)
+
+
 def bounded_power(left, right):
     """Bound scalar powers before Python allocates enormous integers.
 
@@ -40,7 +50,7 @@ def bounded_power(left, right):
     in plots need the same guard as calc, even before array conversion.
     """
     if type(left) in (int, float) and type(right) in (int, float):
-        if abs(right) > 1000 or (abs(left) > 10 and abs(right) > 100):
+        if power_is_too_large(left, right):
             raise ValueError('calc: exponent too large')
     return left ** right
 

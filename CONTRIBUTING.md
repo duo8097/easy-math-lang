@@ -113,6 +113,24 @@ in**. The house style is:
   (`rule.txt`, `docs/algebra.md`), and ideally a row in
   `docs/cheatsheet.md`.
 
+### Static checks
+
+CI runs these in the fast `Quality` workflow (`.github/workflows/quality.yml`),
+in parallel with the tests:
+
+```
+uv run ruff check .
+uv run pyright
+uv run bandit -c pyproject.toml -r src scripts -ll
+```
+
+`ruff format --check` is not enforced yet: most files predate the formatter,
+so enabling it would mean one repo-wide reformat. Pyright currently checks
+`src/` except the Qt editor (PySide6's stubs are incomplete for it), and
+bandit blocks medium/high findings only. Coverage runs in the Linux test job:
+`uv run pytest tests/ --cov=src` with a 77% branch-coverage ratchet from
+`[tool.coverage.report]` in `pyproject.toml`.
+
 ### Tests
 
 - Add tests next to the area you changed: `tests/test_<area>_<topic>.py`.
@@ -184,7 +202,8 @@ pull request. Nightly installer pre-releases are published by
 
 ## 5. Releasing
 
-Releases are cut from `stable` with one script: `scripts/bump_version.py`.
+Releases are prepared on `nightly` and promoted to `stable` with one
+script: `scripts/bump_version.py`.
 It is the only supported way to bump the version — it keeps every copy
 in sync (`pyproject.toml`, `uv.lock` via `uv lock`, the fallback
 constants, the PKGBUILD placeholder, the bug-report template, and the
@@ -205,21 +224,28 @@ The flow:
    you like): it must touch exactly the release files it lists.
 3. `bump_version.py --commit` makes one `chore(release): vX.Y.Z` commit
    with only the files it touched, or commit by hand.
-4. Open the PR, get it reviewed and merged.
-5. Tag the merge commit and push the tag:
+4. Open the PR against `nightly`, get it reviewed and merged.
+5. Open a PR `nightly` -> `stable` and merge it with **Create a merge
+   commit** - never squash or rebase, which rewrite history and make the
+   branches diverge.
+6. On `stable`, tag the merge commit and push the tag:
 
    ```
    git tag -a vX.Y.Z -m "Easy Math Lang vX.Y.Z"
    git push origin vX.Y.Z
    ```
 
-6. `build-installers.yml` publishes the GitHub Release from the tag
+7. `build-installers.yml` publishes the GitHub Release from the tag
    (tag guard: `scripts/check_tag_version.py` fails the build when the
    tag and any synced location disagrees with `pyproject.toml`). The
    release body is the `CHANGELOG.md` section for the tag's version,
    extracted by `scripts/extract_changelog.py`; a missing or empty
    section fails the release job. Tags containing `-` (e.g.
    `v7.1.0-rc.1`) publish as prereleases.
+
+After the release, if `nightly` is behind `stable`, back-merge `stable`
+into `nightly` through a PR (merge commit) so the branches never diverge.
+Check with `git log --oneline origin/nightly..origin/stable`.
 
 The bump refuses a version that is not strictly greater than the
 current one (pass `--force` to override, or when the changelog's

@@ -24,8 +24,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 from PySide6 import QtCore, QtGui, QtTest, QtWidgets  # noqa: E402
 
 from editor.command_palette import fuzzy_score  # noqa: E402
-from editor.draw_catalog import (CATALOG, commands_in,  # noqa: E402
-                                 get_entry)
+from editor.draw_catalog import CATALOG, commands_in, get_entry  # noqa: E402
 from editor.draw_template import PREVIEW_H, PREVIEW_W  # noqa: E402
 from editor.main_window import MainWindow  # noqa: E402
 
@@ -35,6 +34,7 @@ def window(qapp):
     win = MainWindow(start_lsp=False, no_save_prompt=True)
     win.show()
     yield win
+    win._shutdown_preview()
     win.close()
     win._draw_gallery = None
     win._draw_template = None
